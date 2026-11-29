@@ -53,5 +53,19 @@ func _ready() -> void:
 	print("RHYTHMRETRY phase=", gm.controller.phase,
 		" failure_bar=", gm.overlay._failure_bar.visible)
 
-	gm.controller.stop_challenge()
+	# 4) ESC en pleno reto interrumpe y devuelve al bosque sin penalizar.
+	var w4 := 0.0
+	while gm.controller.phase != 3 and w4 < 20.0:  # Phase.INPUT
+		await get_tree().create_timer(0.05).timeout
+		w4 += 0.05
+	var esc_ev := InputEventAction.new()
+	esc_ev.action = "ui_cancel"
+	esc_ev.pressed = true
+	gm._unhandled_input(esc_ev)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	print("RHYTHMESC portal=", gm._active_portal, " overlay_visible=", gm.overlay.visible,
+		" player_enabled=", gm.player.enabled, " phase=", gm.controller.phase)
+	print("RHYTHMESC PASS=", 1 if (gm._active_portal == null and not gm.overlay.visible
+		and gm.player.enabled and gm.controller.phase == 0) else 0)
 	get_tree().quit(0)

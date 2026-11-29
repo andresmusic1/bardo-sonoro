@@ -61,6 +61,14 @@ Aviso benigno conocido: "3 ObjectDB instances were leaked at exit".
 - **Datos corregidos:** `ritmo_marchinga` era [0,1,1.5,2,2.5,3] (♩ ♫ ♫ ♩) pero su propia explicación decía "firmes los dos primeros tiempos" → ahora [0,1,2,2.5,3] = ♩ ♩ ♫ ♩ (10 golpes). Hint de duelo decía "8 golpes" con 7 reales → "7 golpes (♫ ♫ ♩ ♫)". Hint de corcheas reescrito con la notación correcta.
 - **Guardia anti-regresión:** fase4_smoke comprueba el texto `_pattern_text` de los 3 retos de ritmo (SMOKE patterns 3/3).
 
+## Sonido limpio y ESC desde el reto (fix 29/11)
+
+- **Distorsión del piano, dos causas medidas** (mirror del DSP en Python):
+  1. **Corte brusco al final de la nota**: la voz se eliminaba con env aún alto (campana: salto de 0.111 en un sample = "tick" audible en cada nota). Ahora hay un ramp de apagado de 120 ms (salto 0.013, 8x menor).
+  2. **Recorte duro (clampf) en acordes**: Do-Mi-Sol+Do5 suma peak 1.318 y 278 samples >1.0 aplastados. Ahora saturación suave tanh.
+  3. La tabla seno truncada resultó NO ser causa (rugosidad 0.01654 vs 0.016535 del seno exacto); igual se cambió a interpolación lineal.
+- **ESC durante un reto** lo interrumpe y devuelve al bosque (mismo camino que "Salir del reto", sin penalizar; el portal queda disponible). ESC en el mapa sigue abriendo pausa/guardado. Test: RHYTHMESC PASS=1.
+
 ## Atajos del piano (recuerdo)
 
 Blancas: A S D F G H J K L · Negras: W E T Y · Extras: O = Do#5, P = Re5 · Ritmo: ESPACIO.

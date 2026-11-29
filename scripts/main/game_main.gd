@@ -95,7 +95,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			dialogue.close()
 		return
 	if event.is_action_pressed("ui_cancel"):
-		if _active_portal == null and not _traveling:
+		if _active_portal != null and not _traveling:
+			# ESC interrumpe el reto en curso: de vuelta al bosque sin penalizar.
+			_on_flee()
+		elif _active_portal == null and not _traveling:
 			_open_pause()
 		return
 	if _active_portal == null:

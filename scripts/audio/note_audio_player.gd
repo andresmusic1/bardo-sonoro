@@ -196,6 +196,11 @@ func _process(_delta: float) -> void:
 				env = t / attack
 			else:
 				env = exp(-(t - attack) * float(profile["decay"]))
+			# Ramp final: evita el "golpe" (corte brusco) cuando la nota
+			# termina con ambiente alto (la campana apaga lento).
+			var rem := float(voice["remaining"])
+			if rem < 0.12:
+				env *= maxf(0.0, rem / 0.12)
 			var body := _wave_at(phase)
 			if waveform == Waveform.SINE:
 				# Armonicos del timbre activo: cada ratio se apaga a su propia
@@ -206,13 +211,15 @@ func _process(_delta: float) -> void:
 				var tail := maxf(t - attack, 0.0)
 				for h in profile["harmonics"]:
 					var hp := fmod(phase * float(h["ratio"]), 1.0)
-					body += _sine_table[int(hp * float(TABLE_SIZE)) % TABLE_SIZE] \
+					body += _sine_at(hp) \
 						* float(h["amp"]) * exp(-tail * float(h["decay"]))
 			out += body * env * float(voice["amplitude"])
 			if float(voice["remaining"]) <= 0.0 or env < 0.002:
 				_voices.remove_at(i)
 			i -= 1
-		out = clampf(out, -1.0, 1.0)
+		# Saturacion suave (tanh) en vez de recorte duro: cuando varias notas
+		# se solapan, la suma pasa de 1.0 y un clampf() la DISTORSIONARIA.
+		out = tanh(out)
 		_playback.push_frame(Vector2(out, out))
 
 
@@ -225,7 +232,19 @@ func _wave_at(phase: float) -> float:
 		elif phase < 0.75:
 			return 2.0 - 4.0 * phase
 		return 4.0 * phase - 4.0
-	return _sine_table[int(phase * float(TABLE_SIZE)) % TABLE_SIZE]
+	return _sine_at(phase)
+
+
+## Seno con INTERPOLACION lineal en la tabla. La busqueda por truncamiento
+## (int de un indice) cuantiza la amplitud y produce un "zumbido" aspero
+## que el oye como distorsion, sobre todo en las notas agudas.
+func _sine_at(phase: float) -> float:
+	var idx := phase * float(TABLE_SIZE)
+	var i := int(idx)
+	var frac := idx - float(i)
+	var a := _sine_table[i % TABLE_SIZE]
+	var b := _sine_table[(i + 1) % TABLE_SIZE]
+	return a + (b - a) * frac
 
 
 ## Busca assets/audio/notes/Do4.wav, do4.wav, Do4.ogg... Cachea el resultado.
