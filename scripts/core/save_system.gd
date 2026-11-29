@@ -7,6 +7,12 @@ extends RefCounted
 
 const SAVE_PATH := "user://partida.cfg"
 
+## Sello de construccion: subirlo (11, 12, ...) cada vez que se entrega un
+## build nuevo de playtest. Un guardado hecho con otro sello se DESCARTA al
+## cargar: asi cada ronda de revision empieza con bosques limpios, sin
+## "retos resueltos" heredados de pruebas anteriores.
+const SAVE_BUILD := 11
+
 ## Cargado pendiente que la pantalla de titulo entrega a GameMain.
 static var pending_load: Dictionary = {}
 
@@ -16,7 +22,16 @@ static var enabled := true
 
 
 static func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
+	if not FileAccess.file_exists(SAVE_PATH):
+		return false
+	return _read_build() == SAVE_BUILD
+
+
+static func _read_build() -> int:
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) != OK:
+		return -1
+	return int(cfg.get_value("partida", "build", -1))
 
 
 static func save_game(zone_index: int, solved_ids: Array[int]) -> bool:
@@ -25,12 +40,17 @@ static func save_game(zone_index: int, solved_ids: Array[int]) -> bool:
 	var cfg := ConfigFile.new()
 	cfg.set_value("partida", "zona", zone_index)
 	cfg.set_value("partida", "resueltos", solved_ids)
+	cfg.set_value("partida", "build", SAVE_BUILD)
 	return cfg.save(SAVE_PATH) == OK
 
 
 ## Devuelve {zona:int, resueltos:Array[int]} o {} si no hay guardado valido.
+## Un guardado de otra construccion se borra en el acto (no se hereda).
 static func load_game() -> Dictionary:
-	if not has_save():
+	if not FileAccess.file_exists(SAVE_PATH):
+		return {}
+	if _read_build() != SAVE_BUILD:
+		delete_save()
 		return {}
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:

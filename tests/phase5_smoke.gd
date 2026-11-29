@@ -28,6 +28,16 @@ func _test_save_roundtrip() -> void:
 	SaveSystem.delete_save()
 	_check(not SaveSystem.has_save(), "sin guardado al inicio")
 
+	# Guardado de construccion anterior (sin sello de build): es el fantasma
+	# de "bosques ya resueltos". Debe ser invisible y borrarse al intentar cargar.
+	var old := ConfigFile.new()
+	old.set_value("partida", "zona", 0)
+	old.set_value("partida", "resueltos", [2, 3, 6, 8])
+	old.save(SaveSystem.SAVE_PATH)
+	_check(not SaveSystem.has_save(), "guardado viejo sin sello es invisible")
+	_check(SaveSystem.load_game().is_empty(), "guardado viejo se descarta")
+	_check(not SaveSystem.has_save(), "guardado viejo borrado del disco")
+
 	SaveSystem.save_game(1, [1, 2, 3, 4, 5])
 	_check(SaveSystem.has_save(), "guardado existe tras save_game")
 	var data := SaveSystem.load_game()
