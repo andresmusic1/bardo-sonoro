@@ -20,7 +20,17 @@ const KEY_MAP: Dictionary = {
 @export var key_count: int = 13     # 13 = una octava Do..Do
 
 var _buttons: Dictionary = {}       # nombre de nota -> Button
+var _key_styles: Dictionary = {}    # nombre de nota -> StyleBoxFlat (para el flash)
 var _row: HBoxContainer
+
+## Paleta piano: naturales blancas con texto oscuro, sostenidas negras con texto claro.
+const KEY_NAT_BG := Color(0.94, 0.93, 0.88)
+const KEY_NAT_BORDER := Color(0.42, 0.42, 0.48)
+const KEY_NAT_FONT := Color(0.10, 0.11, 0.16)
+const KEY_SHARP_BG := Color(0.07, 0.07, 0.10)
+const KEY_SHARP_BORDER := Color(0.60, 0.60, 0.68)
+const KEY_SHARP_FONT := Color(0.97, 0.97, 1.0)
+const KEY_FLASH := Color(0.98, 0.78, 0.25)
 
 
 func _ready() -> void:
@@ -55,15 +65,41 @@ func _build_keys() -> void:
 		btn.text = note_name
 		btn.focus_mode = Control.FOCUS_NONE   # Space debe quedar libre para el tap
 		btn.custom_minimum_size = Vector2(78, 150)
-		var natural := midi % 12 in [0, 2, 4, 5, 7, 9, 11]
-		if natural:
-			btn.add_theme_color_override("font_color", Color(0.12, 0.13, 0.2))
-		else:
-			btn.modulate = Color(0.55, 0.58, 0.75)   # teclas "negras" mas oscuras
-			btn.custom_minimum_size = Vector2(64, 120)
 		btn.pressed.connect(_press.bind(note_name, midi))
+		var natural := midi % 12 in [0, 2, 4, 5, 7, 9, 11]
+		if not natural:
+			btn.custom_minimum_size = Vector2(64, 120)
+		_apply_key_style(btn, note_name, natural)
 		_row.add_child(btn)
 		_buttons[note_name] = btn
+
+
+## Pinta la tecla como tecla real de piano: blanca (natural) o negra (sostenida),
+## con borde visible y texto de alto contraste sobre su propio fondo.
+func _apply_key_style(btn: Button, note_name: String, natural: bool) -> void:
+	var bg: Color = KEY_NAT_BG if natural else KEY_SHARP_BG
+	var border: Color = KEY_NAT_BORDER if natural else KEY_SHARP_BORDER
+	var font: Color = KEY_NAT_FONT if natural else KEY_SHARP_FONT
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 4.0
+	sb.content_margin_right = 4.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
+	_key_styles[note_name] = sb
+	var hover: StyleBoxFlat = sb.duplicate()
+	hover.bg_color = bg.lerp(KEY_FLASH, 0.35)
+	var pressed: StyleBoxFlat = sb.duplicate()
+	pressed.bg_color = KEY_FLASH
+	btn.add_theme_stylebox_override("normal", sb)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for state in ["normal", "hover", "pressed"]:
+		btn.add_theme_color_override("font_color" if state == "normal" else "font_%s_color" % state, font)
 
 
 ## Pulsa una tecla: sonido inmediato + senal para el controlador.
@@ -82,10 +118,14 @@ func flash_note(note_name: String) -> void:
 
 func _flash(note_name: String) -> void:
 	var btn: Button = _buttons[note_name]
-	var base: Color = Color(0.55, 0.58, 0.75) if not _is_natural(note_name) else Color.WHITE
-	btn.modulate = Color(1.0, 0.85, 0.35)
+	var natural := _is_natural(note_name)
+	var base_bg: Color = KEY_NAT_BG if natural else KEY_SHARP_BG
+	var sb: StyleBoxFlat = _key_styles.get(note_name)
+	if sb == null:
+		return
 	var tw := create_tween()
-	tw.tween_property(btn, "modulate", base, 0.28)
+	tw.tween_property(sb, "bg_color", KEY_FLASH, 0.08)
+	tw.tween_property(sb, "bg_color", base_bg, 0.3)
 
 
 func _is_natural(note_name: String) -> bool:
