@@ -98,6 +98,10 @@ Aviso benigno conocido: "3 ObjectDB instances were leaked at exit".
 - Retos de oido en Ruinas (Escalera de Re mayor, Sube y baja) declaran `timbre = "arpa"`: la campana horneada dura 2.6 s con decaimiento 0.5 (cola ~70% a 0.75 s) y batido inarmonico, imposible para entrenar el oido. Valle y Bosque conservan lira/flauta (flauta es casi pura: armonico 0.07).
 - Evidencia headless: flujo ritmico completo (preview, fallo, reintento, ESC) con `rhythm_notes_played=0`.
 
+## Ambiente apagado (fix 29/11, ronda 8)
+
+- El bucle de ambiente de `AmbientPlayer` (drone grave + viento, 6 s en loop) se percibía como un zumbido constante. `AMBIENT_ENABLED = false` deja el fondo del juego vacío: `play_zone()` corta el reproductor y no genera el loop. Para devolver ambiente: volver el flag a true o rediseñar el loop sin drone. Evidencia smoke: `ambient_playing=false`.
+
 ## Guardado con sello de build (fix 29/11, ronda 7)
 
 - El cache seguia mostrando "bosques resueltos" pero ya NO era contaminacion de tests: eran victorias REALES de playtests de builds anteriores (todos los exe comparten `user://partida.cfg`). Fix: `SaveSystem.SAVE_BUILD` (entero) escrito en cada guardado; al cargar, un guardado con otro sello se descarta y se borra. `has_save()` tambien es ahora consciente del sello (el "Continuar" del titulo no se ofrece con guardado ajeno). **Convencion de release: subir SAVE_BUILD (12, 13, ...) con cada build de revision que se entregue**, y phase5_smoke reproduce el caso fantasma (guardado viejo sin sello -> invisible + borrado).
