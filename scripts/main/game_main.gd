@@ -28,6 +28,11 @@ extends Node2D
 var _solved: Dictionary = {}        # reto -> true (persiste entre zonas)
 var _active_portal: ChallengePortal
 var _portals: Array[ChallengePortal] = []   # portales creados en la zona actual
+var _rhythm_best: Dictionary = {}   # id reto -> {max_abs_ms, pct, rank} (mejor marca)
+var _door_announced := false
+var _door_note := ""
+const MASTER_RHYTHM_IDS := [3, 6, 8]   # corcheas, marcha, duelo del bardo
+const PERFECTO_MS := 20.0              # desvio maximo para "Tempo Perfecto"
 var _zone_index := 0
 var _traveling := false
 var _total_portals := 0         # hechizos UNICOS repartidos por el mundo
@@ -63,6 +68,8 @@ func _ready() -> void:
 	var unique := {}
 	for z in zones:
 		for id in z.challenge_ids:
+			if z.hidden_challenge_ids.has(id):
+				continue   # el portal secreto no cuenta para la meta
 			unique[id] = true
 	_total_portals = unique.size()
 
@@ -76,6 +83,21 @@ func _ready() -> void:
 			if id >= 1 and id <= challenges.size():
 				_solved[challenges[id - 1]] = true
 		start_zone = clampi(int(pending.get("zona", 0)), 0, zones.size() - 1)
+		var stats_raw := String(pending.get("rango_stats", ""))
+		if stats_raw != "":
+			var parsed: Variant = JSON.parse_string(stats_raw)
+			if parsed is Array:
+				for e: Variant in parsed:
+					var eid := int(e["id"])
+					if eid >= 1 and eid <= challenges.size():
+						_rhythm_best[eid] = {
+							"max_abs_ms": float(e["max_abs_ms"]),
+							"pct": int(e["pct"]),
+							"rank": String(e["rank"]),
+						}
+		if _tempo_perfecto():
+			_door_announced = true
+			_door_note = "✦ La Puerta Oculta del Tempo espera en el Bosque Susurrante."
 	_load_zone(start_zone)
 
 
@@ -143,6 +165,12 @@ func _load_zone(index: int) -> void:
 		portal.position = world.portal_spawns[key]
 		if _solved.has(portal.challenge):
 			portal.activate()
+		if zone.hidden_challenge_ids.has(challenge_id):
+			# Puerta oculta: invisible e inofensiva hasta dominar el tempo.
+			portal.master_door = true
+			if not _tempo_perfecto():
+				portal.locked_hidden = true
+				portal.visible = false
 		portal.entered.connect(_open_challenge)
 		world.add_child(portal)
 		_portals.append(portal)
@@ -183,6 +211,7 @@ func _open_challenge(portal: ChallengePortal) -> void:
 	if portal.challenge == null:
 		return
 	_active_portal = portal
+	overlay.show_extra_note("")   # limpia avisos del reto anterior
 
 	player.enabled = false
 	overlay.visible = true
@@ -219,6 +248,7 @@ func _on_challenge_solved(_data: SpellChallengeData) -> void:
 		return
 	_active_portal.activate()
 	_solved[_active_portal.challenge] = true
+	_record_rhythm_best(_data)
 	SparkBurst.burst(world, _active_portal.position)
 	_update_hud()
 	_save_game()
@@ -273,7 +303,15 @@ func _save_game() -> bool:
 		if idx >= 0:
 			ids.append(idx + 1)
 	ids.sort()
-	return SaveSystem.save_game(_zone_index, ids)
+	var stats: Array = []
+	for k in _rhythm_best:
+		stats.append({
+			"id": k,
+			"max_abs_ms": _rhythm_best[k]["max_abs_ms"],
+			"pct": _rhythm_best[k]["pct"],
+			"rank": _rhythm_best[k]["rank"],
+		})
+	return SaveSystem.save_game(_zone_index, ids, JSON.stringify(stats))
 
 
 func _on_challenge_failed(_reason: String) -> void:
@@ -296,5 +334,47 @@ func _close_challenge() -> void:
 		victory.show_victory()
 
 
+## ¿Todos los retos ritmicos maestros resueltos con desvio <= PERFECTO_MS?
+func _tempo_perfecto() -> bool:
+	for id in MASTER_RHYTHM_IDS:
+		var st: Dictionary = _rhythm_best.get(id, {})
+		if st.is_empty() or float(st.get("max_abs_ms", 9999.0)) > PERFECTO_MS:
+			return false
+	return true
+
+
+## Guarda la mejor marca de un reto ritmico y abre la Puerta Oculta si es la
+## marca que faltaba para el "Tempo Perfecto" en todos los ritmos.
+func _record_rhythm_best(data: SpellChallengeData) -> void:
+	if data.challenge_type != SpellChallengeData.ChallengeType.RHYTHM:
+		return
+	var cid := challenges.find(data) + 1
+	if cid < 1:
+		return
+	var res: Dictionary = controller.last_result
+	var ms := float(res.get("max_abs_ms", 9999.0))
+	var was_open := _tempo_perfecto()
+	if not _rhythm_best.has(cid) or ms < float(_rhythm_best[cid].get("max_abs_ms", 9999.0)):
+		_rhythm_best[cid] = {
+			"max_abs_ms": ms,
+			"pct": int(res.get("accuracy_pct", 0)),
+			"rank": String(res.get("rank", "")),
+		}
+	if not was_open and _tempo_perfecto() and not _door_announced:
+		_door_announced = true
+		_open_tempo_door()
+
+
+func _open_tempo_door() -> void:
+	for p in _portals:
+		if p.master_door and p.locked_hidden:
+			p.reveal_door()
+			SparkBurst.burst(world, p.position)
+	_door_note = "✦ ¡La Puerta Oculta del Tempo se ha abierto en el Bosque Susurrante!"
+	overlay.show_extra_note(_door_note)
+
+
 func _update_hud() -> void:
 	hud.text = "%s — hechizos dominados %d/%d\nWASD mover · portal = reto · Espacio marcar · ENTER continuar · ESC menu" % [world.zone_name, _solved.size(), _total_portals]
+	if _door_note != "":
+		hud.text += "\n" + _door_note

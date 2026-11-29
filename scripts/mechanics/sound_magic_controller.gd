@@ -35,6 +35,7 @@ var _score_sum := 0.0
 ## rhythm, total, perfect, ok, misses, accuracy_pct, required_pct,
 ## notes_ok, errors}.
 var last_result: Dictionary = {}
+var _max_abs_ms := 0.0   # mayor desvio (ms) entre todos los golpes puntuados
 var _preview_token := 0             # invalida previsualizaciones pendientes
 
 
@@ -162,11 +163,13 @@ func register_tap() -> void:
 	if abs(best_dt) <= tol:
 		_judged[best_index] = "perfect"
 		_score_sum += 1.0
+		_max_abs_ms = maxf(_max_abs_ms, absf(best_dt) * 1000.0)
 		tap_judged.emit(best_index, "perfect", best_dt * 1000.0)
 		input_evaluated.emit("¡A tiempo!", true)
 	elif abs(best_dt) <= acc:
 		_judged[best_index] = "ok"
 		_score_sum += 0.6
+		_max_abs_ms = maxf(_max_abs_ms, absf(best_dt) * 1000.0)
 		tap_judged.emit(best_index, "ok", best_dt * 1000.0)
 		input_evaluated.emit("Adelantado" if best_dt < 0.0 else "Atrasado", true)
 	else:
@@ -193,10 +196,22 @@ func _current_data_reset() -> void:
 	_score_sum = 0.0
 	_note_index = 0
 	_errors = 0
+	_max_abs_ms = 0.0
 	last_result = {}
 
 
 # ------------------------------------------------------------------ ritmico
+
+## Rango por precision ritmica: la figura clave es el DESVIO MAXIMO entre
+## golpes puntuados (un 100% de aciertos puede esconder golpes a ±120 ms).
+static func rhythm_rank(max_ms: float) -> String:
+	if max_ms <= 20.0:
+		return "Tempo Perfecto ✦"
+	if max_ms <= 40.0:
+		return "Excelente"
+	if max_ms <= 70.0:
+		return "Notable"
+	return "Aprobado"
 
 func _build_expected_times() -> void:
 	_expected_times.clear()
@@ -302,6 +317,8 @@ func _finish(success: bool, reason: String = "") -> void:
 		"required_pct": int(roundf(current_data.required_accuracy * 100.0)),
 		"notes_ok": _note_index,
 		"errors": _errors,
+		"max_abs_ms": _max_abs_ms,
+		"rank": rhythm_rank(_max_abs_ms) if rhythm else "",
 	}
 	if success:
 		challenge_solved.emit(current_data)

@@ -94,7 +94,8 @@ func _ready() -> void:
 	get_viewport().get_texture().get_image().save_png("user://rhythm_result_shot.png")
 	var stay_ok: bool = bool(lr.get("success", false)) and gm._active_portal != null \
 		and gm.overlay.visible and gm.overlay._failure_bar.visible \
-		and gm.overlay._failure_label.text.contains("Precisión")
+		and gm.overlay._failure_label.text.contains("Precisión") \
+		and gm.overlay._failure_label.text.contains("Rango")
 	print("RHYTHMSOLVED pct=", lr.get("accuracy_pct"), "% perfect=", lr.get("perfect"),
 		" ok=", lr.get("ok"), " misses=", lr.get("misses"), " panel=", stay_ok,
 		" label=", gm.overlay._failure_label.text)

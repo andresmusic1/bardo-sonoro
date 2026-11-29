@@ -22,6 +22,7 @@ var _beat_dots: Array[Panel] = []
 var _dots_row: HBoxContainer
 var _next_btn: Button
 var _failure_bar: VBoxContainer   # panel de resultado tras ganar o perder
+var _extra_note_label: Label      # nota dorada extra (p. ej. apertura de la puerta oculta)
 var _btn_left: Button             # "Reintentar"/"Repetir reto"
 var _btn_right: Button            # "Salir"/"Volver al bosque"
 var _failure_label: Label
@@ -146,17 +147,26 @@ func set_next_label(text: String) -> void:
 func _build_failure_bar() -> void:
 	var box := VBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	box.position = Vector2(-310, 585)
-	box.custom_minimum_size = Vector2(620, 100)
+	box.position = Vector2(-380, 585)
+	box.custom_minimum_size = Vector2(760, 100)
 	box.add_theme_constant_override("separation", 12)
 	_failure_label = _make_label("", 22)
 	_failure_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Con ±ms y Rango la linea es larga: que envuelva dentro de la barra en
+	# lugar de desbordarse por el borde derecho de la ventana.
+	_failure_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_failure_label.custom_minimum_size = Vector2(740, 0)
 	_failure_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.55))
 	box.add_child(_failure_label)
+	_extra_note_label = _make_label("", 20)
+	_extra_note_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_extra_note_label.add_theme_color_override("font_color", Color(0.95, 0.8, 0.35))
+	_extra_note_label.visible = false
+	box.add_child(_extra_note_label)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
-	var specs := [["↻ Reintentar", restart_pressed], ["Salir del reto", next_pressed]]
+	var specs := [["↻ Reintentar", restart_pressed], ["Volver al bosque", next_pressed]]
 	for i in 2:
 		var btn := Button.new()
 		btn.text = String(specs[i][0])
@@ -172,6 +182,14 @@ func _build_failure_bar() -> void:
 	box.visible = false
 	add_child(box)
 	_failure_bar = box
+
+
+## Nota dorada bajo el resultado (apertura de la Puerta Oculta, avisos special).
+func show_extra_note(text: String) -> void:
+	if _extra_note_label == null:
+		return
+	_extra_note_label.text = text
+	_extra_note_label.visible = text != ""
 
 
 ## Muestra el panel de resultado. En victoria el texto trae la precision y
@@ -246,9 +264,10 @@ func _on_solved(data: SpellChallengeData) -> void:
 	var r: Dictionary = _controller.last_result if _controller != null else {}
 	var text: String
 	if bool(r.get("rhythm", false)):
-		text = "Precisión: %d%% (se exigía %d%%)  ·  perfectos %d · justos %d · fallados %d" % [
+		text = "Precisión %d%% (exigida %d%%) · perfectos %d · justos %d · fallados %d · ±%.0f ms · Rango: %s" % [
 			int(r.get("accuracy_pct", 0)), int(r.get("required_pct", 0)),
 			int(r.get("perfect", 0)), int(r.get("ok", 0)), int(r.get("misses", 0)),
+			float(r.get("max_abs_ms", 0.0)), String(r.get("rank", "")),
 		]
 	else:
 		text = "Secuencia completa: %d/%d notas correctas  ·  fallos %d" % [

@@ -9,6 +9,8 @@ signal entered(portal: ChallengePortal)
 @export var challenge: SpellChallengeData
 
 var activated := false
+var master_door := false    # puerta oculta del Tempo Perfecto (dorado, blanceta)
+var locked_hidden := false  # invisible e inactiva hasta cumplir la condicion
 
 
 func _ready() -> void:
@@ -21,7 +23,7 @@ func _ready() -> void:
 
 
 func _on_body_entered(body: Node) -> void:
-	if activated or challenge == null:
+	if activated or challenge == null or locked_hidden:
 		return
 	if body is Player:
 		entered.emit(self)
@@ -37,16 +39,34 @@ func activate() -> void:
 	tw.tween_property(self, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK)
 
 
+## La puerta oculta se materializa: dorada, con pulsion de revelado.
+func reveal_door() -> void:
+	locked_hidden = false
+	visible = true
+	queue_redraw()
+	var tw := create_tween()
+	scale = Vector2.ZERO
+	tw.tween_property(self, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK)
+
+
 func _draw() -> void:
 	var is_boss := challenge != null and challenge.boss
 	var awake := Color(0.45, 0.9, 0.55)
 	var normal := Color(0.75, 0.38, 0.9) if is_boss else Color(0.4, 0.75, 1.0)
 	var col := awake if activated else normal
+	if master_door:
+		col = Color(0.95, 0.8, 0.35)  # dorado: no es un portal comun
 	draw_circle(Vector2.ZERO, 26.0, Color(col.r, col.g, col.b, 0.18))
 	draw_arc(Vector2.ZERO, 26.0, 0.0, TAU, 40, col, 4.0)
 	if is_boss and not activated:
 		# Doble anillo: el portal del Bardo Oscuro se nota a la legua.
 		draw_arc(Vector2.ZERO, 19.0, 0.0, TAU, 32, Color(col.r, col.g, col.b, 0.65), 2.0)
+	if master_door:
+		# Puerta del Tempo: blanceta (♩ abierta = redonda) dorada, circulo
+		# hueco en lugar de la negra con plica.
+		draw_circle(Vector2(0, 1), 9.5, Color(0.95, 0.8, 0.35, 0.95))
+		draw_circle(Vector2(0, 1), 5.0, Color(0.04, 0.05, 0.08, 0.92))
+		return
 	# Figura ritmica "negra" (♩): cabeza eliptica inclinada + plica unida a ella.
 	var glyph := Color(col.r, col.g, col.b, 0.95)
 	var head_center := Vector2(-1.5, 5.0)

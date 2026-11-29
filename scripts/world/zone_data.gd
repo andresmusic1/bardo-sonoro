@@ -10,6 +10,10 @@ extends Resource
 @export var zone_name: String = ""
 @export var grid: Array[String] = []
 @export var challenge_ids: Array[int] = []
+## Retos secretos: sus portales solo aparecen cuando el jugador cumple la
+## condicion maestra (hoy: todos los ritmos con desvio maximo <= 20 ms).
+## No cuentan para la meta total de hechizos.
+@export var hidden_challenge_ids: Array[int] = []
 ## Timbre de instrumento que suena en esta zona ("lira", "flauta" o "campana"):
 ## lo usa NoteAudioPlayer al cargar la zona para darle identidad sonora.
 @export var timbre: String = "lira"

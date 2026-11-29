@@ -33,8 +33,9 @@ func _ready() -> void:
 	print("SMOKE patterns PASS=", pat_ok, "/", expected_patterns.size())
 	ov.free()
 
-	# 1) Dominar ya los 7 retos comunes (solo falta el del jefe).
-	for i in range(gm.challenges.size() - 1):
+	# 1) Dominar ya los retos comunes (solo falta el duelo del jefe; el
+	# secreto id 9 tampoco debe contarse entre los dominados).
+	for i in range(gm.challenges.size() - 2):
 		gm._solved[gm.challenges[i]] = true
 
 	# 2) Viajar valle -> ruinas -> bosque.
@@ -99,13 +100,28 @@ func _ready() -> void:
 	await get_tree().create_timer(0.5).timeout
 	var result_panel_ok: bool = gm._active_portal != null and gm.overlay.visible \
 		and gm.overlay._failure_bar.visible \
-		and gm.overlay._failure_label.text.contains("Precisión")
+		and gm.overlay._failure_label.text.contains("Precisión") \
+		and gm.overlay._failure_label.text.contains("Rango")
 	print("SMOKE result_panel=***", result_panel_ok, " label=", gm.overlay._failure_label.text)
 	gm.overlay.next_pressed.emit()  # boton "Volver al bosque"
 	await get_tree().create_timer(0.6).timeout
 	print("SMOKE victory=", gm.victory.visible)
+	# 7) Puerta Oculta del Tempo: bloqueada en el bosque mientras el duelo no
+	# sea ±20 ms; al registrar marcas perfectas en los 3 ritmos, se revela.
+	var door: ChallengePortal = null
+	for p in gm._portals:
+		if p.master_door:
+			door = p
+	var door_locked_ok: bool = door != null and door.locked_hidden and not door.visible
+	var best_duelo_ok: bool = gm._rhythm_best.has(8)  # el duelo acabo de grabarse
+	gm._rhythm_best[3] = {"max_abs_ms": 12.0, "pct": 100, "rank": "Tempo Perfecto ✦"}
+	gm._rhythm_best[6] = {"max_abs_ms": 15.0, "pct": 100, "rank": "Tempo Perfecto ✦"}
+	gm._open_tempo_door()
+	var door_open_ok: bool = door != null and not door.locked_hidden and door.visible
+	print("SMOKE hidden_door=", door_locked_ok, "->", door_open_ok, " best_duelo=", best_duelo_ok)
 	print("SMOKE PASS=", gm.world.zone_name == "Bosque Susurrante"
 		and boss_portal.activated and gm.victory.visible
 		and result_panel_ok and gm._active_portal == null
+		and door_locked_ok and door_open_ok and best_duelo_ok
 		and demo_slots.size() == 7 and tap_results.size() == 14 and kb_ok)
 	get_tree().quit()

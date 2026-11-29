@@ -44,6 +44,9 @@ func _test_save_roundtrip() -> void:
 	_check(int(data.get("zona", -1)) == 1, "zona guardada")
 	var ids: Array = data.get("resueltos", [])
 	_check(ids.size() == 5, "5 retos guardados")
+	var stats_json := JSON.stringify([{"id": 3, "max_abs_ms": 12.5, "pct": 100, "rank": "Tempo Perfecto ✦"}])
+	SaveSystem.save_game(1, [1, 2, 3, 4, 5], stats_json)
+	_check(String(SaveSystem.load_game().get("rango_stats", "")) == stats_json, "rangos de ritmo sobreviven al guardado")
 
 
 ## Titulo: "continuar" solo habilita cuando hay guardado, y la carga pendiente

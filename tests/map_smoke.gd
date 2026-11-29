@@ -32,7 +32,9 @@ func _ready() -> void:
 	print("SMOKE solved_portal_activated=", portal.activated)
 	print("SMOKE player_frozen=", not gm.player.enabled)
 
-	await get_tree().create_timer(2.0).timeout   # pausa post-acierto + cierre
+	# El reto NO se cierra solo: se sale con el boton "Volver al bosque".
+	gm.overlay.next_pressed.emit()
+	await get_tree().create_timer(0.6).timeout
 	print("SMOKE closed_ok=", gm._active_portal == null and gm.player.enabled)
 	print("SMOKE PASS=", portal.activated and gm._active_portal == null and gm.player.enabled)
 	get_tree().quit()
