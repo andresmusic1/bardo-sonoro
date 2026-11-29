@@ -10,12 +10,18 @@ const SAVE_PATH := "user://partida.cfg"
 ## Cargado pendiente que la pantalla de titulo entrega a GameMain.
 static var pending_load: Dictionary = {}
 
+## Si es false, save_game() NO escribe: los tests headless/GUI dejan de
+## contaminar el guardado real del jugador (autoguardado al viajar de zona).
+static var enabled := true
+
 
 static func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
 
 
 static func save_game(zone_index: int, solved_ids: Array[int]) -> bool:
+	if not enabled:
+		return false
 	var cfg := ConfigFile.new()
 	cfg.set_value("partida", "zona", zone_index)
 	cfg.set_value("partida", "resueltos", solved_ids)

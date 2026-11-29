@@ -6,6 +6,7 @@ extends Node
 ## pantalla de victoria.
 
 func _ready() -> void:
+	SaveSystem.enabled = false  # tests no deben escribir partida.cfg real
 	var scene: PackedScene = load("res://scenes/main/game_main.tscn")
 	var gm = scene.instantiate()   # acceso dinamico adrede
 	add_child(gm)

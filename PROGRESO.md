@@ -75,6 +75,13 @@ Aviso benigno conocido: "3 ObjectDB instances were leaked at exit".
 - **Saturación residual eliminada por diseño:** (1) cada voz normaliza su body por 1/(1+Σarmónicos) (nota sola peak 0.47→0.32), (2) la mezcla se divide por el nº de voces activas (headroom de polifonía), (3) limitador suave solo sobre 0.85 — con acordes de 4 notas y campanas superpuestas el mirror midió peak ≤0.32 y CERO muestras tocando el limitador: señal 100% lineal.
 - Trampa Godot: `tanhf()` no existe en GDScript 4.7 (usar `tanh`).
 
+## Audio: WAV horneados + clicks limpios + guardados blindados (fix 29/11, ronda 3)
+
+- **Nueva fuente de sonido (alternativa implementada):** las 15 notas Do4..Re5 x 3 timbres se hornean OFFLINE a `assets/audio/notes/<timbre>/<Nota>.wav` (45 archivos, script `bake_notes.py` con la misma logica del sintetizador pero seno exacto, fade de 120 ms al final y pico normalizado a 0.50). Verificacion numerica: rugosidad menor que un seno puro de referencia (0 aliasing), ultima muestra ~0 (sin click), pico global 0.5000. `NoteAudioPlayer` ahora prioriza estos WAV (`prefer_sample_files=true`, volumen base -4 dB); el sintetizador queda solo como respaldo para notas fuera de rango.
+- **Clicks de metrónomo y tap rediseñados:** el click moria a amplitud 0.10 (micro-pop en cada pulso); ahora tiene ataque de 1.2 ms y fade final de 4 ms + 2do armonico senoidal (sin aliasing). El tap usa ruido paso-bajo en vez de ruido blanco crudo.
+- **Medicion en vivo:** el flujo ritmico completo emito 872,143 frames con **0 dropped** — el AudioStreamGenerator no perdio frames; la ruta de archivos elimina por completo la sintesis en tiempo real del gameplay.
+- **Cache de partida (causa de "juegos resueltos" fantasma):** los smokes headless autoguardaban al viajar de zona y contaminaban `partida.cfg` (quedo `zona=1, resueltos=[1,2,3,4,6,8]`). Guardado eliminado; `SaveSystem.enabled` en false durante todos los tests (phase5 lo reactiva porque prueba el guardado y se auto-borra). Test nuevo `audio_probe`: 45/45 WAV localizados + respaldo a sintetizador.
+
 ## Atajos del piano (recuerdo)
 
 Blancas: A S D F G H J K L · Negras: W E T Y · Extras: O = Do#5, P = Re5 · Ritmo: ESPACIO.

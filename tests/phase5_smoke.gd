@@ -5,6 +5,7 @@ extends Node
 var fail := false
 
 func _ready() -> void:
+	SaveSystem.enabled = true  # este smoke PROBANDO el guardado; se auto-borra al terminar
 	print("PHASE5_SMOKE begin")
 	await _test_save_roundtrip()
 	await _test_title_flow()

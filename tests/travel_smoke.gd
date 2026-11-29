@@ -5,6 +5,7 @@ extends Node
 ## (Ruinas -> Bosque -> Valle) y verifica que el reto resuelto sigue despierto.
 
 func _ready() -> void:
+	SaveSystem.enabled = false  # tests no deben escribir partida.cfg real
 	var scene: PackedScene = load("res://scenes/main/game_main.tscn")
 	var gm = scene.instantiate()   # acceso dinamico adrede
 	add_child(gm)

@@ -4,6 +4,7 @@ extends Node
 
 
 func _ready() -> void:
+	SaveSystem.enabled = false  # tests no deben escribir partida.cfg real
 	var scene: PackedScene = load("res://scenes/main/game_main.tscn")
 	var gm = scene.instantiate()   # acceso dinamico adrede
 	add_child(gm)
@@ -68,4 +69,5 @@ func _ready() -> void:
 		" player_enabled=", gm.player.enabled, " phase=", gm.controller.phase)
 	print("RHYTHMESC PASS=", 1 if (gm._active_portal == null and not gm.overlay.visible
 		and gm.player.enabled and gm.controller.phase == 0) else 0)
+	print("AUDIO notes_dropped=", gm.audio.dbg_dropped, " notes_generated=", gm.audio.dbg_generated)
 	get_tree().quit(0)

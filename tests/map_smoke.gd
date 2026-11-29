@@ -4,6 +4,7 @@ extends Node
 ## y comprueba que el reto se resuelve y el portal se despierta.
 
 func _ready() -> void:
+	SaveSystem.enabled = false  # tests no deben escribir partida.cfg real
 	var scene: PackedScene = load("res://scenes/main/game_main.tscn")
 	var gm = scene.instantiate()   # variable SIN tipo => acceso dinamico
 	add_child(gm)

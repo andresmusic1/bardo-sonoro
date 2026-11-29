@@ -14,6 +14,7 @@ const EXPECTED: Dictionary = {
 
 
 func _ready() -> void:
+	SaveSystem.enabled = false  # tests no deben escribir partida.cfg real
 	print("PHASE7A_SMOKE begin")
 	await _test_timbres()
 	await _test_zone_data()

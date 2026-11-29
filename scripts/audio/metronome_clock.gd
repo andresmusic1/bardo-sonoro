@@ -126,7 +126,13 @@ func _build_click(freq_hz: float, duration_sec: float) -> AudioStreamWAV:
 	data.resize(frame_count * 2)
 	for i in frame_count:
 		var t := float(i) / SR
-		var sample := sin(TAU * freq_hz * t) * exp(-t * 45.0) * 0.9
+		var env := exp(-t * 45.0)
+		if i < 55:  # ataque 1.2 ms: convierte el "pop" inicial en "tick"
+			env *= float(i) / 55.0
+		elif i >= frame_count - 180:  # fade final: el click no se corta a 0.10 (micro-click)
+			env *= float(frame_count - i) / 180.0
+		# senoides puras (fundamental + 2do armonico): sin aliasing
+		var sample := (sin(TAU * freq_hz * t) + 0.3 * sin(TAU * freq_hz * 2.0 * t)) * 0.85 * env
 		var value := int(clampf(sample, -1.0, 1.0) * 32000.0)
 		data[i * 2] = value & 0xFF
 		data[i * 2 + 1] = (value >> 8) & 0xFF

@@ -49,9 +49,9 @@ const TIMBRE_PROFILES: Dictionary = {
 }
 
 @export var waveform: Waveform = Waveform.SINE
-@export var default_volume_db: float = -8.0
+@export var default_volume_db: float = -4.0  # los WAV horneados puntean a 0.5
 @export var note_duration: float = 0.9
-@export var prefer_sample_files: bool = false  # prioriza MP3/OGG de assets/audio
+@export var prefer_sample_files: bool = true  # usa notes/<timbre>/<Nota>.wav horneados y verificados
 
 var _generator := AudioStreamGenerator.new()
 var _player: AudioStreamPlayer
@@ -63,6 +63,8 @@ var _sine_table := PackedFloat32Array()
 var _tap_stream: AudioStreamWAV
 var _tap_player: AudioStreamPlayer
 var _last_usec := 0
+var dbg_dropped := 0    # medicion: frames que el buffer no alcanzo (micro-cortes)
+var dbg_generated := 0  # medicion: frames efectivamente emitidos por el sintetizador
 var _timbre: String = DEFAULT_TIMBRE   # timbre activo de la sintesis
 var _profile: Dictionary = TIMBRE_PROFILES[DEFAULT_TIMBRE]  # armonicos/envolvente del timbre
 
@@ -177,7 +179,11 @@ func _process(_delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var wanted := int(round(float(now - _last_usec) / 1_000_000.0 * float(SAMPLE_RATE)))
 	_last_usec = now
-	wanted = clampi(wanted, 0, _playback.get_frames_available())
+	var avail := _playback.get_frames_available()
+	if wanted > avail:
+		dbg_dropped += wanted - avail  # frames perdidos = micro-cortes audibles
+	wanted = clampi(wanted, 0, avail)
+	dbg_generated += wanted
 	var frame_time := 1.0 / float(SAMPLE_RATE)
 	for _frame in wanted:
 		var out := 0.0
@@ -271,40 +277,46 @@ func _profile_norm(profile: Dictionary) -> float:
 	return n
 
 
-## Busca assets/audio/notes/Do4.wav, do4.wav, Do4.ogg... Cachea el resultado.
-## Solo se usa si prefer_sample_files; si no, siempre pasa por el sintetizador.
+## Busca assets/audio/notes/<timbre>/Do4.wav (horneado offline, sin aliasing
+## ni click final, pico 0.5). Cachea por (timbre, midi); si no hay archivo
+## (nota fuera del rango horneado) devuelve null y se usa el sintetizador.
 func _get_file_stream(midi: int) -> AudioStream:
 	if not prefer_sample_files:
 		return null
-	if _file_streams.has(midi):
-		return _file_streams[midi]
+	var key := "%s|%d" % [_timbre, midi]
+	if _file_streams.has(key):
+		return _file_streams[key]
 	var note_name := NoteData.from_midi(midi)
 	var found: AudioStream = null
 	for candidate in [note_name, note_name.to_lower()]:
-		for ext in FILE_EXTS:
-			var path: String = FILE_DIR + String(candidate) + ext
-			if ResourceLoader.exists(path):
-				found = load(path)
-				break
-		if found != null:
+		var path: String = FILE_DIR + _timbre + "/" + String(candidate) + ".wav"
+		if ResourceLoader.exists(path):
+			found = load(path)
 			break
-	_file_streams[midi] = found
+	_file_streams[key] = found
 	if found == null:
-		print_rich("[color=gray][NoteAudioPlayer] Sin archivo para %s: usando sintetizador (AudioStreamGenerator).[/color]" % note_name)
+		print_rich("[color=gray][NoteAudioPlayer] Sin WAV para %s/%s: usando sintetizador.[/color]" % [_timbre, note_name])
 	return found
 
 
-## Ruido blanco con envolvente exponencial + tono grave: "tap" de percusion.
+## Percusion corta para marcar los golpes del reto ritmico (tap del jugador
+## y previsualizacion del patron). Ruido paso-bajo (el ruido blanco crudo suena
+## "crujiente") + cuerpo de seno 170 Hz, con fade final para no micro-cliqear.
 func _build_tap() -> AudioStreamWAV:
 	const SR := 44100
 	var frame_count := int(0.07 * SR)
+	var fade := int(0.004 * SR)
 	var data := PackedByteArray()
 	data.resize(frame_count * 2)
+	var noise := 0.0
 	for i in frame_count:
 		var t := float(i) / SR
 		var env := exp(-t * 55.0)
-		var sample := (randf() * 2.0 - 1.0) * 0.55 * env + sin(TAU * 170.0 * t) * 0.45 * env
-		var value := int(clampf(sample, -1.0, 1.0) * 32000.0)
+		if i >= frame_count - fade:
+			env *= float(frame_count - i) / float(fade)
+		noise = noise * 0.55 + (randf() * 2.0 - 1.0) * 0.45
+		var sample := noise * 0.5 * env + sin(TAU * 170.0 * t) * 0.45 * env
+		var value := int(clampf(sample, -1.0, 1.0) * 30000.0)
 		data[i * 2] = value & 0xFF
 		data[i * 2 + 1] = (value >> 8) & 0xFF
 	var wav := AudioStreamWAV.new()
