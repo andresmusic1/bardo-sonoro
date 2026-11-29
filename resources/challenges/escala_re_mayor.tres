@@ -9,6 +9,7 @@ hint = "La misma escalera pero empezando en Re, y con dos sostenidos escondidos:
 challenge_type = 0
 root_note = "Re4"
 target_notes = Array[String](["Re4", "Mi4", "Fa#4", "Sol4", "La4", "Si4", "Do#5", "Re5"])
+timbre = "arpa"  # en Ruinas el timbre de zona (campana) apila armonicos inarmonicos
 bpm = 90.0
 beats_per_bar = 4
 rhythm_beats = Array[float]([])

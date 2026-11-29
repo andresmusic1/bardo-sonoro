@@ -132,8 +132,9 @@ func register_tap() -> void:
 		return
 	if current_data.challenge_type != SpellChallengeData.ChallengeType.RHYTHM:
 		return
-	# Sonido inmediato del tap (nota raiz percutida).
-	note_player.play_note_name(current_data.root_note, 0.35)
+	# Sonido inmediato del tap: solo percusion (los retos de ritmo no usan
+	# notas: la nota de la zona sonaba como un armonico extra bajo cada golpe).
+	note_player.play_tap_sound()
 
 	var now := clock.run_time_sec()
 	var tol := current_data.tolerance_ms / 1000.0
@@ -216,7 +217,6 @@ func _preview_rhythm(data: SpellChallengeData) -> void:
 			return
 		pattern_demo.emit(slot)
 		note_player.play_tap_sound()
-		note_player.play_note_name(data.root_note, beat * 0.5, -14.0)
 		slot += 1
 	await get_tree().create_timer(float(data.beats_per_bar - data.rhythm_beats.max()) * beat + 0.4).timeout
 

@@ -69,5 +69,5 @@ func _ready() -> void:
 		" player_enabled=", gm.player.enabled, " phase=", gm.controller.phase)
 	print("RHYTHMESC PASS=", 1 if (gm._active_portal == null and not gm.overlay.visible
 		and gm.player.enabled and gm.controller.phase == 0) else 0)
-	print("AUDIO notes_dropped=", gm.audio.dbg_dropped, " notes_generated=", gm.audio.dbg_generated)
+	print("AUDIO notes_dropped=", gm.audio.dbg_dropped, " notes_generated=", gm.audio.dbg_generated, " rhythm_notes_played=", gm.audio.dbg_notes_played)
 	get_tree().quit(0)
