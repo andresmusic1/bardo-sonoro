@@ -98,6 +98,10 @@ Aviso benigno conocido: "3 ObjectDB instances were leaked at exit".
 - Retos de oido en Ruinas (Escalera de Re mayor, Sube y baja) declaran `timbre = "arpa"`: la campana horneada dura 2.6 s con decaimiento 0.5 (cola ~70% a 0.75 s) y batido inarmonico, imposible para entrenar el oido. Valle y Bosque conservan lira/flauta (flauta es casi pura: armonico 0.07).
 - Evidencia headless: flujo ritmico completo (preview, fallo, reintento, ESC) con `rhythm_notes_played=0`.
 
+## Guardado con sello de build (fix 29/11, ronda 7)
+
+- El cache seguia mostrando "bosques resueltos" pero ya NO era contaminacion de tests: eran victorias REALES de playtests de builds anteriores (todos los exe comparten `user://partida.cfg`). Fix: `SaveSystem.SAVE_BUILD` (entero) escrito en cada guardado; al cargar, un guardado con otro sello se descarta y se borra. `has_save()` tambien es ahora consciente del sello (el "Continuar" del titulo no se ofrece con guardado ajeno). **Convencion de release: subir SAVE_BUILD (12, 13, ...) con cada build de revision que se entregue**, y phase5_smoke reproduce el caso fantasma (guardado viejo sin sello -> invisible + borrado).
+
 ## Atajos del piano (recuerdo)
 
 Blancas: A S D F G H J K L · Negras: W E T Y · Extras: O = Do#5, P = Re5 · Ritmo: ESPACIO.
