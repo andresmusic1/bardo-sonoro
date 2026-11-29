@@ -8,6 +8,7 @@ script = ExtResource("1")
 zone_name = "Bosque Susurrante"
 grid = Array[String](["WWWWWWWWWWWWWWWW", "W..2........3..W", "W..............W", "W..P...........W", "W.....WWWW.....W", "W..............W", "W....1.........W", "W..............W", "W..............W", "W.X............W", "WWWWWWWWWWWWWWWW"])
 challenge_ids = Array[int]([8, 2, 6])
+timbre = "flauta"
 floor_color = Color(0.09, 0.16, 0.12, 1)
 wall_color = Color(0.16, 0.3, 0.22, 1)
 accent_color = Color(0.35, 0.55, 0.4, 1)

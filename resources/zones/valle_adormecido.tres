@@ -8,6 +8,7 @@ script = ExtResource("1")
 zone_name = "Valle Adormecido"
 grid = Array[String](["WWWWWWWWWWWWWWWWWWWW", "W...1......2.......W", "W..................W", "W....P........3....W", "W..................W", "W..WWWW....WWWW....W", "W..................W", "W.................XW", "W..................W", "W..................W", "WWWWWWWWWWWWWWWWWWWW"])
 challenge_ids = Array[int]([1, 2, 3])
+timbre = "lira"
 floor_color = Color(0.125, 0.185, 0.13, 1)
 wall_color = Color(0.2, 0.3, 0.22, 1)
 accent_color = Color(0.45, 0.58, 0.36, 1)

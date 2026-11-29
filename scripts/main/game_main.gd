@@ -147,6 +147,9 @@ func _load_zone(index: int) -> void:
 	camera.setup(player, world)
 	minimap.refresh()
 	ambient.play_zone(zone)
+	# Cada zona impone su instrumento: las notas de los retos suenan a lira,
+	# flauta o campana segun donde este el bardo.
+	audio.set_timbre(zone.timbre)
 	_update_hud()
 
 

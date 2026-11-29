@@ -10,6 +10,9 @@ extends Resource
 @export var zone_name: String = ""
 @export var grid: Array[String] = []
 @export var challenge_ids: Array[int] = []
+## Timbre de instrumento que suena en esta zona ("lira", "flauta" o "campana"):
+## lo usa NoteAudioPlayer al cargar la zona para darle identidad sonora.
+@export var timbre: String = "lira"
 
 @export var floor_color: Color = Color(0.115, 0.13, 0.2)
 @export var wall_color: Color = Color(0.23, 0.26, 0.4)

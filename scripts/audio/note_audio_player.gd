@@ -4,6 +4,8 @@ extends Node
 ## Por defecto sintetiza una cuerda pulsada tipo "lira de bardo" (fundamental
 ## + armonicos 2o/3o que se apagan antes) con AudioStreamGenerator: suena
 ## identica en todas las octavas, sin depender de assets externos.
+## El timbre (lira / flauta / campana) elige el perfil de armonicos y envolvente
+## de las voces sintetizadas; cada zona del mundo usa el suyo (set_timbre).
 ## Si prefer_sample_files = true, usa primero res://assets/audio/notes/<Nota>.
 
 signal note_played(midi: int, note_name: String)
@@ -14,6 +16,37 @@ const SAMPLE_RATE := 44100
 const FILE_DIR := "res://assets/audio/notes/"
 const FILE_EXTS: Array[String] = [".wav", ".ogg", ".mp3"]
 const TABLE_SIZE := 2048
+const DEFAULT_TIMBRE := "lira"
+
+## Perfiles de timbre: envolvente (attack en segundos y decay en 1/s) mas la
+## lista de armonicos (ratio respecto al fundamental, amplitud y velocidad a la
+## que se apagan). "campana" usa ratios levemente inarmonicos (2.02, 3.06...).
+const TIMBRE_PROFILES: Dictionary = {
+	"lira": {
+		"attack": 0.006,
+		"decay": 1.8,
+		"harmonics": [
+			{"ratio": 2.0, "amp": 0.34, "decay": 3.4},
+			{"ratio": 3.0, "amp": 0.14, "decay": 5.5},
+		],
+	},
+	"flauta": {
+		"attack": 0.035,
+		"decay": 3.6,
+		"harmonics": [
+			{"ratio": 2.0, "amp": 0.07, "decay": 7.0},
+		],
+	},
+	"campana": {
+		"attack": 0.003,
+		"decay": 0.5,
+		"harmonics": [
+			{"ratio": 2.02, "amp": 0.3, "decay": 1.0},
+			{"ratio": 3.06, "amp": 0.17, "decay": 1.3},
+			{"ratio": 4.21, "amp": 0.08, "decay": 1.7},
+		],
+	},
+}
 
 @export var waveform: Waveform = Waveform.SINE
 @export var default_volume_db: float = -8.0
@@ -30,6 +63,8 @@ var _sine_table := PackedFloat32Array()
 var _tap_stream: AudioStreamWAV
 var _tap_player: AudioStreamPlayer
 var _last_usec := 0
+var _timbre: String = DEFAULT_TIMBRE   # timbre activo de la sintesis
+var _profile: Dictionary = TIMBRE_PROFILES[DEFAULT_TIMBRE]  # armonicos/envolvente del timbre
 
 
 func _ready() -> void:
@@ -51,6 +86,26 @@ func _ready() -> void:
 	_tap_player = AudioStreamPlayer.new()
 	_tap_player.max_polyphony = 6
 	add_child(_tap_player)
+
+
+## ------------------------------------------------------------------ timbres
+
+## Elige el timbre de la sintesis ("lira", "flauta" o "campana"). Devuelve false
+## (y mantiene el timbre anterior) si el nombre no existe en TIMBRE_PROFILES.
+## Afecta a las notas que se creen a partir de ahora; las ya sonadas terminan
+## con el perfil con el que empezaron.
+func set_timbre(timbre: String) -> bool:
+	if not TIMBRE_PROFILES.has(timbre):
+		push_warning("Timbre invalido: '%s' (se mantiene '%s'). Validos: lira, flauta, campana." % [timbre, _timbre])
+		return false
+	_timbre = timbre
+	_profile = TIMBRE_PROFILES[timbre]
+	return true
+
+
+## Timbre activo de la sintesis.
+func get_timbre() -> String:
+	return _timbre
 
 
 ## Reproduce una nota por su nombre latino. Devuelve false si es invalida.
@@ -80,6 +135,7 @@ func play_midi(midi: int, duration_sec: float = -1.0, volume_db: float = -99.0) 
 			"elapsed": 0.0,
 			"remaining": duration,
 			"amplitude": db_to_linear(vol_db),
+			"profile": _profile,
 		})
 	note_played.emit(midi, NoteData.from_midi(midi))
 	return true
@@ -123,12 +179,13 @@ func _process(_delta: float) -> void:
 	_last_usec = now
 	wanted = clampi(wanted, 0, _playback.get_frames_available())
 	var frame_time := 1.0 / float(SAMPLE_RATE)
-	var attack := 0.006
 	for _frame in wanted:
 		var out := 0.0
 		var i := _voices.size() - 1
 		while i >= 0:
 			var voice: Dictionary = _voices[i]
+			var profile: Dictionary = voice.get("profile", _profile)
+			var attack: float = profile["attack"]
 			voice["elapsed"] = float(voice["elapsed"]) + frame_time
 			voice["remaining"] = float(voice["remaining"]) - frame_time
 			var phase := fmod(float(voice["phase"]) + float(voice["freq"]) * frame_time, 1.0)
@@ -138,16 +195,19 @@ func _process(_delta: float) -> void:
 			if t < attack:
 				env = t / attack
 			else:
-				env = exp(-(t - attack) * 1.8)
+				env = exp(-(t - attack) * float(profile["decay"]))
 			var body := _wave_at(phase)
 			if waveform == Waveform.SINE:
-				# Cuerda pulsada lirica: 2o y 3er armonico se apagan mas rápido,
-				# dando ataque "punteado" en vez de seno puro.
+				# Armonicos del timbre activo: cada ratio se apaga a su propia
+				# velocidad (en "lira" el 2o y 3er armonico se apagan rapido y dan
+				# el ataque "punteado" de la cuerda pulsada; "campana" usa ratios
+				# inarmonicos 2.02/3.06/4.21 que baten entre si; "flauta" casi
+				# ninguno, con ataque suave y apagado corto).
 				var tail := maxf(t - attack, 0.0)
-				var p2 := fmod(phase * 2.0, 1.0)
-				var p3 := fmod(phase * 3.0, 1.0)
-				body += _sine_table[int(p2 * float(TABLE_SIZE)) % TABLE_SIZE] * 0.34 * exp(-tail * 3.4)
-				body += _sine_table[int(p3 * float(TABLE_SIZE)) % TABLE_SIZE] * 0.14 * exp(-tail * 5.5)
+				for h in profile["harmonics"]:
+					var hp := fmod(phase * float(h["ratio"]), 1.0)
+					body += _sine_table[int(hp * float(TABLE_SIZE)) % TABLE_SIZE] \
+						* float(h["amp"]) * exp(-tail * float(h["decay"]))
 			out += body * env * float(voice["amplitude"])
 			if float(voice["remaining"]) <= 0.0 or env < 0.002:
 				_voices.remove_at(i)
