@@ -82,6 +82,11 @@ Aviso benigno conocido: "3 ObjectDB instances were leaked at exit".
 - **Medicion en vivo:** el flujo ritmico completo emito 872,143 frames con **0 dropped** — el AudioStreamGenerator no perdio frames; la ruta de archivos elimina por completo la sintesis en tiempo real del gameplay.
 - **Cache de partida (causa de "juegos resueltos" fantasma):** los smokes headless autoguardaban al viajar de zona y contaminaban `partida.cfg` (quedo `zona=1, resueltos=[1,2,3,4,6,8]`). Guardado eliminado; `SaveSystem.enabled` en false durante todos los tests (phase5 lo reactiva porque prueba el guardado y se auto-borra). Test nuevo `audio_probe`: 45/45 WAV localizados + respaldo a sintetizador.
 
+## Timbre por reto: Arpegio de arpa (fix 29/11, ronda 4)
+
+- Queja: en "Arpegio de arpa (Escala)" se oia un armnico extra en cada nota. Causa: el reto suena en el timbre de zona (lira: notas horneadas de 2 s con armnicos 0.34/0.14) pero el arpegio toca una nota cada 0.71 s — cada nota seguia sonando bajo la siguiente, y el 2do armnico de Do4 es literalmente Do5 (la nota buscada).
+- Solucion: `SpellChallengeData.timbre` (override por reto) + perfil "arpa" (cola de ~1.1 s, armnicos suaves 0.18/0.08; a 0.71 s la cola previa queda ~0.10). El reto lo declara en su .tres y `GameMain._close_challenge()` restituye el instrumento de la zona al salir.
+
 ## Atajos del piano (recuerdo)
 
 Blancas: A S D F G H J K L · Negras: W E T Y · Extras: O = Do#5, P = Re5 · Ritmo: ESPACIO.
