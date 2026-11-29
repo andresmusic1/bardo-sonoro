@@ -53,6 +53,14 @@ Aviso benigno conocido: "3 ObjectDB instances were leaked at exit".
 - **Texto de instrucción:** `_hint` con autowrap (720 px) y columna de info limitada a 900 px para no solapar "Progreso".
 - Test nuevo: `tests/rhythm_flow.tscn` (capturas `rhythm_count_shot.png` / `rhythm_fail_shot.png`; verifica fase CONTEO, panel post-fallo y reintento → PREVIEW). `tests/clock_probe.tscn` vigila el timing del pre-conteo.
 
+## Partitura fiel: patron escrito = esquema de puntos (fix 29/11)
+
+- **Queja del usuario:** los puntos grandes para golpear SPACE no coincidían con las figuras escritas en la explicación. Causa: `_pattern_text` etiquetaba cada golpe con `fmod(beat,1)` → el primer ♪ de un par de corcheas cae en pulso entero y se escribía ♩. "Corcheas alegres" (reales ♩ ♫ ♫ ♩) mostraba "♩ ♩ ♫ ♩ ♫ ♩".
+- **Fix:** `_pattern_text` recorre la rejilla de corcheas por compás y agrupa: ♫ par, ♩ negra, ♪ corchea suelta, · silencio. Verificado pixel a pixel (12 marcas en las mitades exactas, desvío ≤1 px).
+- **Haz de corcheas:** dos marcas separadas 0.5 pulso dentro del mismo compás se unen con una barra azul clara (mid_y−26), como en una partitura real; guarda `floori(beat/bar_len)` evita fusionar compases vecinos (duelo 3.5→4.0).
+- **Datos corregidos:** `ritmo_marchinga` era [0,1,1.5,2,2.5,3] (♩ ♫ ♫ ♩) pero su propia explicación decía "firmes los dos primeros tiempos" → ahora [0,1,2,2.5,3] = ♩ ♩ ♫ ♩ (10 golpes). Hint de duelo decía "8 golpes" con 7 reales → "7 golpes (♫ ♫ ♩ ♫)". Hint de corcheas reescrito con la notación correcta.
+- **Guardia anti-regresión:** fase4_smoke comprueba el texto `_pattern_text` de los 3 retos de ritmo (SMOKE patterns 3/3).
+
 ## Atajos del piano (recuerdo)
 
 Blancas: A S D F G H J K L · Negras: W E T Y · Extras: O = Do#5, P = Re5 · Ritmo: ESPACIO.

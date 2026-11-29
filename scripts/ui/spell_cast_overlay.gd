@@ -341,6 +341,16 @@ func _draw() -> void:
 	var label_notes: Array[String] = []
 	if _challenge.target_notes.size() == _challenge.rhythm_beats.size():
 		label_notes = _challenge.target_notes
+	# Haz que une las corcheas emparejadas (♫): dos marcas separadas medio
+	# pulso se ven unidas por una barra, como en una partitura real, para
+	# que el esquema de puntos coincida con el patron escrito.
+	var bar_len := float(_challenge.beats_per_bar)
+	for i in positions.size() - 1:
+		var same_bar := floori(positions[i] / bar_len) == floori(positions[i + 1] / bar_len)
+		if same_bar and absf(positions[i + 1] - positions[i] - 0.5) < 0.01:
+			var beam_a := Vector2(beat_x.call(positions[i]) - 11.0, mid_y - 26.0)
+			var beam_b := Vector2(beat_x.call(positions[i + 1]) + 11.0, mid_y - 26.0)
+			draw_line(beam_a, beam_b, Color(0.62, 0.68, 0.92, 0.9), 4.0)
 	for i in positions.size():
 		var pos := Vector2(beat_x.call(positions[i]), mid_y)
 		var result := String(_slot_results.get(i, ""))
@@ -403,18 +413,34 @@ func _draw() -> void:
 
 # ------------------------------------------------------------------ ayuda
 
-## Patrón escrito con separacion de compases: ♩ ♩ ♫ ♩ | ♩ ♫ ♫ ♩
+## Patron escrito con separacion de compases, agrupando bien las corcheas:
+## recorre la rejilla de corcheas de cada compas y emite ♫ (par de corcheas),
+## ♩ (negra), ♪ (corchea suelta) y · (silencio). Asi el texto coincide con
+## los puntos de la partitura.
 func _pattern_text(data: SpellChallengeData) -> String:
 	var bars: Array[String] = []
 	var repeat := _controller.repeat_bars if _controller != null else 2
 	for bar in repeat:
-		var parts: Array[String] = []
+		var beat_set := {}
 		for b in data.rhythm_beats:
-			parts.append(_beat_symbol(b, data.beats_per_bar))
+			beat_set[round(float(b) * 2.0) / 2.0] = true
+		var parts: Array[String] = []
+		var pos := 0.0
+		while pos < float(data.beats_per_bar) - 0.01:
+			var has: bool = beat_set.has(pos)
+			var has_pair: bool = beat_set.has(pos + 0.5)
+			if has and has_pair:
+				parts.append("♫")
+				pos += 1.0
+			elif has:
+				if fmod(pos, 1.0) > 0.01:
+					parts.append("♪")
+					pos += 0.5
+				else:
+					parts.append("♩")
+					pos += 1.0
+			else:
+				parts.append("·")
+				pos += 0.5
 		bars.append(" ".join(parts))
 	return " | ".join(bars)
-
-
-## Si el beat cae en corchea se dibuja con barra doble ("♫"), si no ("♩").
-func _beat_symbol(beat: float, _beats_per_bar: int) -> String:
-	return "♫" if fmod(beat, 1.0) > 0.01 else "♩"

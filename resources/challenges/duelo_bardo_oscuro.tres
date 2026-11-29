@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Duelo de bardos: el Bardo Oscuro"
-hint = "El Bardo Oscuro toca su maldicion: un patron rapido y sincopado a 110 BPM. Escucha sus 8 golpes, respira en el conteo y responde golpeando SPACE en el mismo ritmo. Si tu ritmo despierta, el mundo vuelve a cantar."
+hint = "El Bardo Oscuro toca su maldicion: un patron rapido y sincopado a 110 BPM (♫ ♫ ♩ ♫). Escucha sus 7 golpes, respira en el conteo y responde golpeando SPACE en el mismo ritmo. Si tu ritmo despierta, el mundo vuelve a cantar."
 boss = true
 challenge_type = 2
 root_note = "Do4"

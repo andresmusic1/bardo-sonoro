@@ -14,6 +14,24 @@ func _ready() -> void:
 	print("SMOKE minimap_size=", gm.minimap.size)
 	print("SMOKE ambient_playing=", gm.ambient._player.playing)
 
+	# 0) El patron ESCRITO debe coincidir con el esquema de puntos:
+	# pares de corcheas agrupados como ♫, silencios como ·.
+	var ov := SpellCastOverlay.new()
+	var expected_patterns := {
+		"res://resources/challenges/ritmo_marchinga.tres": "♩ ♩ ♫ ♩ | ♩ ♩ ♫ ♩",
+		"res://resources/challenges/ritmo_corcheas.tres": "♩ ♫ ♫ ♩ | ♩ ♫ ♫ ♩",
+		"res://resources/challenges/duelo_bardo_oscuro.tres": "♫ ♫ ♩ ♫ | ♫ ♫ ♩ ♫",
+	}
+	var pat_ok := 0
+	for path in expected_patterns:
+		var got: String = ov._pattern_text(load(path))
+		if got == String(expected_patterns[path]):
+			pat_ok += 1
+		else:
+			print("SMOKE pattern_bad=", path, " got=", got)
+	print("SMOKE patterns PASS=", pat_ok, "/", expected_patterns.size())
+	ov.free()
+
 	# 1) Dominar ya los 7 retos comunes (solo falta el del jefe).
 	for i in range(gm.challenges.size() - 1):
 		gm._solved[gm.challenges[i]] = true

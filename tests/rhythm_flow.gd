@@ -14,7 +14,7 @@ func _ready() -> void:
 	gm.overlay.visible = true
 	var portals: Array[Node] = gm.world.find_children("*", "ChallengePortal", true, false)
 	gm._active_portal = portals[0] if not portals.is_empty() else null
-	var ch: SpellChallengeData = load("res://resources/challenges/ritmo_marchinga.tres")
+	var ch: SpellChallengeData = load("res://resources/challenges/ritmo_corcheas.tres")
 	gm.controller.start_challenge(ch)
 
 	# 1) Capturar en plena fase de conteo.
@@ -26,6 +26,15 @@ func _ready() -> void:
 	var shot1 := get_viewport().get_texture().get_image()
 	shot1.save_png("user://rhythm_count_shot.png")
 	print("SHOT1 count_text=", gm.overlay._count_text, " phase=", gm.controller.phase)
+
+	# 1b) Capturar en INPUT: patron escrito vs puntos con vigas de ♫.
+	var w1b := 0.0
+	while gm.controller.phase != 3 and w1b < 15.0:   # Phase.INPUT
+		await get_tree().create_timer(0.02).timeout
+		w1b += 0.02
+	await get_tree().create_timer(0.15).timeout
+	get_viewport().get_texture().get_image().save_png("user://rhythm_pattern_shot.png")
+	print("SHOTPATTERN written=", gm.overlay._pattern_text(ch))
 
 	# 2) No tocar nada -> precision 0% -> fallo -> panel de decision.
 	var w2 := 0.0

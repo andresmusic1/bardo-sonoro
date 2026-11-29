@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Ritmo de corcheas alegres"
-hint = "Cuatro pulsos con corcheas en los tiempos 2 y 3: ♩ ♩ ♫ ♩ ♫ ♩. Escucha el patron, respira en el conteo (4 clicks) y golpea SPACE justo cuando suene cada pulso marcado."
+hint = "Cuatro pulsos ♩ ♫ ♫ ♩: corcheas en los tiempos 2 y 3. Escucha el patron, respira en el conteo (4 clicks) y golpea SPACE justo cuando suene cada pulso marcado."
 challenge_type = 2
 root_note = "Do4"
 target_notes = Array[String]([])
