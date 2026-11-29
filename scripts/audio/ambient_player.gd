@@ -10,6 +10,12 @@ const SECONDS := 6.0
 const BASE_DB := -20.0
 const DUCK_DB := -34.0
 
+## Ambiente APAGADO por decision de playtest (29/11): el drone grave del
+## bucle se percibe como un zumbido constante molesto. El fondo del juego
+## queda vacio por el momento; para devolverle ambiente mas adelante basta
+## con volver a true (o rediseñar el loop sin drone).
+const AMBIENT_ENABLED := false
+
 var _player: AudioStreamPlayer
 var _streams: Dictionary = {}     # zone_name -> AudioStreamWAV
 var _fade_tween: Tween
@@ -23,6 +29,12 @@ func _ready() -> void:
 
 ## Cambia el ambiente a la música de `zone` (generado a demanda y cacheado).
 func play_zone(zone: ZoneData) -> void:
+	if not AMBIENT_ENABLED:
+		if _fade_tween != null and _fade_tween.is_valid():
+			_fade_tween.kill()
+		_player.stop()
+		_player.volume_db = -60.0
+		return
 	if not _streams.has(zone.zone_name):
 		_streams[zone.zone_name] = _make_loop(zone)
 	_player.stop()
