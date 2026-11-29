@@ -44,6 +44,15 @@ Aviso benigno conocido: "3 ObjectDB instances were leaked at exit".
 - Art/polish: animaciones simples del bardo, partículas en los portales al resolver; contraste del texto de ayuda y tipografía del título con más carácter.
 - Rastrear el aviso "3 ObjectDB instances leaked at exit" (algún overlay no liberado en tests).
 
+## UX del reto de ritmo (reintento + conteo visible)
+
+- **Bug raíz del conteo invisible:** `MetronomeClock.start()` fijaba el beat 0 en "ahora", así que los 4 pulsos de conteo caían en el pasado y los disparaba la resincronización de seguridad (probing con `tests/clock_probe`: `count_in_done at 0.00s`, 0 ticks). Fix: `run_start_usec += count_in_beats * beat` → conteo real en -2.50/-1.87/-1.24/-0.62 s y beat 0 un pulso después del "1".
+- **Conteo en pantalla:** `SpellCastOverlay._draw` pinta "CONTEO · prepara ESPACIO" + número dorado 96 px centrado durante `COUNT_IN` (`_count_text` 4·3·2·1 desde `beat_tick(is_count_in)`).
+- **Bug de capas:** el fondo oscuro era un `ColorRect` hijo → Godot lo pintaba DESPUÉS del `_draw` del padre y apagaba conteo/cursor/partitura. Fix: se dibuja como primer `draw_rect` de `_draw`; en su lugar un `Control` invisible bloquea clicks.
+- **Reintento sin salir al bosque:** `_on_challenge_failed` de GameMain ya no cierra el reto a los 1.2 s. El overlay muestra panel "¿Quieres intentarlo otra vez?" con **↻ Reintentar** (`restart_pressed` → `_restart_current`, rehace demo+conteo) y **Salir del reto** (`next_pressed` → huir al mapa). La partitura queda visible con los fallos marcados.
+- **Texto de instrucción:** `_hint` con autowrap (720 px) y columna de info limitada a 900 px para no solapar "Progreso".
+- Test nuevo: `tests/rhythm_flow.tscn` (capturas `rhythm_count_shot.png` / `rhythm_fail_shot.png`; verifica fase CONTEO, panel post-fallo y reintento → PREVIEW). `tests/clock_probe.tscn` vigila el timing del pre-conteo.
+
 ## Atajos del piano (recuerdo)
 
 Blancas: A S D F G H J K L · Negras: W E T Y · Extras: O = Do#5, P = Re5 · Ritmo: ESPACIO.

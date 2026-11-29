@@ -21,6 +21,8 @@ var _score_caption: Label
 var _beat_dots: Array[Panel] = []
 var _dots_row: HBoxContainer
 var _next_btn: Button
+var _failure_bar: VBoxContainer   # "Reintentar / Salir" tras un fallo
+var _failure_label: Label
 var _challenge: SpellChallengeData
 var _controller: SoundMagicController
 var _clock: MetronomeClock
@@ -35,15 +37,18 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	# Fondo oscuro semitransparente: en el mapa "difumina" el mundo detras.
-	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.05, 0.06, 0.1, 0.82)
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(backdrop)
+	# Bloqueador invisible de clicks sobre el mundo. El fondo oscuro ya no es
+	# un ColorRect hijo (se pintaba DETRAS de _draw y apagaba el conteo y el
+	# pentagrama): ahora se dibuja primero dentro de _draw.
+	var blocker := Control.new()
+	blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
+	blocker.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(blocker)
 
 	var info := VBoxContainer.new()
-	info.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	info.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	info.position = Vector2(24, 18)
+	info.custom_minimum_size = Vector2(900, 0)   # no invadir la zona del progreso
 	info.add_theme_constant_override("separation", 6)
 	add_child(info)
 
@@ -51,6 +56,8 @@ func _ready() -> void:
 	_title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
 	_hint = _make_label("", 15)
 	_hint.add_theme_color_override("font_color", Color(0.75, 0.78, 0.92))
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.custom_minimum_size = Vector2(720, 0)
 	_sequence_label = _make_label("", 20)
 	_sequence_label.add_theme_color_override("font_color", Color(0.5, 0.9, 0.8))
 	info.add_child(_title)
@@ -86,6 +93,7 @@ func _ready() -> void:
 	add_child(_score_caption)
 
 	_build_buttons()
+	_build_failure_bar()
 	_build_dots(4)
 
 
@@ -131,6 +139,34 @@ func set_next_label(text: String) -> void:
 		_next_btn.text = text
 
 
+## Panel de decision tras un fallo: el reto NO se cierra solo; el jugador
+## elige reintentar (recomienza la demo + conteo) o salir al mapa.
+func _build_failure_bar() -> void:
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	box.position = Vector2(-310, 585)
+	box.custom_minimum_size = Vector2(620, 100)
+	box.add_theme_constant_override("separation", 12)
+	_failure_label = _make_label("", 22)
+	_failure_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_failure_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.55))
+	box.add_child(_failure_label)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	for spec in [["↻ Reintentar", restart_pressed], ["Salir del reto", next_pressed]]:
+		var btn := Button.new()
+		btn.text = String(spec[0])
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.custom_minimum_size = Vector2(220, 46)
+		btn.pressed.connect(spec[1].emit)
+		row.add_child(btn)
+	box.add_child(row)
+	box.visible = false
+	add_child(box)
+	_failure_bar = box
+
+
 func _build_dots(count: int) -> void:
 	for dot in _beat_dots:
 		dot.queue_free()
@@ -158,6 +194,8 @@ func _on_challenge_started(data: SpellChallengeData) -> void:
 	_slot_offset_ms.clear()
 	_demo_flash.clear()
 	_count_text = ""
+	if _failure_bar != null:
+		_failure_bar.visible = false
 	_title.text = "✦ %s  (%s)" % [data.title, SpellChallengeData.type_label(data.challenge_type)]
 	_hint.text = data.hint
 	match data.challenge_type:
@@ -182,11 +220,16 @@ func _on_progress(current: int, total: int) -> void:
 
 
 func _on_solved(data: SpellChallengeData) -> void:
+	if _failure_bar != null:
+		_failure_bar.visible = false
 	_set_feedback("✦ ¡Hechizo '%s' resuelto! ✦" % data.title, Color(1.0, 0.85, 0.35))
 
 
 func _on_failed(reason: String) -> void:
 	_set_feedback("Hechizo fallido: %s" % reason, Color(1.0, 0.5, 0.5))
+	if _failure_bar != null:
+		_failure_label.text = "¿Quieres intentarlo otra vez? La partitura queda visible para ver qué golpe falló."
+		_failure_bar.visible = true
 
 
 func _on_tap_judged(slot_index: int, result: String, offset_ms: float) -> void:
@@ -259,6 +302,9 @@ func _score_rect() -> Rect2:
 
 
 func _draw() -> void:
+	# Fondo oscuro del overlay: primera capa de _draw para que el pentagrama,
+	# el cursor y el conteo queden ENCIMA con color pleno.
+	draw_rect(Rect2(0.0, 0.0, size.x, size.y), Color(0.05, 0.06, 0.1, 0.82))
 	if not _is_rhythm():
 		return
 	var rect := _score_rect()
@@ -346,10 +392,13 @@ func _draw() -> void:
 				Vector2(cx, rect.position.y - 8.0),
 			]), Color(0.45, 0.8, 1.0))
 
-	# Numero gigante del pre-conteo.
+	# Conteo de metronomo bien visible: numero dorado grande entre el feedback
+	# (y~120-230) y el panel de la partitura (y~360).
 	if _count_text != "":
-		draw_string(font, Vector2(rect.position.x, mid_y + 20.0), _count_text,
-			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 64, Color(0.9, 0.6, 0.3, 0.9))
+		draw_string(font, Vector2(0.0, rect.position.y - 124.0), "CONTEO · prepara ESPACIO",
+			HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, Color(0.95, 0.72, 0.4, 1.0))
+		draw_string(font, Vector2(0.0, rect.position.y - 36.0), _count_text,
+			HORIZONTAL_ALIGNMENT_CENTER, size.x, 96, Color(1.0, 0.78, 0.35, 1.0))
 
 
 # ------------------------------------------------------------------ ayuda

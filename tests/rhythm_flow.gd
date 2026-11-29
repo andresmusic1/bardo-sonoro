@@ -1,0 +1,48 @@
+extends Node
+## Capturas del reto ritmico: (1) conteo 4-3-2-1 gigante visible,
+## (2) panel "Reintentar / Salir" tras un fallo, (3) reintentar reabre el reto.
+
+
+func _ready() -> void:
+	var scene: PackedScene = load("res://scenes/main/game_main.tscn")
+	var gm = scene.instantiate()   # acceso dinamico adrede
+	add_child(gm)
+	await get_tree().process_frame
+
+	# Montar el reto ritmico sin portal (solo UI + controlador).
+	gm.player.enabled = false
+	gm.overlay.visible = true
+	var portals: Array[Node] = gm.world.find_children("*", "ChallengePortal", true, false)
+	gm._active_portal = portals[0] if not portals.is_empty() else null
+	var ch: SpellChallengeData = load("res://resources/challenges/ritmo_marchinga.tres")
+	gm.controller.start_challenge(ch)
+
+	# 1) Capturar en plena fase de conteo.
+	var w := 0.0
+	while gm.controller.phase != 2 and w < 15.0:   # Phase.COUNT_IN
+		await get_tree().create_timer(0.02).timeout
+		w += 0.02
+	await get_tree().create_timer(0.4).timeout
+	var shot1 := get_viewport().get_texture().get_image()
+	shot1.save_png("user://rhythm_count_shot.png")
+	print("SHOT1 count_text=", gm.overlay._count_text, " phase=", gm.controller.phase)
+
+	# 2) No tocar nada -> precision 0% -> fallo -> panel de decision.
+	var w2 := 0.0
+	while gm.controller.phase != 4 and w2 < 25.0:  # Phase.DONE
+		await get_tree().create_timer(0.05).timeout
+		w2 += 0.05
+	await get_tree().create_timer(0.4).timeout
+	print("RHYTHMFAIL overlay_visible=", gm.overlay.visible,
+		" failure_bar=", gm.overlay._failure_bar.visible)
+	var shot2 := get_viewport().get_texture().get_image()
+	shot2.save_png("user://rhythm_fail_shot.png")
+
+	# 3) "Reintentar" (misma senal que el boton) reabre el reto y oculta el panel.
+	gm.overlay.restart_pressed.emit()
+	await get_tree().create_timer(0.5).timeout
+	print("RHYTHMRETRY phase=", gm.controller.phase,
+		" failure_bar=", gm.overlay._failure_bar.visible)
+
+	gm.controller.stop_challenge()
+	get_tree().quit(0)

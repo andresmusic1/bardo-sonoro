@@ -276,10 +276,9 @@ func _save_game() -> bool:
 
 
 func _on_challenge_failed(_reason: String) -> void:
-	if _active_portal == null:
-		return
-	await get_tree().create_timer(1.2).timeout
-	_close_challenge()
+	# El reto ya NO se cierra solo: el overlay muestra "Reintentar / Salir del
+	# reto" y el jugador decide. Reintentar rehace demo + conteo desde cero.
+	pass
 
 
 func _close_challenge() -> void:

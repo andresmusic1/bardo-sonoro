@@ -49,7 +49,11 @@ func configure(new_bpm: float, new_beats_per_bar: int, new_count_in: int) -> voi
 func start() -> void:
 	if state != State.STOPPED:
 		stop()
-	_run_start_usec = Time.get_ticks_usec()
+	# El beat 0 debe ocurrir DESPUES del pre-contteo: desplazamos el inicio
+	# para que los conteos caigan en tiempos negativos (-c*beat .. -1*beat)
+	# y el pulso 0 de la ejecucion suene un pulso despues del "1".
+	var beat_us := beat_seconds() * 1_000_000.0
+	_run_start_usec = Time.get_ticks_usec() + int(round(float(count_in_beats) * beat_us))
 	_next_beat = -count_in_beats
 	state = State.COUNT_IN if count_in_beats > 0 else State.RUNNING
 	clock_started.emit()
