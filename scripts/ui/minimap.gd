@@ -63,9 +63,11 @@ func _draw() -> void:
 	for child in _world.get_children():
 		if child is ChallengePortal:
 			var p: ChallengePortal = child
+			if p.locked_hidden:
+				continue   # la puerta secreta no se delata en el minimapa
 			var at := p.position / float(_world.CELL) * PX
 			var col := Color(0.45, 0.9, 0.55) if p.activated else \
-				(Color(0.75, 0.38, 0.9) if p.challenge != null and p.challenge.boss else Color(0.4, 0.75, 1.0))
+				(Color(0.75, 0.38, 0.9) if p.challenge != null and p.challenge.challenge_type == SpellChallengeData.ChallengeType.RHYTHM else Color(0.4, 0.75, 1.0))
 			draw_circle(at, 2.6, col)
 
 	# El bardo, punto blanco con contorno.
