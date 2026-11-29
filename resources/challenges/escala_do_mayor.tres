@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpellChallengeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mechanics/spell_challenge_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Escala de Do mayor"
+hint = "Sube la escalera de Do a Do: Do Re Mi Fa Sol La Si Do. Pulsa cada tecla del piano (o usa A W S E D F T G Y H J K L)."
+challenge_type = 0
+root_note = "Do4"
+target_notes = Array[String](["Do4", "Re4", "Mi4", "Fa4", "Sol4", "La4", "Si4", "Do5"])
+bpm = 90.0
+beats_per_bar = 4
+rhythm_beats = Array[float]([])
+count_in_beats = 0
+tolerance_ms = 130.0
+acceptable_ms = 220.0
+required_accuracy = 0.7
+max_errors = 3
+accessibility_step_mode = true

@@ -1,0 +1,14 @@
+# Godot 4
+.godot/
+
+# Exportados
+export_web/
+export_windows/
+
+# Temporales
+*.tmp
+~$*
+
+# SO
+Thumbs.db
+.DS_Store

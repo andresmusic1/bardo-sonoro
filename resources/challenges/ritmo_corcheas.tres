@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpellChallengeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mechanics/spell_challenge_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Ritmo de corcheas alegres"
+hint = "Cuatro pulsos con corcheas en los tiempos 2 y 3: ♩ ♩ ♫ ♩ ♫ ♩. Escucha el patron, respira en el conteo (4 clicks) y golpea SPACE justo cuando suene cada pulso marcado."
+challenge_type = 2
+root_note = "Do4"
+target_notes = Array[String]([])
+bpm = 84.0
+beats_per_bar = 4
+rhythm_beats = Array[float]([0.0, 1.0, 1.5, 2.0, 2.5, 3.0])
+count_in_beats = 4
+tolerance_ms = 130.0
+acceptable_ms = 220.0
+required_accuracy = 0.7
+max_errors = 3
+accessibility_step_mode = false

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SpellChallengeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mechanics/spell_challenge_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Duelo de bardos: el Bardo Oscuro"
+hint = "El Bardo Oscuro toca su maldicion: un patron rapido y sincopado a 110 BPM. Escucha sus 8 golpes, respira en el conteo y responde golpeando SPACE en el mismo ritmo. Si tu ritmo despierta, el mundo vuelve a cantar."
+boss = true
+challenge_type = 2
+root_note = "Do4"
+target_notes = Array[String]([])
+bpm = 110.0
+beats_per_bar = 4
+rhythm_beats = Array[float]([0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 3.5])
+count_in_beats = 4
+tolerance_ms = 130.0
+acceptable_ms = 220.0
+required_accuracy = 0.7
+max_errors = 3
+accessibility_step_mode = false

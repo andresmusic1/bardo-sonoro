@@ -1,0 +1,371 @@
+class_name SpellCastOverlay
+extends Control
+## HUD del reto musical: titulo, pista, progreso, medidor de puntos y feedback
+## grande. En retos de RITMO ademas DIBUJA LA PARTITURA RITMICA: una linea de
+## tiempo con compases, una marca por golpe esperado, un cursor que avanza con
+## el metrronomo y el juicio de cada golpe (verde/amarillo/rojo).
+
+signal preview_pressed
+signal restart_pressed
+signal next_pressed
+signal tap_pressed
+
+@export var next_label_text: String = "Siguiente"  # en el mapa se usa como "Huir"
+
+var _title: Label
+var _hint: Label
+var _sequence_label: Label
+var _progress_label: Label
+var _feedback: Label
+var _score_caption: Label
+var _beat_dots: Array[Panel] = []
+var _dots_row: HBoxContainer
+var _next_btn: Button
+var _challenge: SpellChallengeData
+var _controller: SoundMagicController
+var _clock: MetronomeClock
+
+var _slot_results: Dictionary = {}   # hueco -> "perfect"|"ok"|"miss"
+var _slot_offset_ms: Dictionary = {} # hueco -> desfase del golpe
+var _demo_flash: Dictionary = {}     # hueco -> msec en que sono la demo
+var _count_text: String = ""         # "4/3/2/1" durante el pre-conteo
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	# Fondo oscuro semitransparente: en el mapa "difumina" el mundo detras.
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.05, 0.06, 0.1, 0.82)
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(backdrop)
+
+	var info := VBoxContainer.new()
+	info.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	info.position = Vector2(24, 18)
+	info.add_theme_constant_override("separation", 6)
+	add_child(info)
+
+	_title = _make_label("", 30)
+	_title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	_hint = _make_label("", 15)
+	_hint.add_theme_color_override("font_color", Color(0.75, 0.78, 0.92))
+	_sequence_label = _make_label("", 20)
+	_sequence_label.add_theme_color_override("font_color", Color(0.5, 0.9, 0.8))
+	info.add_child(_title)
+	info.add_child(_hint)
+	info.add_child(_sequence_label)
+
+	# Puntos del compas (arriba a la derecha): pulsan en cada beat.
+	_dots_row = HBoxContainer.new()
+	_dots_row.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_dots_row.position = Vector2(-260, 22)
+	_dots_row.add_theme_constant_override("separation", 10)
+	add_child(_dots_row)
+
+	_progress_label = _make_label("", 16)
+	_progress_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_progress_label.position = Vector2(-260, 62)
+	_progress_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	add_child(_progress_label)
+
+	_feedback = _make_label("", 40)
+	_feedback.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_feedback.position = Vector2(-300, 120)
+	_feedback.custom_minimum_size = Vector2(600, 60)
+	_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	add_child(_feedback)
+
+	_score_caption = _make_label("", 17)
+	_score_caption.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_score_caption.position = Vector2(-350, 532)
+	_score_caption.custom_minimum_size = Vector2(700, 30)
+	_score_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_score_caption.add_theme_color_override("font_color", Color(0.75, 0.78, 0.92))
+	add_child(_score_caption)
+
+	_build_buttons()
+	_build_dots(4)
+
+
+## Enlaza el reloj: puntos del compas + cursor de la partitura.
+func bind_clock(clock: MetronomeClock) -> void:
+	_clock = clock
+	clock.beat_tick.connect(_on_beat_tick)
+
+
+## Enlaza el controlador para reflejar su estado en el HUD.
+func bind_controller(controller: SoundMagicController) -> void:
+	_controller = controller
+	controller.challenge_started.connect(_on_challenge_started)
+	controller.input_evaluated.connect(_on_input_evaluated)
+	controller.progress_updated.connect(_on_progress)
+	controller.challenge_solved.connect(_on_solved)
+	controller.challenge_failed.connect(_on_failed)
+	controller.tap_judged.connect(_on_tap_judged)
+	controller.pattern_demo.connect(_on_pattern_demo)
+
+
+func _build_buttons() -> void:
+	var bar := HBoxContainer.new()
+	bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	bar.position = Vector2(-460, 12)
+	bar.add_theme_constant_override("separation", 8)
+	for spec in [["Escuchar", preview_pressed], ["Repetir", restart_pressed],
+			[next_label_text, next_pressed], ["TAP (Space)", tap_pressed]]:
+		var btn := Button.new()
+		btn.text = String(spec[0])
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.pressed.connect(spec[1].emit)
+		if spec[1] == next_pressed:
+			_next_btn = btn
+		bar.add_child(btn)
+	add_child(bar)
+
+
+## Cambia el texto del boton de avance (p. ej. "Huir" desde el mapa).
+func set_next_label(text: String) -> void:
+	next_label_text = text
+	if _next_btn != null:
+		_next_btn.text = text
+
+
+func _build_dots(count: int) -> void:
+	for dot in _beat_dots:
+		dot.queue_free()
+	_beat_dots.clear()
+	for i in count:
+		var p := Panel.new()
+		p.custom_minimum_size = Vector2(22, 22)
+		p.modulate = Color(0.28, 0.31, 0.45)
+		_dots_row.add_child(p)
+		_beat_dots.append(p)
+
+
+func _make_label(text: String, size: int) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	return l
+
+
+# ---------------------------------------------------------------- senales
+
+func _on_challenge_started(data: SpellChallengeData) -> void:
+	_challenge = data
+	_slot_results.clear()
+	_slot_offset_ms.clear()
+	_demo_flash.clear()
+	_count_text = ""
+	_title.text = "✦ %s  (%s)" % [data.title, SpellChallengeData.type_label(data.challenge_type)]
+	_hint.text = data.hint
+	match data.challenge_type:
+		SpellChallengeData.ChallengeType.RHYTHM:
+			_sequence_label.text = "Patrón: %s  ·  %d BPM" % [_pattern_text(data), int(data.bpm)]
+		_:
+			_sequence_label.text = "Secuencia: %s" % " → ".join(data.required_note_sequence())
+	_build_dots(data.beats_per_bar)
+	_on_progress(0, 1)
+	_set_feedback("Preparando...", Color(0.75, 0.78, 0.92))
+
+
+func _on_input_evaluated(result_text: String, is_accurate: bool) -> void:
+	_set_feedback(result_text, Color(0.5, 0.95, 0.6) if is_accurate else Color(1.0, 0.55, 0.55))
+
+
+func _on_progress(current: int, total: int) -> void:
+	if total <= 1 and current == 0:
+		_progress_label.text = ""
+	else:
+		_progress_label.text = "Progreso: %d / %d" % [current, total]
+
+
+func _on_solved(data: SpellChallengeData) -> void:
+	_set_feedback("✦ ¡Hechizo '%s' resuelto! ✦" % data.title, Color(1.0, 0.85, 0.35))
+
+
+func _on_failed(reason: String) -> void:
+	_set_feedback("Hechizo fallido: %s" % reason, Color(1.0, 0.5, 0.5))
+
+
+func _on_tap_judged(slot_index: int, result: String, offset_ms: float) -> void:
+	_slot_results[slot_index] = result
+	_slot_offset_ms[slot_index] = offset_ms
+
+
+func _on_pattern_demo(slot_index: int) -> void:
+	_demo_flash[slot_index] = Time.get_ticks_msec()
+
+
+func _on_beat_tick(beat_number: int, is_count_in: bool) -> void:
+	if _beat_dots.is_empty():
+		return
+	var idx := beat_number % _beat_dots.size()
+	var dot: Panel = _beat_dots[idx]
+	dot.modulate = Color(0.4, 0.75, 1.0) if not is_count_in else Color(0.9, 0.6, 0.3)
+	var tw := create_tween()
+	tw.tween_property(dot, "modulate", Color(0.28, 0.31, 0.45), 0.22)
+	if is_count_in and _challenge != null:
+		_count_text = str(_challenge.count_in_beats - beat_number)
+	else:
+		_count_text = ""
+
+
+func _set_feedback(text: String, color: Color) -> void:
+	_feedback.text = text
+	_feedback.add_theme_color_override("font_color", color)
+	_feedback.pivot_offset = _feedback.size / 2.0
+	_feedback.scale = Vector2.ONE
+	var tw := create_tween()
+	tw.tween_property(_feedback, "scale", Vector2(1.06, 1.06), 0.08)
+	tw.tween_property(_feedback, "scale", Vector2.ONE, 0.12)
+
+
+# ------------------------------------------------------- partitura ritmica
+
+func _is_rhythm() -> bool:
+	return _challenge != null \
+		and _challenge.challenge_type == SpellChallengeData.ChallengeType.RHYTHM
+
+
+## Refresco continuo mientras la partitura esta en pantalla (cursor vivo).
+func _process(_delta: float) -> void:
+	if not visible or not _is_rhythm():
+		return
+	queue_redraw()
+	_update_score_caption()
+
+
+## Texto de instruccion segun la fase del controlador.
+func _update_score_caption() -> void:
+	if _controller == null:
+		_score_caption.text = ""
+		return
+	match _controller.phase:
+		SoundMagicController.Phase.PREVIEW:
+			_score_caption.text = "🔊 Escucha: cada marca se ilumina cuando suena su golpe"
+		SoundMagicController.Phase.COUNT_IN:
+			_score_caption.text = "Respira y prepara el dedo... el metrónomo va a contar"
+		SoundMagicController.Phase.INPUT:
+			_score_caption.text = "Toca ESPACIO justo cuando el cursor azul cruce cada marca ◉"
+		_:
+			_score_caption.text = ""
+
+
+## Area del pentagrama ritmico dentro del overlay.
+func _score_rect() -> Rect2:
+	return Rect2(120, size.y * 0.52, size.x - 240, 130.0)
+
+
+func _draw() -> void:
+	if not _is_rhythm():
+		return
+	var rect := _score_rect()
+	var total_beats := float(_challenge.beats_per_bar * (_controller.repeat_bars if _controller else 1))
+	if total_beats <= 0.0:
+		return
+	var mid_y := rect.position.y + rect.size.y * 0.5
+
+	# Panel de fondo.
+	draw_rect(rect.grow(14.0), Color(0.09, 0.10, 0.17, 0.92))
+	draw_rect(rect.grow(14.0), Color(0.32, 0.35, 0.52), false, 2.0)
+
+	var beat_x := func(beat: float) -> float:
+		return rect.position.x + (beat / total_beats) * rect.size.x
+
+	# Linea del tiempo + rejilla de pulsos.
+	draw_line(Vector2(rect.position.x, mid_y), Vector2(rect.end.x, mid_y),
+		Color(0.55, 0.6, 0.8, 0.9), 3.0)
+	var font := ThemeDB.fallback_font
+	for b in int(total_beats) + 1:
+		var strong := b % _challenge.beats_per_bar == 0
+		var top := mid_y - (26.0 if strong else 14.0)
+		draw_line(Vector2(beat_x.call(float(b)), top), Vector2(beat_x.call(float(b)), mid_y + 14.0),
+			Color(0.42, 0.46, 0.65) if strong else Color(0.28, 0.31, 0.45), 2.0 if strong else 1.0)
+		if b < int(total_beats):
+			draw_string(font, Vector2(beat_x.call(float(b)) + 6.0, mid_y + 36.0), str(b + 1),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 0.64, 0.82))
+
+	# Marcas del patron (los huecos que hay que golpear).
+	var positions := PackedFloat64Array()
+	if _controller != null:
+		positions = _controller.expected_beat_positions()
+	var now_msec := Time.get_ticks_msec()
+	var label_notes: Array[String] = []
+	if _challenge.target_notes.size() == _challenge.rhythm_beats.size():
+		label_notes = _challenge.target_notes
+	for i in positions.size():
+		var pos := Vector2(beat_x.call(positions[i]), mid_y)
+		var result := String(_slot_results.get(i, ""))
+		var col := Color(0.35, 0.38, 0.55)
+		match result:
+			"perfect":
+				col = Color(0.40, 0.95, 0.55)
+			"ok":
+				col = Color(1.0, 0.85, 0.35)
+			"miss":
+				col = Color(1.0, 0.40, 0.40)
+		# Brillito de la demo o aviso parpadeante si aun falta golpearlo.
+		var flash_t := now_msec - int(_demo_flash.get(i, -99999))
+		if flash_t < 320:
+			draw_circle(pos, 22.0, Color(1.0, 0.85, 0.35, 0.85 * (1.0 - flash_t / 320.0)))
+		elif result == "" and _controller != null and _controller.phase == SoundMagicController.Phase.INPUT:
+			var pulse := 0.5 + 0.5 * sin(now_msec * 0.008)
+			draw_circle(pos, 18.0, Color(0.5, 0.85, 1.0, 0.25 + 0.2 * pulse))
+		draw_circle(pos, 13.0, col)
+		if result == "miss":
+			var k := 7.0
+			draw_line(pos + Vector2(-k, -k), pos + Vector2(k, k), Color(0.1, 0.05, 0.08), 3.0)
+			draw_line(pos + Vector2(-k, k), pos + Vector2(k, -k), Color(0.1, 0.05, 0.08), 3.0)
+		elif result == "perfect":
+			draw_line(pos + Vector2(-7.0, 0.0), pos + Vector2(-2.0, 5.0), Color(0.05, 0.2, 0.1), 2.5)
+			draw_line(pos + Vector2(-2.0, 5.0), pos + Vector2(7.0, -5.0), Color(0.05, 0.2, 0.1), 2.5)
+		if not label_notes.is_empty():
+			draw_string(font, Vector2(pos.x - 30.0, mid_y - 30.0),
+				label_notes[i % label_notes.size()], HORIZONTAL_ALIGNMENT_CENTER, 60.0, 13,
+				Color(0.6, 0.9, 0.85))
+		var off_ms := float(_slot_offset_ms.get(i, 0.0))
+		if result in ["perfect", "ok"]:
+			var sign_txt := "%+d ms" % int(roundf(off_ms))
+			draw_string(font, Vector2(pos.x - 30.0, mid_y + 56.0), sign_txt,
+				HORIZONTAL_ALIGNMENT_CENTER, 60.0, 12,
+				Color(0.4, 0.95, 0.6) if absf(off_ms) < _challenge.tolerance_ms else Color(1.0, 0.8, 0.4))
+
+	# Cursor del metrronomo (avanza solo durante cuenta y ejecucion).
+	if _clock != null and _clock.is_running():
+		var t := _clock.run_time_sec()
+		if t >= 0.0:
+			var cx := float(beat_x.call(_clock.time_to_beat(t)))
+			cx = clampf(cx, rect.position.x, rect.end.x)
+			draw_line(Vector2(cx, rect.position.y - 18.0), Vector2(cx, rect.position.y + rect.size.y + 18.0),
+				Color(0.45, 0.8, 1.0, 0.95), 3.0)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(cx - 7.0, rect.position.y - 18.0),
+				Vector2(cx + 7.0, rect.position.y - 18.0),
+				Vector2(cx, rect.position.y - 8.0),
+			]), Color(0.45, 0.8, 1.0))
+
+	# Numero gigante del pre-conteo.
+	if _count_text != "":
+		draw_string(font, Vector2(rect.position.x, mid_y + 20.0), _count_text,
+			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 64, Color(0.9, 0.6, 0.3, 0.9))
+
+
+# ------------------------------------------------------------------ ayuda
+
+## Patrón escrito con separacion de compases: ♩ ♩ ♫ ♩ | ♩ ♫ ♫ ♩
+func _pattern_text(data: SpellChallengeData) -> String:
+	var bars: Array[String] = []
+	var repeat := _controller.repeat_bars if _controller != null else 2
+	for bar in repeat:
+		var parts: Array[String] = []
+		for b in data.rhythm_beats:
+			parts.append(_beat_symbol(b, data.beats_per_bar))
+		bars.append(" ".join(parts))
+	return " | ".join(bars)
+
+
+## Si el beat cae en corchea se dibuja con barra doble ("♫"), si no ("♩").
+func _beat_symbol(beat: float, _beats_per_bar: int) -> String:
+	return "♫" if fmod(beat, 1.0) > 0.01 else "♩"

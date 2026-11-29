@@ -1,0 +1,84 @@
+extends Node
+## Prueba de humo headless (Fase 4): minimapa + ambiente + zona del jefe +
+## victoria. Marca los 7 hechizos comunes como ya dominados, viaja al Bosque
+## Susurrante, abre el portal morado del Bardo Oscuro, comprueba que el
+## ambiente se agacha, toca el patron ritmico (2 compases) y espera la
+## pantalla de victoria.
+
+func _ready() -> void:
+	var scene: PackedScene = load("res://scenes/main/game_main.tscn")
+	var gm = scene.instantiate()   # acceso dinamico adrede
+	add_child(gm)
+	await get_tree().process_frame
+
+	print("SMOKE minimap_size=", gm.minimap.size)
+	print("SMOKE ambient_playing=", gm.ambient._player.playing)
+
+	# 1) Dominar ya los 7 retos comunes (solo falta el del jefe).
+	for i in range(gm.challenges.size() - 1):
+		gm._solved[gm.challenges[i]] = true
+
+	# 2) Viajar valle -> ruinas -> bosque.
+	for expected in ["Ruinas del Sol", "Bosque Susurrante"]:
+		gm.player.position = gm.world.gate_position
+		var w := 0.0
+		while gm.world.zone_name != expected and w < 6.0:
+			await get_tree().physics_frame
+			await get_tree().create_timer(0.05).timeout
+			w += 0.05
+		await get_tree().create_timer(1.2).timeout   # terminar fundido
+	print("SMOKE zone_now=", gm.world.zone_name)
+	var boss_portal = gm.get_node_or_null("WorldMap/Portal_1")
+	print("SMOKE boss_portal=", boss_portal != null and boss_portal.challenge.boss)
+
+	# 3) Abrir el duelo y comprobar el "duck" del ambiente.
+	gm.controller.challenge_failed.connect(func(reason: String) -> void: print("SMOKE failed=", reason))
+	gm.controller.input_evaluated.connect(func(msg: String, _ok: bool) -> void: print("SMOKE fb=", msg))
+	var demo_slots: Array[int] = []
+	gm.controller.pattern_demo.connect(func(s: int) -> void: demo_slots.append(s))
+	var tap_results: Array[String] = []
+	gm.controller.tap_judged.connect(func(_s: int, r: String, _ms: float) -> void: tap_results.append(r))
+	gm.player.position = gm.world.portal_spawns[0]
+	var w2 := 0.0
+	while gm._active_portal == null and w2 < 2.0:
+		await get_tree().physics_frame
+		w2 += 0.016
+	var w3 := 0.0
+	while gm.controller.phase != 3 and w3 < 10.0:   # Phase.INPUT (fin del conteo)
+		await get_tree().create_timer(0.02).timeout
+		w3 += 0.02
+	print("SMOKE duck_db=%.1f" % gm.ambient._player.volume_db)
+	print("SMOKE input_at=%.2fs waited=%.2f phase=%d" % [gm.clock.run_time_sec(), w3, gm.controller.phase])
+
+	# 4) Tocar el patron del jefe EN TIEMPO REAL (corcheas sincopadas, 2 compases).
+	var targets: Array[float] = []
+	for bar in 2:
+		for e in [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 3.5]:
+			targets.append(bar * 4.0 + e)
+	for tb in targets:
+		var guard := 0.0
+		while gm.clock.run_time_sec() < gm.clock.beat_to_time(tb) and guard < 10.0:
+			await get_tree().create_timer(0.01).timeout
+			guard += 0.01
+		gm.controller.register_tap()
+	var w4 := 0.0
+	while gm.controller.phase != 4 and w4 < 8.0:    # Phase.DONE
+		await get_tree().create_timer(0.1).timeout
+		w4 += 0.1
+	print("SMOKE score=%.1f/%d" % [gm.controller._score_sum, gm.controller._expected_times.size()])
+	print("SMOKE boss_activated=", boss_portal.activated)
+	print("SMOKE demo_ok=", demo_slots.size() == 7, " judged_ok=", tap_results.size() == 14)
+
+	# 5) Teclado adaptable: Do4..Re5 debe dar 15 teclas (Do#5/Re5 jugables).
+	gm.keyboard.set_range(60, 15)
+	var kb_ok: bool = gm.keyboard._buttons.size() == 15 \
+		and gm.keyboard._buttons.has("Do#5") and gm.keyboard._buttons.has("Re5")
+	print("SMOKE keyboard_ok=", kb_ok)
+
+	# 6) Cierre del reto + pantalla de victoria.
+	await get_tree().create_timer(2.2).timeout
+	print("SMOKE victory=", gm.victory.visible)
+	print("SMOKE PASS=", gm.world.zone_name == "Bosque Susurrante"
+		and boss_portal.activated and gm.victory.visible
+		and demo_slots.size() == 7 and tap_results.size() == 14 and kb_ok)
+	get_tree().quit()

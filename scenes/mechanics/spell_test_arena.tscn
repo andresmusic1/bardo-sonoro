@@ -1,0 +1,65 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/mechanics/spell_test_arena.gd" id="1_arena"]
+[ext_resource type="Script" path="res://scripts/audio/note_audio_player.gd" id="2_audio"]
+[ext_resource type="Script" path="res://scripts/audio/metronome_clock.gd" id="3_clock"]
+[ext_resource type="Script" path="res://scripts/mechanics/sound_magic_controller.gd" id="4_ctrl"]
+[ext_resource type="Script" path="res://scripts/ui/virtual_keyboard.gd" id="5_kb"]
+[ext_resource type="Script" path="res://scripts/ui/spell_cast_overlay.gd" id="6_ov"]
+[ext_resource type="Resource" path="res://resources/challenges/escala_do_mayor.tres" id="7_ch1"]
+[ext_resource type="Resource" path="res://resources/challenges/intervalo_5ta_justa.tres" id="8_ch2"]
+[ext_resource type="Resource" path="res://resources/challenges/ritmo_corcheas.tres" id="9_ch3"]
+
+[node name="SpellTestArena" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_arena")
+challenges = [ExtResource("7_ch1"), ExtResource("8_ch2"), ExtResource("9_ch3")]
+autostart_first = true
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.09, 0.1, 0.16, 1)
+
+[node name="NoteAudioPlayer" type="Node" parent="."]
+script = ExtResource("2_audio")
+
+[node name="MetronomeClock" type="Node" parent="."]
+script = ExtResource("3_clock")
+bpm = 90.0
+beats_per_bar = 4
+count_in_beats = 4
+
+[node name="SoundMagicController" type="Node" parent="."]
+script = ExtResource("4_ctrl")
+repeat_bars = 2
+
+[node name="SpellCastOverlay" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("6_ov")
+
+[node name="VirtualKeyboard" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -185.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+script = ExtResource("5_kb")

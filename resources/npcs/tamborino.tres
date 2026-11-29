@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/npc_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Tamborino"
+lines = Array[String](["¡Tamborino, guardián del pulso! Aquí no importa solo QUÉ nota tocas... sino CUÁNDO la tocas.", "En los retos de ritmo escucha el metrónomo y marca ESPACIO justo sobre cada golpe.", "¿Adelantado? ¿Atrasado? El oído se educa fallando. Ni una prisa, ni una flojera.", "Sigue la puerta dorada: el Bosque Susurrante esconde al responsable de todo este silencio."])
+robe_color = Color(0.7, 0.35, 0.25, 1)

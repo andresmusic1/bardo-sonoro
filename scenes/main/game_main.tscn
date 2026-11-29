@@ -1,0 +1,159 @@
+[gd_scene load_steps=27 format=3]
+
+[ext_resource type="Script" path="res://scripts/main/game_main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/world/world_map.gd" id="2_world"]
+[ext_resource type="Script" path="res://scripts/player/player.gd" id="3_player"]
+[ext_resource type="Script" path="res://scripts/audio/note_audio_player.gd" id="4_audio"]
+[ext_resource type="Script" path="res://scripts/audio/metronome_clock.gd" id="5_clock"]
+[ext_resource type="Script" path="res://scripts/mechanics/sound_magic_controller.gd" id="6_ctrl"]
+[ext_resource type="Script" path="res://scripts/ui/spell_cast_overlay.gd" id="7_ov"]
+[ext_resource type="Script" path="res://scripts/ui/virtual_keyboard.gd" id="8_kb"]
+[ext_resource type="Resource" path="res://resources/challenges/escala_do_mayor.tres" id="9_ch1"]
+[ext_resource type="Resource" path="res://resources/challenges/intervalo_5ta_justa.tres" id="10_ch2"]
+[ext_resource type="Resource" path="res://resources/challenges/ritmo_corcheas.tres" id="11_ch3"]
+[ext_resource type="Resource" path="res://resources/challenges/arpegio_do.tres" id="12_ch4"]
+[ext_resource type="Resource" path="res://resources/challenges/escala_re_mayor.tres" id="13_ch5"]
+[ext_resource type="Resource" path="res://resources/challenges/ritmo_marchinga.tres" id="14_ch6"]
+[ext_resource type="Resource" path="res://resources/challenges/sube_y_baja.tres" id="15_ch7"]
+[ext_resource type="Resource" path="res://resources/zones/valle_adormecido.tres" id="16_z1"]
+[ext_resource type="Resource" path="res://resources/zones/ruinas_del_sol.tres" id="17_z2"]
+[ext_resource type="Script" path="res://scripts/world/game_camera.gd" id="18_cam"]
+[ext_resource type="Resource" path="res://resources/challenges/duelo_bardo_oscuro.tres" id="19_ch8"]
+[ext_resource type="Resource" path="res://resources/zones/bosque_susurrante.tres" id="20_z3"]
+[ext_resource type="Script" path="res://scripts/ui/minimap.gd" id="21_mm"]
+[ext_resource type="Script" path="res://scripts/audio/ambient_player.gd" id="22_amb"]
+[ext_resource type="Script" path="res://scripts/ui/victory_overlay.gd" id="23_vic"]
+[ext_resource type="Script" path="res://scripts/ui/dialogue_overlay.gd" id="24_dlg"]
+[ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="25_pau"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 13.0
+
+[node name="GameMain" type="Node2D"]
+script = ExtResource("1_main")
+zones = [ExtResource("16_z1"), ExtResource("17_z2"), ExtResource("20_z3")]
+challenges = [ExtResource("9_ch1"), ExtResource("10_ch2"), ExtResource("11_ch3"), ExtResource("12_ch4"), ExtResource("13_ch5"), ExtResource("14_ch6"), ExtResource("15_ch7"), ExtResource("19_ch8")]
+
+[node name="Camera" type="Camera2D" parent="."]
+position_smoothing_enabled = true
+position_smoothing_speed = 6.0
+script = ExtResource("18_cam")
+
+[node name="WorldMap" type="Node2D" parent="."]
+script = ExtResource("2_world")
+
+[node name="Player" type="CharacterBody2D" parent="."]
+script = ExtResource("3_player")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+shape = SubResource("CircleShape2D_body")
+
+[node name="Systems" type="Node" parent="."]
+
+[node name="NoteAudioPlayer" type="Node" parent="Systems"]
+script = ExtResource("4_audio")
+
+[node name="MetronomeClock" type="Node" parent="Systems"]
+script = ExtResource("5_clock")
+bpm = 90.0
+beats_per_bar = 4
+count_in_beats = 4
+
+[node name="SoundMagicController" type="Node" parent="Systems"]
+script = ExtResource("6_ctrl")
+repeat_bars = 2
+
+[node name="AmbientPlayer" type="Node" parent="Systems"]
+script = ExtResource("22_amb")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HudLabel" type="Label" parent="UI"]
+offset_left = 24.0
+offset_top = 14.0
+offset_right = 900.0
+offset_bottom = 90.0
+theme_override_colors/font_color = Color(0.85, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 17
+text = "Valle Adormecido"
+
+[node name="SpellCastOverlay" type="Control" parent="UI"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("7_ov")
+
+[node name="VirtualKeyboard" type="Control" parent="UI"]
+visible = false
+layout_mode = 3
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -185.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+script = ExtResource("8_kb")
+
+[node name="Minimap" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -150.0
+offset_top = -110.0
+offset_right = -12.0
+offset_bottom = -12.0
+grow_horizontal = 0
+grow_vertical = 0
+script = ExtResource("21_mm")
+
+[node name="VictoryOverlay" type="Control" parent="UI"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("23_vic")
+
+[node name="DialogueOverlay" type="Control" parent="UI"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("24_dlg")
+
+[node name="PauseMenu" type="Control" parent="UI"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("25_pau")
+
+[node name="Fade" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="ColorRect" type="ColorRect" parent="Fade"]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)

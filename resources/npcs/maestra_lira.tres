@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/npc_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Maestra Lira"
+lines = Array[String](["Bienvenido al Valle Adormecido, joven bardo. Hace mucho que la música dejó de sonar aquí.", "Los círculos azules son hechizos dormidos: tócalos y completa su melodía para despertarlos.", "En los retos de notas, escucha primero la previsualización y luego repite la secuencia en el arpa dorada. Do4 es tu ancla.", "Cuando todos los hechizos despierten, el valle recordará cómo cantar. Y busca la puerta dorada... hay más silencios que romper."])
+robe_color = Color(0.3, 0.5, 0.35, 1)

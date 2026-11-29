@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ZoneData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/zone_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/npcs/tamborino.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+zone_name = "Ruinas del Sol"
+grid = Array[String](["WWWWWWWWWWWWWWWW", "W....1.........W", "W..............W", "W..P........2..W", "W..............W", "W..WWWW..WWWW..W", "W..............W", "W...3......4...W", "W..............W", "W.............XW", "WWWWWWWWWWWWWWWW"])
+challenge_ids = Array[int]([4, 5, 6, 7])
+floor_color = Color(0.235, 0.17, 0.115, 1)
+wall_color = Color(0.4, 0.3, 0.2, 1)
+accent_color = Color(0.66, 0.5, 0.28, 1)
+npcs = {
+"8,2": ExtResource("2")
+}

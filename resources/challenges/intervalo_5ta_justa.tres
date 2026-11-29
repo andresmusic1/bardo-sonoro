@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpellChallengeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mechanics/spell_challenge_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "El salto de la 5ta justa"
+hint = "La 5ta justa suena muy \"abierta\" y estable: es el salto de Do a Sol. Escucha el Do, saltaré a Sol: tócalo tú después."
+challenge_type = 1
+root_note = "Do4"
+target_notes = Array[String](["Sol4"])
+bpm = 72.0
+beats_per_bar = 4
+rhythm_beats = Array[float]([])
+count_in_beats = 0
+tolerance_ms = 130.0
+acceptable_ms = 220.0
+required_accuracy = 0.7
+max_errors = 3
+accessibility_step_mode = false

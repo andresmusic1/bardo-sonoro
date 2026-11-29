@@ -1,0 +1,178 @@
+class_name WorldMap
+extends Node2D
+## Construye una zona a partir de un ZoneData: un TileMapLayer real cuyos
+## tiles (suelo/muro) se generan por codigo con la paleta de la zona, mas
+## colisiones StaticBody2D por muro. Registra spawn (P), puertas (X) y
+## portales (1..9). No usa assets externos.
+
+const CELL := 48
+
+signal gate_entered()   # el bardo toco la puerta dorada (viaje de zona)
+signal npc_entered(npc: BardNpc)   # el bardo se acerca a un NPC
+
+var spawn_point := Vector2.ZERO        # aparicion del bardo
+var gate_position := Vector2.INF       # puerta a la siguiente zona (INF = no hay)
+var portal_spawns: Dictionary = {}     # (numero-1) -> Vector2
+var world_size := Vector2.ZERO         # tamano de la zona en pixeles
+var zone_name := ""
+var challenge_ids: Array[int] = []     # reto que asigna cada numero de portal
+var grid: Array[String] = []           # cuadrícula activa (para el minimapa)
+var floor_color := Color(0.115, 0.13, 0.2)
+var wall_color := Color(0.23, 0.26, 0.4)
+var accent_color := Color(0.32, 0.35, 0.52)
+
+var _zone: ZoneData
+var _built: Array[Node] = []           # nodos generados (tilemap + muros)
+
+
+## Carga completa de una zona: borra la anterior y reconstruye todo.
+func load_zone(zone: ZoneData) -> void:
+	for node in _built:
+		# free() inmediato (no queue_free): asi los nodos nuevos de esta misma
+		# llamada pueden reusar nombres como "Tiles" o "Portal_2".
+		remove_child(node)
+		node.free()
+	_built.clear()
+	portal_spawns.clear()
+	gate_position = Vector2.INF
+	zone_name = zone.zone_name
+	challenge_ids = zone.challenge_ids
+	grid = zone.grid
+	floor_color = zone.floor_color
+	wall_color = zone.wall_color
+	accent_color = zone.accent_color
+	_zone = zone
+	if zone.grid.is_empty():
+		return
+	world_size = Vector2(zone.grid[0].length(), zone.grid.size()) * float(CELL)
+
+	var tilemap := TileMapLayer.new()
+	tilemap.name = "Tiles"
+	tilemap.tile_set = _make_tileset(zone)
+	add_child(tilemap)
+	_built.append(tilemap)
+
+	for y in zone.grid.size():
+		var row := zone.grid[y]
+		for x in row.length():
+			var cell_char: String = row[x]
+			var center := (Vector2(x, y) + Vector2(0.5, 0.5)) * float(CELL)
+			if cell_char == "W":
+				tilemap.set_cell(Vector2i(x, y), 0, Vector2i(1, 0))
+				_add_wall(Vector2i(x, y))
+			else:
+				tilemap.set_cell(Vector2i(x, y), 0, Vector2i(0, 0))
+				if cell_char == "P":
+					spawn_point = center
+				elif cell_char == "X":
+					gate_position = center
+					_add_gate(center)
+				elif cell_char.is_valid_int() and int(cell_char) > 0:
+					portal_spawns[int(cell_char) - 1] = center
+
+	_build_npcs(zone)
+
+
+## Bardos NPC definidos en la zona: clave "x,y" de la cuadrícula -> NpcData.
+func _build_npcs(zone: ZoneData) -> void:
+	for key: String in zone.npcs:
+		var data: NpcData = zone.npcs[key]
+		if data == null:
+			continue
+		var parts: PackedStringArray = key.split(",")
+		if parts.size() != 2:
+			push_warning("Clave de NPC invalida '%s' en '%s'." % [key, zone.zone_name])
+			continue
+		var center := (Vector2(int(parts[0]), int(parts[1])) + Vector2(0.5, 0.5)) * float(CELL)
+		var npc := BardNpc.new()
+		npc.name = "NPC"
+		npc.data = data
+		npc.position = center
+		npc.greeted.connect(func(n: BardNpc) -> void: npc_entered.emit(n))
+		npc.add_to_group("npcs")
+		add_child(npc)
+		_built.append(npc)
+
+
+## Puerta de viaje: Area2D con rombo dorado; emite gate_entered al tocarla.
+func _add_gate(center: Vector2) -> void:
+	var gate := Area2D.new()
+	gate.name = "Gate"
+	gate.position = center
+	var cs := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(CELL * 0.8, CELL)
+	cs.shape = shape
+	gate.add_child(cs)
+
+	var glow := Polygon2D.new()
+	glow.polygon = PackedVector2Array([
+		Vector2(0, -18), Vector2(12, 0), Vector2(0, 18), Vector2(-12, 0),
+	])
+	glow.color = Color(1.0, 0.82, 0.35, 0.55)
+	gate.add_child(glow)
+	var core := Polygon2D.new()
+	core.polygon = PackedVector2Array([
+		Vector2(0, -10), Vector2(7, 0), Vector2(0, 10), Vector2(-7, 0),
+	])
+	core.color = Color(1.0, 0.95, 0.7, 0.95)
+	gate.add_child(core)
+
+	gate.body_entered.connect(func(body: Node2D) -> void:
+		if body is Player:
+			gate_entered.emit()
+	)
+	add_child(gate)
+	_built.append(gate)
+
+
+## TileSet con un atlas de 2 tiles generados a medida (suelo y muro).
+func _make_tileset(zone: ZoneData) -> TileSet:
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(CELL, CELL)
+	var src := TileSetAtlasSource.new()
+	src.texture = _generate_atlas(zone)
+	src.create_tile(Vector2i(0, 0))   # suelo
+	src.create_tile(Vector2i(1, 0))   # muro
+	ts.add_source(src, 0)
+	return ts
+
+
+## Dibuja pixel a pixel el atlas (suelo con moteado, muro con bisel).
+func _generate_atlas(zone: ZoneData) -> ImageTexture:
+	var img := Image.create(CELL * 2, CELL, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8675309   # deterministico: el mapa siempre se ve igual
+
+	# Tile 0: suelo con manchas sutiles.
+	for y in CELL:
+		for x in CELL:
+			var c := zone.floor_color
+			var n := rng.randf_range(-0.018, 0.018)
+			if rng.randf() < 0.06:
+				n -= 0.032
+			img.set_pixel(x, y, Color(c.r + n, c.g + n, c.b + n))
+
+	# Tile 1: muro con borde superior claro y sombra inferior.
+	for y in CELL:
+		for x in CELL:
+			var c := zone.wall_color
+			if y < 5:
+				c = zone.accent_color
+			elif y >= CELL - 6:
+				c = zone.wall_color.darkened(0.35)
+			var n := rng.randf_range(-0.012, 0.012)
+			img.set_pixel(CELL + x, y, Color(c.r + n, c.g + n, c.b + n))
+	return ImageTexture.create_from_image(img)
+
+
+func _add_wall(cell: Vector2i) -> void:
+	var body := StaticBody2D.new()
+	body.position = (Vector2(cell) + Vector2(0.5, 0.5)) * float(CELL)
+	var cs := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(CELL, CELL)
+	cs.shape = shape
+	body.add_child(cs)
+	add_child(body)
+	_built.append(body)
