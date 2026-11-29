@@ -92,6 +92,12 @@ Aviso benigno conocido: "3 ObjectDB instances were leaked at exit".
 - Queja afinada: el audio raro aparecia al pulsar ESC MIENTRAS suena la escala/intervalo. Causa real: `play_progression` programaba cada nota futura con `create_timer(...).timeout.connect(...)` sin referencia; `stop_challenge -> stop_all()` cortaba lo sonando pero NO los timers pendientes, asi que las notas restantes de la secuencia seguian sonando ya en el mapa (y se apilaban entre reintentos) — eso era el "armonico extra".
 - Fix: cada progresion lleva una "generacion"; `stop_all()` la incrementa y la nota pendiente se auto-descarta al disparar su timer. Godot 4.7 NO tiene `invalidate()` en SceneTreeTimer (intentarlo da SCRIPT ERROR). Test `audio_probe` ahora comprueba ambos casos: progresion completa = 4 notas; tras corte a mitad = solo las ya iniciadas (2/4), nunca las pendientes.
 
+## Ritmo sin notas + timbres limpios en todos los bosques (fix 29/11, ronda 6)
+
+- Regla nueva del diseno: los retos de RITMO usan exclusivamente percusion (tap + clicks del metrologo). Antes `register_tap()` sonaba la nota raiz con el timbre de zona en cada ESPACIO y la previsualizacion anadía la nota raiz bajo cada tap — en Bosque (flauta) y sobre todo Ruinas (campana, parciales inarmonicos 2.02/3.06/4.21) eso era el "armonico extra" que reaparecia.
+- Retos de oido en Ruinas (Escalera de Re mayor, Sube y baja) declaran `timbre = "arpa"`: la campana horneada dura 2.6 s con decaimiento 0.5 (cola ~70% a 0.75 s) y batido inarmonico, imposible para entrenar el oido. Valle y Bosque conservan lira/flauta (flauta es casi pura: armonico 0.07).
+- Evidencia headless: flujo ritmico completo (preview, fallo, reintento, ESC) con `rhythm_notes_played=0`.
+
 ## Atajos del piano (recuerdo)
 
 Blancas: A S D F G H J K L · Negras: W E T Y · Extras: O = Do#5, P = Re5 · Ritmo: ESPACIO.
