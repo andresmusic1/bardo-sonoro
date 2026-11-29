@@ -69,6 +69,12 @@ Aviso benigno conocido: "3 ObjectDB instances were leaked at exit".
   3. La tabla seno truncada resultó NO ser causa (rugosidad 0.01654 vs 0.016535 del seno exacto); igual se cambió a interpolación lineal.
 - **ESC durante un reto** lo interrumpe y devuelve al bosque (mismo camino que "Salir del reto", sin penalizar; el portal queda disponible). ESC en el mapa sigue abriendo pausa/guardado. Test: RHYTHMESC PASS=1.
 
+## Glifo ♩ en portales y mezcla sin saturación (fix 29/11, ronda 2)
+
+- **Portales:** el glifo central (círculo relleno + barrita + puntito) se redibujó como figura rítmica NEGRA real: cabeza elíptica inclinada (polígono) + plica unida a su borde derecho. Sin círculos sueltos. Captura `portal_shot.png` verificada en los 3 estados (normal/jefe/despierto).
+- **Saturación residual eliminada por diseño:** (1) cada voz normaliza su body por 1/(1+Σarmónicos) (nota sola peak 0.47→0.32), (2) la mezcla se divide por el nº de voces activas (headroom de polifonía), (3) limitador suave solo sobre 0.85 — con acordes de 4 notas y campanas superpuestas el mirror midió peak ≤0.32 y CERO muestras tocando el limitador: señal 100% lineal.
+- Trampa Godot: `tanhf()` no existe en GDScript 4.7 (usar `tanh`).
+
 ## Atajos del piano (recuerdo)
 
 Blancas: A S D F G H J K L · Negras: W E T Y · Extras: O = Do#5, P = Re5 · Ritmo: ESPACIO.

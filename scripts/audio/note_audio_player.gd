@@ -181,6 +181,7 @@ func _process(_delta: float) -> void:
 	var frame_time := 1.0 / float(SAMPLE_RATE)
 	for _frame in wanted:
 		var out := 0.0
+		var active := 0
 		var i := _voices.size() - 1
 		while i >= 0:
 			var voice: Dictionary = _voices[i]
@@ -213,13 +214,21 @@ func _process(_delta: float) -> void:
 					var hp := fmod(phase * float(h["ratio"]), 1.0)
 					body += _sine_at(hp) \
 						* float(h["amp"]) * exp(-tail * float(h["decay"]))
-			out += body * env * float(voice["amplitude"])
+			# Normalizamos la voz: fundamental + armonicos nunca suman mas de
+			# 1.0 de amplitud (asi una sola nota no llega ya al techo).
+			out += body * env * float(voice["amplitude"]) * _profile_norm(profile)
+			active += 1
 			if float(voice["remaining"]) <= 0.0 or env < 0.002:
 				_voices.remove_at(i)
 			i -= 1
-		# Saturacion suave (tanh) en vez de recorte duro: cuando varias notas
-		# se solapan, la suma pasa de 1.0 y un clampf() la DISTORSIONARIA.
-		out = tanh(out)
+		# Headroom por polifonia: con varias notas la mezcla no satura.
+		if active > 1:
+			out /= float(active)
+		# Limitador suave SOLO en la rodilla: por debajo de 0.85 la senal es 100% lineal.
+		var mag := absf(out)
+		if mag > 0.85:
+			var soft := 0.85 + 0.15 * tanh((mag - 0.85) / 0.15)
+			out = soft if out > 0.0 else -soft
 		_playback.push_frame(Vector2(out, out))
 
 
@@ -245,6 +254,21 @@ func _sine_at(phase: float) -> float:
 	var a := _sine_table[i % TABLE_SIZE]
 	var b := _sine_table[(i + 1) % TABLE_SIZE]
 	return a + (b - a) * frac
+
+
+static var _norm_cache: Dictionary = {}
+
+
+## Headroom de amplitud del timbre: 1 / (1 + suma de armonicos). Cacheado.
+func _profile_norm(profile: Dictionary) -> float:
+	if _norm_cache.has(profile):
+		return float(_norm_cache[profile])
+	var gain := 1.0
+	for h in profile["harmonics"]:
+		gain += float(h["amp"])
+	var n := 1.0 / gain
+	_norm_cache[profile] = n
+	return n
 
 
 ## Busca assets/audio/notes/Do4.wav, do4.wav, Do4.ogg... Cachea el resultado.

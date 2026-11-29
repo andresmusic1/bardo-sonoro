@@ -47,7 +47,15 @@ func _draw() -> void:
 	if is_boss and not activated:
 		# Doble anillo: el portal del Bardo Oscuro se nota a la legua.
 		draw_arc(Vector2.ZERO, 19.0, 0.0, TAU, 32, Color(col.r, col.g, col.b, 0.65), 2.0)
-	draw_circle(Vector2.ZERO, 7.0, col)
-	# Minima "nota musical" como glifo del portal.
-	draw_rect(Rect2(Vector2(9.0, -16.0), Vector2(2.5, 18.0)), Color(col.r, col.g, col.b, 0.8))
-	draw_circle(Vector2(9.5, 2.5), 4.5, Color(col.r, col.g, col.b, 0.8))
+	# Figura ritmica "negra" (♩): cabeza eliptica inclinada + plica unida a ella.
+	var glyph := Color(col.r, col.g, col.b, 0.95)
+	var head_center := Vector2(-1.5, 5.0)
+	var pts: PackedVector2Array = []
+	for k in 24:
+		var ang := TAU * float(k) / 24.0
+		var p := Vector2(cos(ang) * 6.8, sin(ang) * 4.8)
+		p = p.rotated(-0.35) + head_center
+		pts.append(p)
+	draw_polygon(pts, PackedColorArray([glyph]))
+	# Plica (palo de la negra): nace dentro de la cabeza y sube hasta -15.
+	draw_rect(Rect2(Vector2(4.2, -15.0), Vector2(2.4, 21.0)), glyph)
