@@ -60,6 +60,10 @@ func start_challenge(data: SpellChallengeData) -> void:
 	current_data = data
 	phase = Phase.PREVIEW
 	challenge_started.emit(data)
+	# Algunos retos exigen su propio timbre (arpegio de arpa): GameMain
+	# restituye el timbre de la zona al cerrar el reto.
+	if data.timbre != "":
+		note_player.set_timbre(data.timbre)
 
 	if data.challenge_type == SpellChallengeData.ChallengeType.RHYTHM:
 		clock.configure(data.bpm, data.beats_per_bar, data.count_in_beats)

@@ -7,12 +7,16 @@ SR = 44100
 OUT = r"D:\PROYECTOS IA\JUEGOS\RPG\assets\audio\notes"
 
 PROFILES = {
-    "lira":   {"attack": 0.006, "decay": 1.8, "dur": 2.0,
-               "harmonics": [(2.0, 0.34, 3.4), (3.0, 0.14, 5.5)]},
+    "lira": {"attack": 0.006, "decay": 1.8, "dur": 2.0,
+             "harmonics": [(2.0, 0.34, 3.4), (3.0, 0.14, 5.5)]},
     "flauta": {"attack": 0.035, "decay": 3.6, "dur": 1.6,
                "harmonics": [(2.0, 0.07, 7.0)]},
-    "campana":{"attack": 0.003, "decay": 0.5, "dur": 2.6,
-               "harmonics": [(2.02, 0.30, 1.0), (3.06, 0.17, 1.3), (4.21, 0.08, 1.7)]},
+    "campana": {"attack": 0.003, "decay": 0.5, "dur": 2.6,
+                "harmonics": [(2.02, 0.30, 1.0), (3.06, 0.17, 1.3), (4.21, 0.08, 1.7)]},
+    # Arpa pulsada para los retos de oido (arpegio_do): armonicos suaves y
+    # cola corta; a 84 bpm (0.714 s) la cola de la nota previa queda ~0.10.
+    "arpa": {"attack": 0.004, "decay": 3.2, "dur": 1.15,
+             "harmonics": [(2.0, 0.18, 4.5), (3.0, 0.08, 6.0)]},
 }
 
 NOTES = {60:"Do4",61:"Do#4",62:"Re4",63:"Re#4",64:"Mi4",65:"Fa4",66:"Fa#4",

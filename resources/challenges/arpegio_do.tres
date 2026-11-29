@@ -9,6 +9,7 @@ hint = "La arpa salta de cuerda en cuerda: Do - Mi - Sol - Do. Escucha la previs
 challenge_type = 0
 root_note = "Do4"
 target_notes = Array[String](["Do4", "Mi4", "Sol4", "Do5"])
+timbre = "arpa"
 bpm = 84.0
 beats_per_bar = 4
 rhythm_beats = Array[float]([])

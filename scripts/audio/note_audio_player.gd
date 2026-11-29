@@ -46,6 +46,17 @@ const TIMBRE_PROFILES: Dictionary = {
 			{"ratio": 4.21, "amp": 0.08, "decay": 1.7},
 		],
 	},
+	"arpa": {
+		# Arpa pulsada: armonicos suaves y cola corta. Los retos de oido
+		# (arpegios/escalas) la usan para que una nota no "ensucie" a la
+		# siguiente: con 0.71 s entre notas la cola queda bajo 0.1.
+		"attack": 0.004,
+		"decay": 3.2,
+		"harmonics": [
+			{"ratio": 2.0, "amp": 0.18, "decay": 4.5},
+			{"ratio": 3.0, "amp": 0.08, "decay": 6.0},
+		],
+	},
 }
 
 @export var waveform: Waveform = Waveform.SINE

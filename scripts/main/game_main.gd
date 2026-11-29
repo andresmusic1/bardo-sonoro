@@ -290,6 +290,8 @@ func _close_challenge() -> void:
 	keyboard.visible = false
 	player.enabled = true
 	ambient.set_duck(false)
+	# Devolver el instrumento de la zona por si el reto pidio uno propio.
+	audio.set_timbre(zones[_zone_index].timbre)
 	_active_portal = null
 
 

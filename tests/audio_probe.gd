@@ -9,7 +9,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var ok := 0
 	var total := 0
-	for timbre in ["lira", "flauta", "campana"]:
+	for timbre in ["lira", "flauta", "campana", "arpa"]:
 		audio.set_timbre(timbre)
 		for midi in range(60, 75):
 			total += 1

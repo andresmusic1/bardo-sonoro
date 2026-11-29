@@ -14,6 +14,7 @@ enum ChallengeType { SCALE, INTERVAL, RHYTHM }
 @export var challenge_type: ChallengeType = ChallengeType.SCALE
 @export var root_note: String = "Do4"         # Nota raiz (nomenclatura latina)
 @export var target_notes: Array[String] = []  # Escala: secuencia completa; Intervalo: [nota objetivo]
+@export var timbre: String = ""               # Timbre que exige el reto ("" = el de la zona)
 
 @export_group("Ritmo (retos RHYTHM)")
 @export_range(30.0, 240.0) var bpm: float = 90.0
