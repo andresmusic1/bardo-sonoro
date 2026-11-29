@@ -112,6 +112,15 @@ Aviso benigno conocido: "3 ObjectDB instances were leaked at exit".
 
 - El cache seguia mostrando "bosques resueltos" pero ya NO era contaminacion de tests: eran victorias REALES de playtests de builds anteriores (todos los exe comparten `user://partida.cfg`). Fix: `SaveSystem.SAVE_BUILD` (entero) escrito en cada guardado; al cargar, un guardado con otro sello se descarta y se borra. `has_save()` tambien es ahora consciente del sello (el "Continuar" del titulo no se ofrece con guardado ajeno). **Convencion de release: subir SAVE_BUILD (12, 13, ...) con cada build de revision que se entregue**, y phase5_smoke reproduce el caso fantasma (guardado viejo sin sello -> invisible + borrado).
 
+## Rank de precision y Puerta Oculta del Tempo (fix 29/11, ronda 10)
+
+- Cada golpe ritmico mide su desvio real en ms; el resultado publica `±X ms · Rango` con cuatro niveles: **Tempo Perfecto ✦ <=20 ms · Excelente <=40 · Notable <=70 · Aprobado** (criterio: desviacion MAXIMA por golpe, no % de aciertos).
+- **Puerta Oculta del Tempo** en el Bosque Susurrante (casilla `4`, portal dorado con glifo de redonda): invisible e inactiva hasta lograr Tempo Perfecto (<=20 ms) en corcheas (id 3), marcha (id 6) y duelo (id 8). Al cumplirse se revela con animacion y aviso dorado en HUD y overlay. Lleva al reto secreto **"El Metronomo Eterno"** (id 9: 8 semicorcheas a 120 BPM, exigencia 85 %), que no cuenta para la meta de hechizos.
+- Las mejores marcas por reto se guardan en `partida.cfg` como JSON (`rango_stats`): la puerta queda abierta entre partidas. `SAVE_BUILD = 14` invalida guardados antiguos.
+- Boton **"Volver al bosque"** en la victoria de TODOS los minijuegos; barra de resultado ensanchada a 760 px con autowrap (la linea ±ms/Rango ya no se corta).
+- Evidencia smoke: `phase4 PASS=true` (duelo ±23 ms "Excelente", puerta `locked->open`, victoria por boton), `PHASE5 PASS=true` (rango sobrevive al guardado), `map PASS=true` (salida por boton), GUI `rhythm_flow PASS=true`.
+- Versionado: el repo ahora tiene remoto publico `https://github.com/andresmusic1/bardo-sonoro` (commits y push desde aqui; `export_windows/` y `.godot/` fuera del versionado).
+
 ## Atajos del piano (recuerdo)
 
 Blancas: A S D F G H J K L · Negras: W E T Y · Extras: O = Do#5, P = Re5 · Ritmo: ESPACIO.
