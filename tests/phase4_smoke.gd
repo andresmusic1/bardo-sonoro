@@ -107,7 +107,7 @@ func _ready() -> void:
 	await get_tree().create_timer(0.6).timeout
 	print("SMOKE victory=", gm.victory.visible)
 	# 7) Puerta Oculta del Tempo: bloqueada en el bosque mientras el duelo no
-	# sea ±20 ms; al registrar marcas perfectas en los 3 ritmos, se revela.
+	# sea ±50 ms; al registrar marcas perfectas en los 3 ritmos, se revela.
 	var door: ChallengePortal = null
 	for p in gm._portals:
 		if p.master_door:

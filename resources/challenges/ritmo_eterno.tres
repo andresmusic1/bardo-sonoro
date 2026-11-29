@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "El Metrónomo Eterno"
-hint = "Ocho semicorcheas ♫ ♫ ♫ ♫ a 120 BPM: un golpe cada media pulsación, sin respirar. Solo quien ya tiene Tempo Perfecto (±20 ms) en todos los ritmos puede abrir esta puerta. Golpea SPACE en cada pulso marcado."
+hint = "Ocho semicorcheas ♫ ♫ ♫ ♫ a 120 BPM: un golpe cada media pulsación, sin respirar. Solo quien ya resuelve todos los ritmos con desvío máximo de ±50 ms puede abrir esta puerta. Golpea SPACE en cada pulso marcado."
 boss = false
 challenge_type = 2
 root_note = "La4"
