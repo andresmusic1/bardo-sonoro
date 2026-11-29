@@ -21,7 +21,9 @@ var _score_caption: Label
 var _beat_dots: Array[Panel] = []
 var _dots_row: HBoxContainer
 var _next_btn: Button
-var _failure_bar: VBoxContainer   # "Reintentar / Salir" tras un fallo
+var _failure_bar: VBoxContainer   # panel de resultado tras ganar o perder
+var _btn_left: Button             # "Reintentar"/"Repetir reto"
+var _btn_right: Button            # "Salir"/"Volver al bosque"
 var _failure_label: Label
 var _challenge: SpellChallengeData
 var _controller: SoundMagicController
@@ -139,8 +141,8 @@ func set_next_label(text: String) -> void:
 		_next_btn.text = text
 
 
-## Panel de decision tras un fallo: el reto NO se cierra solo; el jugador
-## elige reintentar (recomienza la demo + conteo) o salir al mapa.
+## Panel de decision tras TERMINAR un reto (fallo o victoria): el reto NO se
+## cierra solo; el jugador ve su resultado y decide seguir o volver al mapa.
 func _build_failure_bar() -> void:
 	var box := VBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -154,17 +156,35 @@ func _build_failure_bar() -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
-	for spec in [["↻ Reintentar", restart_pressed], ["Salir del reto", next_pressed]]:
+	var specs := [["↻ Reintentar", restart_pressed], ["Salir del reto", next_pressed]]
+	for i in 2:
 		var btn := Button.new()
-		btn.text = String(spec[0])
+		btn.text = String(specs[i][0])
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.custom_minimum_size = Vector2(220, 46)
-		btn.pressed.connect(spec[1].emit)
+		btn.pressed.connect(specs[i][1].emit)
 		row.add_child(btn)
+		if i == 0:
+			_btn_left = btn
+		else:
+			_btn_right = btn
 	box.add_child(row)
 	box.visible = false
 	add_child(box)
 	_failure_bar = box
+
+
+## Muestra el panel de resultado. En victoria el texto trae la precision y
+## los botones cambian a "Repetir reto / Volver al bosque".
+func _show_result(success: bool, text: String) -> void:
+	if _failure_bar == null:
+		return
+	_failure_label.text = text
+	_failure_label.add_theme_color_override("font_color",
+		Color(1.0, 0.85, 0.4) if success else Color(1.0, 0.62, 0.55))
+	_btn_left.text = "↻ Repetir reto" if success else "↻ Reintentar"
+	_btn_right.text = "Volver al bosque" if success else "Salir del reto"
+	_failure_bar.visible = true
 
 
 func _build_dots(count: int) -> void:
@@ -220,9 +240,21 @@ func _on_progress(current: int, total: int) -> void:
 
 
 func _on_solved(data: SpellChallengeData) -> void:
-	if _failure_bar != null:
-		_failure_bar.visible = false
 	_set_feedback("✦ ¡Hechizo '%s' resuelto! ✦" % data.title, Color(1.0, 0.85, 0.35))
+	# Panel de resultado: el juego espera a que el jugador lo vea (se quito el
+	# cierre automatico a los 1.3 s en game_main).
+	var r: Dictionary = _controller.last_result if _controller != null else {}
+	var text: String
+	if bool(r.get("rhythm", false)):
+		text = "Precisión: %d%% (se exigía %d%%)  ·  perfectos %d · justos %d · fallados %d" % [
+			int(r.get("accuracy_pct", 0)), int(r.get("required_pct", 0)),
+			int(r.get("perfect", 0)), int(r.get("ok", 0)), int(r.get("misses", 0)),
+		]
+	else:
+		text = "Secuencia completa: %d/%d notas correctas  ·  fallos %d" % [
+			int(r.get("notes_ok", 0)), int(r.get("total", 0)), int(r.get("errors", 0)),
+		]
+	_show_result(true, text + "   ·   ESC o «Volver» para salir")
 
 
 func _on_failed(reason: String) -> void:

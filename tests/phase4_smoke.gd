@@ -94,10 +94,18 @@ func _ready() -> void:
 		and gm.keyboard._buttons.has("Do#5") and gm.keyboard._buttons.has("Re5")
 	print("SMOKE keyboard_ok=", kb_ok)
 
-	# 6) Cierre del reto + pantalla de victoria.
-	await get_tree().create_timer(2.2).timeout
+	# 6) Victoria: el juego NO cierra solo; queda el panel de precision y se
+	# sale con el boton "Volver al bosque", que dispara la pantalla de victoria.
+	await get_tree().create_timer(0.5).timeout
+	var result_panel_ok: bool = gm._active_portal != null and gm.overlay.visible \
+		and gm.overlay._failure_bar.visible \
+		and gm.overlay._failure_label.text.contains("Precisión")
+	print("SMOKE result_panel=***", result_panel_ok, " label=", gm.overlay._failure_label.text)
+	gm.overlay.next_pressed.emit()  # boton "Volver al bosque"
+	await get_tree().create_timer(0.6).timeout
 	print("SMOKE victory=", gm.victory.visible)
 	print("SMOKE PASS=", gm.world.zone_name == "Bosque Susurrante"
 		and boss_portal.activated and gm.victory.visible
+		and result_panel_ok and gm._active_portal == null
 		and demo_slots.size() == 7 and tap_results.size() == 14 and kb_ok)
 	get_tree().quit()

@@ -69,5 +69,38 @@ func _ready() -> void:
 		" player_enabled=", gm.player.enabled, " phase=", gm.controller.phase)
 	print("RHYTHMESC PASS=", 1 if (gm._active_portal == null and not gm.overlay.visible
 		and gm.player.enabled and gm.controller.phase == 0) else 0)
+	# 6) Victoria en ritmo: el juego NO debe cerrarse solo; aparece el panel
+	# de precision y el jugador vuelve con "Volver al bosque".
+	gm._active_portal = portals[0] if not portals.is_empty() else null
+	gm.overlay.visible = true
+	gm.player.enabled = false
+	gm.controller.start_challenge(ch)
+	var w5 := 0.0
+	while gm.controller.phase != 3 and w5 < 20.0:  # Phase.INPUT
+		await get_tree().create_timer(0.05).timeout
+		w5 += 0.05
+	for t in gm.controller._expected_times:
+		var guard := 0.0
+		while gm.controller.clock.run_time_sec() < t - 0.04 and guard < 12.0:
+			await get_tree().create_timer(0.02).timeout
+			guard += 0.02
+		gm.controller.register_tap()
+	var w6 := 0.0
+	while gm.controller.phase != 4 and w6 < 12.0:  # Phase.DONE
+		await get_tree().create_timer(0.1).timeout
+		w6 += 0.1
+	await get_tree().create_timer(0.4).timeout
+	var lr: Dictionary = gm.controller.last_result
+	get_viewport().get_texture().get_image().save_png("user://rhythm_result_shot.png")
+	var stay_ok: bool = bool(lr.get("success", false)) and gm._active_portal != null \
+		and gm.overlay.visible and gm.overlay._failure_bar.visible \
+		and gm.overlay._failure_label.text.contains("Precisión")
+	print("RHYTHMSOLVED pct=", lr.get("accuracy_pct"), "% perfect=", lr.get("perfect"),
+		" ok=", lr.get("ok"), " misses=", lr.get("misses"), " panel=", stay_ok,
+		" label=", gm.overlay._failure_label.text)
+	gm.overlay.next_pressed.emit()  # boton "Volver al bosque"
+	await get_tree().create_timer(0.3).timeout
+	var back_ok: bool = gm._active_portal == null and not gm.overlay.visible and gm.player.enabled
+	print("RHYTHMSOLVED PASS=", 1 if (stay_ok and back_ok) else 0)
 	print("AUDIO notes_dropped=", gm.audio.dbg_dropped, " notes_generated=", gm.audio.dbg_generated, " rhythm_notes_played=", gm.audio.dbg_notes_played)
 	get_tree().quit(0)

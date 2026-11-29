@@ -30,6 +30,11 @@ var _errors := 0
 var _expected_times: PackedFloat64Array = PackedFloat64Array()  # RITMO: segundos objetivo
 var _judged: Dictionary = {}        # RITMO: indice esperado -> "perfect"|"ok"
 var _score_sum := 0.0
+
+## Resultado del ultimo cierre de reto, legible por la UI: {success, reason,
+## rhythm, total, perfect, ok, misses, accuracy_pct, required_pct,
+## notes_ok, errors}.
+var last_result: Dictionary = {}
 var _preview_token := 0             # invalida previsualizaciones pendientes
 
 
@@ -188,6 +193,7 @@ func _current_data_reset() -> void:
 	_score_sum = 0.0
 	_note_index = 0
 	_errors = 0
+	last_result = {}
 
 
 # ------------------------------------------------------------------ ritmico
@@ -267,6 +273,36 @@ func expected_beat_positions() -> PackedFloat64Array:
 func _finish(success: bool, reason: String = "") -> void:
 	phase = Phase.DONE
 	clock.stop()
+	# Publicar el resultado para el panel que muestra la UI (el reto ya no
+	# se cierra solo: el jugador ve su precision antes de volver).
+	var rhythm := current_data.challenge_type == SpellChallengeData.ChallengeType.RHYTHM
+	var perfect := 0
+	var ok := 0
+	if rhythm:
+		for verdict in _judged.values():
+			if verdict == "perfect":
+				perfect += 1
+			elif verdict == "ok":
+				ok += 1
+	var total := _expected_times.size() if rhythm else _sequence.size()
+	var pct := 0
+	if rhythm:
+		pct = int(roundf(_score_sum / float(maxi(1, total)) * 100.0))
+	elif success:
+		pct = 100
+	last_result = {
+		"success": success,
+		"reason": reason,
+		"rhythm": rhythm,
+		"total": total,
+		"perfect": perfect,
+		"ok": ok,
+		"misses": maxi(0, total - perfect - ok),
+		"accuracy_pct": pct,
+		"required_pct": int(roundf(current_data.required_accuracy * 100.0)),
+		"notes_ok": _note_index,
+		"errors": _errors,
+	}
 	if success:
 		challenge_solved.emit(current_data)
 	else:

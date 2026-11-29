@@ -221,12 +221,10 @@ func _on_challenge_solved(_data: SpellChallengeData) -> void:
 	_solved[_active_portal.challenge] = true
 	SparkBurst.burst(world, _active_portal.position)
 	_update_hud()
-	await get_tree().create_timer(1.3).timeout
-	_close_challenge()
-	if _solved.size() >= _total_portals and not _victory_shown:
-		_victory_shown = true
-		victory.show_victory()
 	_save_game()
+	# El reto ya NO se cierra solo a los 1.3 s: el overlay muestra el panel de
+	# resultado (precision, perfectos/justos/fallados) y el jugador decide
+	# repetir o volver al bosque (boton o ESC). La victoria se evalua al cerrar.
 
 
 # ---------------------------------------------------------------- NPCs y menu
@@ -293,6 +291,9 @@ func _close_challenge() -> void:
 	# Devolver el instrumento de la zona por si el reto pidio uno propio.
 	audio.set_timbre(zones[_zone_index].timbre)
 	_active_portal = null
+	if _solved.size() >= _total_portals and not _victory_shown:
+		_victory_shown = true
+		victory.show_victory()
 
 
 func _update_hud() -> void:

@@ -98,6 +98,12 @@ Aviso benigno conocido: "3 ObjectDB instances were leaked at exit".
 - Retos de oido en Ruinas (Escalera de Re mayor, Sube y baja) declaran `timbre = "arpa"`: la campana horneada dura 2.6 s con decaimiento 0.5 (cola ~70% a 0.75 s) y batido inarmonico, imposible para entrenar el oido. Valle y Bosque conservan lira/flauta (flauta es casi pura: armonico 0.07).
 - Evidencia headless: flujo ritmico completo (preview, fallo, reintento, ESC) con `rhythm_notes_played=0`.
 
+## Panel de resultado al terminar un minijuego (fix 29/11, ronda 9)
+
+- Al GANAR, el reto ya no se cierra solo a los 1.3 s: el overlay muestra un panel dorado con el resultado — en ritmo: `Precisión: N% (se exigía M%) · perfectos/justos/fallados`; en oído: `Secuencia completa: N/M notas · fallos` — y botones **↻ Repetir reto** / **Volver al bosque** (o ESC). El botón derecho dispara `_close_challenge()`, donde ahora se evalúa la pantalla de victoria.
+- `SoundMagicController.last_result` publica el desglose ({success, rhythm, total, perfect, ok, misses, accuracy_pct, required_pct, notes_ok, errors}) para la UI.
+- Evidencia: `RHYTHMSOLVED PASS=*** (12 perfectos, panel visible, salida solo por botón) y `SMOKE result_panel=true` + victoria tras "Volver al bosque" en phase4. Caché físico borrado y sello de build subido a 13: partida vacía garantizada.
+
 ## Ambiente apagado (fix 29/11, ronda 8)
 
 - El bucle de ambiente de `AmbientPlayer` (drone grave + viento, 6 s en loop) se percibía como un zumbido constante. `AMBIENT_ENABLED = false` deja el fondo del juego vacío: `play_zone()` corta el reproductor y no genera el loop. Para devolver ambiente: volver el flag a true o rediseñar el loop sin drone. Evidencia smoke: `ambient_playing=false`.
