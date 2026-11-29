@@ -74,8 +74,11 @@ var _sine_table := PackedFloat32Array()
 var _tap_stream: AudioStreamWAV
 var _tap_player: AudioStreamPlayer
 var _last_usec := 0
-var dbg_dropped := 0    # medicion: frames que el buffer no alcanzo (micro-cortes)
-var dbg_generated := 0  # medicion: frames efectivamente emitidos por el sintetizador
+var dbg_dropped := 0     # medicion: frames que el buffer no alcanzo (micro-cortes)
+var dbg_generated := 0   # medicion: frames efectivamente emitidos por el sintetizador
+var dbg_notes_played := 0  # medicion: notas realmente reproducidas
+var _scheduled: Array[SceneTreeTimer] = []  # timers de secuencias activas
+var _prog_gen := 0  # generacion: invalida notas programadas antes de sonar
 var _timbre: String = DEFAULT_TIMBRE   # timbre activo de la sintesis
 var _profile: Dictionary = TIMBRE_PROFILES[DEFAULT_TIMBRE]  # armonicos/envolvente del timbre
 
@@ -151,6 +154,7 @@ func play_midi(midi: int, duration_sec: float = -1.0, volume_db: float = -99.0) 
 			"profile": _profile,
 		})
 	note_played.emit(midi, NoteData.from_midi(midi))
+	dbg_notes_played += 1
 	return true
 
 
@@ -164,16 +168,33 @@ func play_tap_sound(volume_db: float = -6.0) -> void:
 
 ## Pista auditiva: reproduce una secuencia de notas separadas por beat_sec.
 func play_progression(names: Array[String], beat_sec: float = 0.45) -> void:
+	_prog_gen += 1
+	var gen := _prog_gen
 	for i in names.size():
 		if i == 0:
 			play_note_name(names[i])
 		else:
 			var note := names[i]
-			get_tree().create_timer(i * beat_sec).timeout.connect(play_note_name.bind(note))
+			# Nota programada con "generacion": stop_all() sube la generacion y
+			# la nota fantasma se descarta antes de sonar (ESC a mitad de la
+			# previsualizacion). Godot 4.7 no tiene invalidate() en SceneTreeTimer.
+			var timer := get_tree().create_timer(i * beat_sec)
+			_scheduled.append(timer)
+			timer.timeout.connect(_play_progression_note.bind(note, gen))
+
+
+func _play_progression_note(note: String, gen: int) -> void:
+	if gen != _prog_gen:
+		return  # la secuencia fue cortada (stop_all) antes de este pulso
+	play_note_name(note)
 
 
 ## Corta todas las notas y rearma el sintetizador.
 func stop_all() -> void:
+	# Subir la generacion hace que cualquier nota programada pendiente se
+	# descarte al llegar su timer (los SceneTreeTimer se auto-liberan al disparar).
+	_prog_gen += 1
+	_scheduled.clear()
 	_voices.clear()
 	_player.stop()
 	_file_player.stop()

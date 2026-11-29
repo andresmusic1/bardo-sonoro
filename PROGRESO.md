@@ -87,6 +87,11 @@ Aviso benigno conocido: "3 ObjectDB instances were leaked at exit".
 - Queja: en "Arpegio de arpa (Escala)" se oia un armnico extra en cada nota. Causa: el reto suena en el timbre de zona (lira: notas horneadas de 2 s con armnicos 0.34/0.14) pero el arpegio toca una nota cada 0.71 s — cada nota seguia sonando bajo la siguiente, y el 2do armnico de Do4 es literalmente Do5 (la nota buscada).
 - Solucion: `SpellChallengeData.timbre` (override por reto) + perfil "arpa" (cola de ~1.1 s, armnicos suaves 0.18/0.08; a 0.71 s la cola previa queda ~0.10). El reto lo declara en su .tres y `GameMain._close_challenge()` restituye el instrumento de la zona al salir.
 
+## Notas fantasma al ESC durante la previsualizacion (fix 29/11, ronda 5)
+
+- Queja afinada: el audio raro aparecia al pulsar ESC MIENTRAS suena la escala/intervalo. Causa real: `play_progression` programaba cada nota futura con `create_timer(...).timeout.connect(...)` sin referencia; `stop_challenge -> stop_all()` cortaba lo sonando pero NO los timers pendientes, asi que las notas restantes de la secuencia seguian sonando ya en el mapa (y se apilaban entre reintentos) — eso era el "armonico extra".
+- Fix: cada progresion lleva una "generacion"; `stop_all()` la incrementa y la nota pendiente se auto-descarta al disparar su timer. Godot 4.7 NO tiene `invalidate()` en SceneTreeTimer (intentarlo da SCRIPT ERROR). Test `audio_probe` ahora comprueba ambos casos: progresion completa = 4 notas; tras corte a mitad = solo las ya iniciadas (2/4), nunca las pendientes.
+
 ## Atajos del piano (recuerdo)
 
 Blancas: A S D F G H J K L · Negras: W E T Y · Extras: O = Do#5, P = Re5 · Ritmo: ESPACIO.
