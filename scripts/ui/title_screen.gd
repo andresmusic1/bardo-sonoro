@@ -9,6 +9,8 @@ const GAME_SCENE := "res://scenes/main/game_main.tscn"
 var _btn_new: Button
 var _btn_continue: Button
 var _title: Label
+var _protas: Array = []
+var _prota_sel: int = 0
 
 
 func _ready() -> void:
@@ -45,10 +47,12 @@ func _build() -> void:
 	add_child(veil)
 
 	var center := CenterContainer.new()
+	center.name = "Center"
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 
 	var box := VBoxContainer.new()
+	box.name = "Caja"
 	box.add_theme_constant_override("separation", 12)
 	center.add_child(box)
 
@@ -68,11 +72,15 @@ func _build() -> void:
 	sub.add_theme_font_size_override("font_size", 16)
 	box.add_child(sub)
 
+	box.add_child(_spacer(14))
+	box.add_child(_make_protas_picker())
+
 	box.add_child(_spacer(28))
 
 	_btn_new = _make_button("Nueva partida")
 	_btn_new.pressed.connect(func() -> void:
 		SaveSystem.pending_load = {}
+		SaveSystem.selected_prota = String(_protas[_prota_sel]["id"])
 		get_tree().change_scene_to_file(GAME_SCENE)
 	)
 	box.add_child(_btn_new)
@@ -135,6 +143,55 @@ func _spacer(height: float) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(0, height)
 	return c
+
+
+## Fila de protas seleccionables: uno por PNG generado con tools/prep_sprite.py.
+func _make_protas_picker() -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.name = "ProtaPicker"
+	var lbl := Label.new()
+	lbl.text = "Elige tu musico"
+	lbl.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
+	lbl.add_theme_font_size_override("font_size", 20)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(lbl)
+	var row := HBoxContainer.new()
+	row.name = "ProtaRow"
+	row.add_theme_constant_override("separation", 10)
+	for i in range(Player.PROTAS.size()):
+		var id: String = Player.PROTAS[i][0]
+		var b := Button.new()
+		b.name = "Prota" + str(i + 1)
+		b.text = String(Player.PROTAS[i][1])
+		b.custom_minimum_size = Vector2(130.0, 170.0)
+		b.add_theme_font_size_override("font_size", 13)
+		var icon_path := "res://assets/sprites/" + id + "_idle.png"
+		if ResourceLoader.exists(icon_path):
+			b.icon = load(icon_path)
+			b.expand_icon = true
+		b.pressed.connect(_select_prota.bind(i))
+		row.add_child(b)
+		_protas.append({"id": id, "button": b})
+	col.add_child(row)
+	_select_prota(0)
+	return col
+
+
+func _select_prota(i: int) -> void:
+	_prota_sel = i
+	for j in range(_protas.size()):
+		var b: Button = _protas[j]["button"]
+		var st := StyleBoxFlat.new()
+		st.bg_color = Color(0.12, 0.13, 0.2)
+		st.set_corner_radius_all(8)
+		if j == i:
+			st.border_color = Color(1.0, 0.84, 0.4)
+			st.set_border_width_all(3)
+		else:
+			st.border_color = Color(0.25, 0.26, 0.34)
+			st.set_border_width_all(1)
+		b.add_theme_stylebox_override("normal", st)
+	SaveSystem.selected_prota = String(_protas[i]["id"])
 
 
 ## Fondo: gradiente del valle + pentagrama con notas flotando.

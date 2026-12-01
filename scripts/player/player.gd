@@ -11,7 +11,17 @@ var facing := Vector2.DOWN
 
 var _sprite: AnimatedSprite2D
 
-static var _cached_frames: SpriteFrames = null
+static var _cache: Dictionary = {}
+
+## Lista de protas seleccionables: [id, nombre]. El id es el prefijo de los
+## PNG (`<id>_idle/glow/walk.png`); "bardo" es el pelirrojo original.
+const PROTAS: Array = [
+	["bardo", "Bardo pelirrojo"],
+	["prota_2", "Chico"],
+	["prota_3", "Niña"],
+	["prota_4", "Chica"],
+	["prota_5", "Criatura BROAY"],
+]
 
 
 func _ready() -> void:
@@ -29,38 +39,44 @@ func _ready() -> void:
 	add_child(_sprite)
 
 
-## Frames del protagonista. Si existen los PNG generados a partir de la
-## ilustración del jugador (tools/prep_player_sprite.py) se usan esos; si
-## faltan, se vuelve al bardo procedural para que el juego nunca quede sin
-## sprite. Se construye UNA vez y se reutiliza.
-static func shared_frames() -> SpriteFrames:
-	if _cached_frames != null:
-		return _cached_frames
+## Frames de un prota. Si existen los PNG generados con tools/prep_sprite.py
+## se usan esos; si faltan, se vuelve al bardo procedural para que el juego
+## nunca quede sin sprite. Se construye UNA vez por prota y se reutiliza.
+static func shared_frames(prota: String = "bardo") -> SpriteFrames:
+	if _cache.has(prota):
+		return _cache[prota]
 	var dir := "res://assets/sprites/"
-	var names := ["bardo_idle", "bardo_glow", "bardo_walk"]
+	var names := [prota + "_idle", prota + "_glow", prota + "_walk"]
 	var tex: Array[Texture2D] = []
 	for n in names:
 		if not ResourceLoader.exists(dir + n + ".png"):
 			tex.clear()
 			break
 		tex.append(load(dir + n + ".png") as Texture2D)
+	var sf: SpriteFrames
 	if tex.size() < names.size():
-		_cached_frames = SpriteFactory.make_bard_frames()
-		return _cached_frames
-	var sf := SpriteFrames.new()
-	sf.remove_animation("default")
-	sf.add_animation("idle")
-	sf.add_frame("idle", tex[0])
-	sf.add_frame("idle", tex[1])
-	sf.set_animation_loop("idle", true)
-	sf.set_animation_speed("idle", 1.8)
-	sf.add_animation("walk")
-	sf.add_frame("walk", tex[2])
-	sf.add_frame("walk", tex[2])
-	sf.set_animation_loop("walk", true)
-	sf.set_animation_speed("walk", 5.0)
-	_cached_frames = sf
+		sf = SpriteFactory.make_bard_frames()
+	else:
+		sf = SpriteFrames.new()
+		sf.remove_animation("default")
+		sf.add_animation("idle")
+		sf.add_frame("idle", tex[0])
+		sf.add_frame("idle", tex[1])
+		sf.set_animation_loop("idle", true)
+		sf.set_animation_speed("idle", 1.8)
+		sf.add_animation("walk")
+		sf.add_frame("walk", tex[2])
+		sf.add_frame("walk", tex[2])
+		sf.set_animation_loop("walk", true)
+		sf.set_animation_speed("walk", 5.0)
+	_cache[prota] = sf
 	return sf
+
+## Cambia el prota en caliente (el título eligió uno distinto).
+func set_prota(prota: String) -> void:
+	_sprite.sprite_frames = shared_frames(prota)
+	_sprite.animation = "idle"
+	_sprite.play()
 
 
 func _physics_process(_delta: float) -> void:

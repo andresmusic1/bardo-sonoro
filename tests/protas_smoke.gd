@@ -1,0 +1,90 @@
+extends Node
+## Smoke de protas seleccionables (R13): lista de 5, sprites generados,
+## selector del titulo, aplicacion al jugador, persistencia y sello 19.
+
+var _fails: Array[String] = []
+
+
+func _check(ok: bool, msg: String) -> void:
+	if not ok:
+		_fails.append(msg)
+
+
+func _frames(n: int) -> void:
+	for _i in n:
+		await get_tree().process_frame
+
+
+func _ready() -> void:
+	_check(Player.PROTAS.size() == 5, "hay 5 protas listados")
+	for p in Player.PROTAS:
+		var id: String = p[0]
+		for suf in ["idle", "glow", "walk"]:
+			_check(ResourceLoader.exists("res://assets/sprites/" + id + "_" + suf + ".png"),
+				"existe sprite " + id + "_" + suf)
+	_check(SaveSystem.SAVE_BUILD == 19, "SAVE_BUILD es 19")
+
+	_test_title_picker()
+	await _frames(2)
+	_test_game_prota()
+	_test_save_prota()
+	_test_fallback()
+
+	if _fails.is_empty():
+		print("PROTAS_SMOKE PASS=5")
+		get_tree().quit(0)
+	else:
+		for f in _fails:
+			print("SMOKE FAIL: " + f)
+		print("PROTAS_SMOKE FAIL=" + str(_fails.size()))
+		get_tree().quit(1)
+
+
+func _test_title_picker() -> void:
+	var t: Control = load("res://scenes/ui/title_screen.tscn").instantiate()
+	add_child(t)
+	var row: Node = t.get_node("Center/Caja/ProtaPicker/ProtaRow")
+	_check(row != null, "el titulo tiene la fila de protas")
+	if row != null:
+		var buttons: Array = []
+		for c in row.get_children():
+			if c is Button:
+				buttons.append(c)
+		_check(buttons.size() == 5, "5 botones de prota en el titulo")
+		for b in buttons:
+			_check((b as Button).icon != null, "cada prota tiene su retrato")
+		_check(String(SaveSystem.selected_prota) == "bardo", "el bardo pelirrojo es la opcion inicial")
+		(t as TitleScreen)._select_prota(2)
+		_check(String(SaveSystem.selected_prota) == "prota_3", "elegir prota_3 lo guarda en SaveSystem")
+	remove_child(t)
+	t.queue_free()
+
+
+func _test_game_prota() -> void:
+	SaveSystem.pending_load = {}
+	SaveSystem.selected_prota = "prota_3"
+	var gm: Node = load("res://scenes/main/game_main.tscn").instantiate()
+	add_child(gm)
+	await _frames(5)
+	_check(String(gm._prota) == "prota_3", "el juego arranca con el prota elegido")
+	var spr: AnimatedSprite2D = gm.player._sprite
+	var tex: Texture2D = spr.sprite_frames.get_frame_texture("idle", 0)
+	_check(String(tex.resource_path).ends_with("prota_3_idle.png"),
+		"el sprite del jugador es el prota elegido")
+	gm.queue_free()
+
+
+func _test_save_prota() -> void:
+	var was: bool = SaveSystem.enabled
+	SaveSystem.enabled = true
+	SaveSystem.save_game(0, [], "", true, "prota_5")
+	var d: Dictionary = SaveSystem.load_game()
+	_check(String(d.get("prota", "")) == "prota_5", "el guardado conserva el prota")
+	SaveSystem.delete_save()
+	SaveSystem.enabled = was
+	_check(String(SaveSystem.load_game().get("prota", "")) == "", "sin guardado no hay prota pendiente")
+
+
+func _test_fallback() -> void:
+	var sf: SpriteFrames = Player.shared_frames("prota_99")
+	_check(sf.has_animation("idle"), "un prota inexistente cae al bardo procedural")

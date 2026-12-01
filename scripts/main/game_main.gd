@@ -39,6 +39,9 @@ var _total_portals := 0         # hechizos UNICOS repartidos por el mundo
 var _victory_shown := false
 
 
+var _prota: String = "bardo"
+
+
 func _ready() -> void:
 	# Mismo cableado que la arena de la Fase 1.
 	controller.clock = clock
@@ -79,6 +82,9 @@ func _ready() -> void:
 	var pending := SaveSystem.take_pending_load()
 	var start_zone := 0
 	MusicPlayer.enabled = bool(pending.get("musica_on", true))
+	# Protas elegido en el titulo (o en el guardado): "bardo" es el pelirrojo.
+	_prota = String(pending.get("prota", SaveSystem.selected_prota))
+	player.set_prota(_prota)
 	if not pending.is_empty():
 		for id: int in pending.get("resueltos", []):
 			if id >= 1 and id <= challenges.size():
@@ -314,7 +320,7 @@ func _save_game() -> bool:
 			"pct": _rhythm_best[k]["pct"],
 			"rank": _rhythm_best[k]["rank"],
 		})
-	return SaveSystem.save_game(_zone_index, ids, JSON.stringify(stats), MusicPlayer.enabled)
+	return SaveSystem.save_game(_zone_index, ids, JSON.stringify(stats), MusicPlayer.enabled, _prota)
 
 
 func _on_challenge_failed(_reason: String) -> void:
