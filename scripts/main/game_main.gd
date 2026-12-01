@@ -35,6 +35,13 @@ const MASTER_RHYTHM_IDS := [3, 6, 8]   # corcheas, marcha, duelo del bardo
 const PERFECTO_MS := 50.0              # desvio maximo por golpe que abre la puerta secreta
 var _zone_index := 0
 var _traveling := false
+## Carta de zona: la ilustracion del bosque + el nombre, mostrados unos
+## segundos al llegar (CanvasLayer UI, no toca colisiones).
+var _zone_card_layer: CanvasLayer
+var _zone_card_ctl: Control
+var _zone_card_rect: TextureRect
+var _zone_card_label: Label
+var _zone_card_tween: Tween
 var _total_portals := 0         # hechizos UNICOS repartidos por el mundo
 var _victory_shown := false
 
@@ -99,6 +106,7 @@ func _ready() -> void:
 		if _tempo_perfecto():
 			_door_announced = true
 			_door_note = "✦ La Puerta Oculta del Tempo espera en el Bosque Susurrante."
+	_make_zone_card()
 	_load_zone(start_zone)
 	MusicPlayer.play_music()
 
@@ -145,6 +153,7 @@ func _load_zone(index: int) -> void:
 	player.position = world.spawn_point
 	player.velocity = Vector2.ZERO
 	player.enabled = true
+	_show_zone_card(zone)
 
 	# Un portal por cada casilla 1..9 de la cuadrícula; el numero elige el reto.
 	for p in _portals:
@@ -382,3 +391,56 @@ func _update_hud() -> void:
 	hud.text = "%s — hechizos dominados %d/%d\nWASD mover · portal = reto · Espacio marcar · ENTER continuar · ESC menu" % [world.zone_name, _solved.size(), _total_portals]
 	if _door_note != "":
 		hud.text += "\n" + _door_note
+
+func _make_zone_card() -> void:
+	# Capa UI que muestra la ilustracion del bosque al llegar a una zona.
+	_zone_card_layer = CanvasLayer.new()
+	_zone_card_layer.name = "ZoneCardLayer"
+	_zone_card_layer.layer = 10
+	add_child(_zone_card_layer)
+
+	_zone_card_ctl = Control.new()
+	_zone_card_ctl.name = "ZoneCard"
+	_zone_card_ctl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_zone_card_ctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zone_card_ctl.visible = false
+	_zone_card_layer.add_child(_zone_card_ctl)
+
+	_zone_card_rect = TextureRect.new()
+	_zone_card_rect.name = "Fondo"
+	_zone_card_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_zone_card_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_zone_card_rect.stretch_mode = 6  # STRETCH_KEEP_ASPECT_COVERAGE
+	_zone_card_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zone_card_ctl.add_child(_zone_card_rect)
+
+	var shade := ColorRect.new()
+	shade.color = Color(0.02, 0.02, 0.05, 0.45)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zone_card_ctl.add_child(shade)
+
+	_zone_card_label = Label.new()
+	_zone_card_label.name = "Titulo"
+	_zone_card_label.add_theme_font_size_override("font_size", 54)
+	_zone_card_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	_zone_card_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_zone_card_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_zone_card_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_zone_card_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zone_card_ctl.add_child(_zone_card_label)
+
+func _show_zone_card(zone: ZoneData) -> void:
+	if zone.card == "":
+		return
+	_zone_card_rect.texture = load(zone.card)
+	_zone_card_label.text = zone.zone_name
+	_zone_card_ctl.visible = true
+	_zone_card_ctl.modulate.a = 0.0
+	if _zone_card_tween != null and _zone_card_tween.is_valid():
+		_zone_card_tween.kill()
+	_zone_card_tween = create_tween()
+	_zone_card_tween.tween_property(_zone_card_ctl, "modulate:a", 1.0, 0.5)
+	_zone_card_tween.tween_interval(2.0)
+	_zone_card_tween.tween_property(_zone_card_ctl, "modulate:a", 0.0, 0.7)
+	_zone_card_tween.tween_callback(_zone_card_ctl.hide)

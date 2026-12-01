@@ -17,6 +17,7 @@ func _ready() -> void:
 	await _test_fade_duck()
 	await _test_game_integration()
 	await _test_title_backdrop()
+	await _test_zone_card()
 	await _test_toggle()
 	await _test_save_flag()
 	var passed := not fail
@@ -107,7 +108,9 @@ func _test_title_backdrop() -> void:
 	add_child(title)
 	await _frames(2)
 	var bg := title.get_node("Fondo")
-	_check(bg != null and bg.texture != null, "telon del bosque 1 en el titulo")
+	_check(bg != null and bg.texture != null, "portada en el titulo")
+	if bg != null and bg.texture != null:
+		_check(String(bg.texture.resource_path).ends_with("portada.png"), "el titulo usa portada.png")
 	if audio_real:
 		_check(_player().is_playing(), "la musica sigue sonando en el titulo")
 	title.queue_free()
@@ -126,6 +129,24 @@ func _test_toggle() -> void:
 	_check(MusicPlayer.enabled, "flag ON tras re-encender")
 	await _wait(3.6)
 	_vol(p, -12.0, "re-encendido sube a -12 dB")
+
+
+## Cada zona muestra su carta de bosque al llegar (zona 1 = bosque 1).
+func _test_zone_card() -> void:
+	var game: Node = load("res://scenes/main/game_main.tscn").instantiate()
+	add_child(game)
+	await _frames(2)
+	var ctl: Control = game.get_node("ZoneCardLayer/ZoneCard")
+	_check(ctl != null, "capa de carta de zona existe")
+	_check(ctl.visible, "la carta se muestra al llegar a la zona")
+	var rect: TextureRect = ctl.get_node("Fondo")
+	_check(rect.texture != null, "la carta tiene imagen")
+	_check(String(rect.texture.resource_path).ends_with("bosque_1.png"), "zona 1 usa el fondo del bosque 1")
+	_check(ctl.get_node("Titulo").text == "Valle Adormecido", "la carta muestra el nombre de la zona")
+	await _wait(4.2)
+	_check(not ctl.visible, "la carta se retira tras el fundido")
+	game.queue_free()
+	await _frames(2)
 
 
 ## La preferencia de musica viaja dentro del guardado (musica_on).

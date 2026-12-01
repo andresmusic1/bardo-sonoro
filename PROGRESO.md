@@ -151,3 +151,9 @@ Blancas: A S D F G H J K L · Negras: W E T Y · Extras: O = Do#5, P = Re5 · Ri
 - **Test nuevo `tests/music_smoke.tscn`:** stream (carga, duración 190–210 s, bucle), fade→-12, duck→-24, reintegro, integración con game_main (hooks sin crash), telón, toggle, flag del guardado. En headless (`DisplayServer.get_name()=="headless"`) las mediciones de volumen se saltan (DummyAudioServer no reproduce); se revisan estructura y flags. `MUSIC_SMOKE PASS=***
 - Suite completa tras el fix: music/music_smoke, map, phase4 (patterns 3/3), phase5, phase7a, travel, rhythm_flow, audio_probe, clock_probe, layout_check — **todos PASS=true**.
 - Exportado **`export_windows/BardoSonoro18.exe`** (133 MB, pck embebido).
+
+### Portada + cartas de zona (1/12, mismo día)
+
+- **`assets/cards/portada.png`** (1536×1024, Árbol Maestro con clave de sol y arco de piedra, centro despejado sin texto) = telón del título; velo bajado a 0.42. `bosque_1.png` pasa a ser la **carta de la zona 1**.
+- **Carta de zona:** `ZoneData.card` (ruta PNG) + `ZoneCardLayer` en `GameMain`: al llegar a una zona se muestra su bosque ilustrado con el nombre en dorado, fundido in 0.5 s / 2.0 s / out 0.7 s, sin bloquear controles. Zona 1→bosque_1, zona 2→bosque_2, zona 3→bosque_3 (bosque_4 queda para el Árbol Maestro en R16/R17).
+- Smoke ampliado: `music_smoke` verifica portada en el título y la carta (imagen bosque_1, nombre "Valle Adormecido", retiro tras fundido) → `MUSIC_SMOKE PASS=*** map, travel, phase4, phase7a siguen PASS.

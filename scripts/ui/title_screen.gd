@@ -25,10 +25,12 @@ func _ready() -> void:
 
 func _build() -> void:
 	# Telon: el Bosque del Pulso Dormido cubre la pantalla; un velo oscuro
-	# (sin filtrar en headless) deja leer el texto dorado.
+	# La portada (portada.png) es el telon del titulo; el bosque 1 es la
+	# carta de la zona 1. Un velo suave (sin filtrar en headless) deja leer
+	# el texto dorado.
 	var bg := TextureRect.new()
 	bg.name = "Fondo"
-	bg.texture = load("res://assets/cards/bosque_1.png")
+	bg.texture = load("res://assets/cards/portada.png")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = 6  # STRETCH_KEEP_ASPECT_COVERAGE (valor del enum)
@@ -37,7 +39,7 @@ func _build() -> void:
 
 	var veil := ColorRect.new()
 	veil.name = "Velo"
-	veil.color = Color(0.02, 0.02, 0.05, 0.52)
+	veil.color = Color(0.02, 0.02, 0.05, 0.42)
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(veil)

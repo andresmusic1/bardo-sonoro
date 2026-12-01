@@ -17,6 +17,8 @@ extends Resource
 ## Timbre de instrumento que suena en esta zona ("lira", "flauta" o "campana"):
 ## lo usa NoteAudioPlayer al cargar la zona para darle identidad sonora.
 @export var timbre: String = "lira"
+## Imagen de carta de zona (el bosque ilustrado) que se muestra al llegar.
+@export var card: String = ""
 
 @export var floor_color: Color = Color(0.115, 0.13, 0.2)
 @export var wall_color: Color = Color(0.23, 0.26, 0.4)

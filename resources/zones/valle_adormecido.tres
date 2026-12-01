@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 zone_name = "Valle Adormecido"
+card = "res://assets/cards/bosque_1.png"
 grid = Array[String](["WWWWWWWWWWWWWWWWWWWW", "W...1......2.......W", "W..................W", "W....P........3....W", "W..................W", "W..WWWW....WWWW....W", "W..................W", "W.................XW", "W..................W", "W..................W", "WWWWWWWWWWWWWWWWWWWW"])
 challenge_ids = Array[int]([1, 2, 3])
 timbre = "lira"
