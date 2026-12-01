@@ -20,8 +20,10 @@ func _ready() -> void:
 	_sprite.sprite_frames = shared_frames()
 	# altura del PNG (108x2) y del bardo ASCII (12x16x3): misma estatura
 	# en pantalla, así el mapa no cambia de escala.
-	_sprite.offset = Vector2(0, -3)  # deja los pies junto al origen
-	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sprite.offset = Vector2(0, -12)  # deja los pies junto al origen
+# sprite de alta fidelidad (132x216, 80 colores, borde antialiased):
+	# LINEAR conserva el borde suave; NEAREST lo volviera a pixelar
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_sprite.animation = "idle"
 	_sprite.play()
 	add_child(_sprite)
@@ -86,4 +88,4 @@ func _set_anim(anim: String) -> void:
 
 func _draw() -> void:
 	# Sombra suave bajo los pies del bardo.
-	draw_circle(Vector2(2.0, 6.0), 6.0, Color(0, 0, 0, 0.22))
+	draw_circle(Vector2(2.0, 12.0), 11.0, Color(0, 0, 0, 0.22))

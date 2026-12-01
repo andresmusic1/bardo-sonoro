@@ -316,12 +316,13 @@ def build(src: Path, out_dir: Path, base: str, logical_w: int, logical_h: int,
           protected_colors: list[tuple[int, int, int]], keep_above: int | None,
           min_part: int, variants: list[str], halo: bool = True,
           keep_below: int | None = None,
-          coverage: float = 0.06, dilate: int = 1) -> list[Path]:
+          coverage: float = 0.06, dilate: int = 1, soft_alpha: bool = False) -> list[Path]:
     full_ref = Image.open(src).convert("RGBA")
     subject, origin = load_subject(src)
     if halo:
         subject = strip_halo(subject)
     logical, scale, off_x = to_logical(subject, logical_w, logical_h)
+    soft_a = np.array(logical)[..., 3]   # alfa original (antialiased) para --soft-alpha
 
     protected = None
     if rule:
@@ -340,21 +341,40 @@ def build(src: Path, out_dir: Path, base: str, logical_w: int, logical_h: int,
         img = Image.fromarray(la, "RGBA")
 
     outs: list[Path] = []
-    names = {"": base}
     imgs = {"": img}
     for v in variants:
         if v == "walk":
             imgs["_walk"] = walk_variant(img)
         elif v == "glow":
             imgs["_glow"] = glow_variant(img, protected)
+    soft_ref = None
+    soft_tiles = None
+    if soft_alpha:
+        soft_ref = upscale(Image.fromarray(soft_a, "L"), scale_out)
+        soft_tiles = upscale(Image.fromarray(soft_a, "L"), 1)
     for suffix, im in imgs.items():
         up = upscale(im, scale_out)
         p = out_dir / f"{base}{suffix}.png"
         up.save(p)
         outs.append(p)
         print("wrote", p, up.size)
+        if soft_alpha:
+            # RGB cuantizado + alfa original (antialiased): se lee como la
+            # ilustracion, no como pixel art de 8 bits
+            sa = np.array(up)
+            sa[..., 3] = np.array(soft_ref)
+            sp = out_dir / f"{base}{suffix}_soft.png"
+            Image.fromarray(sa, "RGBA").save(sp)
+            outs.append(sp)
+            print("wrote", sp, up.size)
     # preview multi-frame sobre fondo de mapa
     tiles = [upscale(i, 1) for i in imgs.values()]
+    if soft_alpha:
+        tiles = []
+        for im in imgs.values():
+            sa = np.array(upscale(im, 1))
+            sa[..., 3] = np.array(soft_tiles)
+            tiles.append(Image.fromarray(sa, "RGBA"))
     prev = Image.new("RGBA", (sum(t.width for t in tiles) + 32 * (len(tiles) + 1),
                              max(t.height for t in tiles) + 64), (40, 60, 42, 255))
     x = 32
@@ -404,6 +424,8 @@ def main() -> None:
     ap.add_argument("--min-part", type=int, default=5)
     ap.add_argument("--variants", default="")
     ap.add_argument("--no-halo", action="store_true")
+    ap.add_argument("--soft-alpha", action="store_true",
+                    help="ademas del sprite de alfa binario, emite <base>_soft.png con el borde antialiased original")
     ap.add_argument("--coverage", type=float, default=0.06)
     ap.add_argument("--dilate", type=int, default=1)
     ap.add_argument("--from-full", action="store_true",
@@ -422,7 +444,7 @@ def main() -> None:
     build(src, out_dir, a.base, a.w, a.h, a.scale, a.colors, a.protected,
           _parse_colors(a.protected_color), a.keep_above, a.min_part,
           [v for v in a.variants.split(",") if v], halo=not a.no_halo,
-          coverage=a.coverage, dilate=a.dilate, keep_below=a.keep_below)
+          coverage=a.coverage, dilate=a.dilate, keep_below=a.keep_below, soft_alpha=a.soft_alpha)
 
 
 if __name__ == "__main__":
