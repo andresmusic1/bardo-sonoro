@@ -3,6 +3,14 @@ extends Node
 ## (2) panel "Reintentar / Salir" tras un fallo, (3) reintentar reabre el reto.
 
 
+func _shot(path: String) -> void:
+	# En headless no hay textura de viewport; las capturas se hacen en modo ventana.
+	if DisplayServer.get_name() == "headless":
+		return
+	var img: Image = get_viewport().get_texture().get_image()
+	if img != null:
+		img.save_png(path)
+
 func _ready() -> void:
 	SaveSystem.enabled = false  # tests no deben escribir partida.cfg real
 	var scene: PackedScene = load("res://scenes/main/game_main.tscn")
@@ -24,8 +32,7 @@ func _ready() -> void:
 		await get_tree().create_timer(0.02).timeout
 		w += 0.02
 	await get_tree().create_timer(0.4).timeout
-	var shot1 := get_viewport().get_texture().get_image()
-	shot1.save_png("user://rhythm_count_shot.png")
+	_shot("user://rhythm_count_shot.png")
 	print("SHOT1 count_text=", gm.overlay._count_text, " phase=", gm.controller.phase)
 
 	# 1b) Capturar en INPUT: patron escrito vs puntos con vigas de ♫.
@@ -34,7 +41,7 @@ func _ready() -> void:
 		await get_tree().create_timer(0.02).timeout
 		w1b += 0.02
 	await get_tree().create_timer(0.15).timeout
-	get_viewport().get_texture().get_image().save_png("user://rhythm_pattern_shot.png")
+	_shot("user://rhythm_pattern_shot.png")
 	print("SHOTPATTERN written=", gm.overlay._pattern_text(ch))
 
 	# 2) No tocar nada -> precision 0% -> fallo -> panel de decision.
@@ -45,8 +52,7 @@ func _ready() -> void:
 	await get_tree().create_timer(0.4).timeout
 	print("RHYTHMFAIL overlay_visible=", gm.overlay.visible,
 		" failure_bar=", gm.overlay._failure_bar.visible)
-	var shot2 := get_viewport().get_texture().get_image()
-	shot2.save_png("user://rhythm_fail_shot.png")
+	_shot("user://rhythm_fail_shot.png")
 
 	# 3) "Reintentar" (misma senal que el boton) reabre el reto y oculta el panel.
 	gm.overlay.restart_pressed.emit()
@@ -91,7 +97,7 @@ func _ready() -> void:
 		w6 += 0.1
 	await get_tree().create_timer(0.4).timeout
 	var lr: Dictionary = gm.controller.last_result
-	get_viewport().get_texture().get_image().save_png("user://rhythm_result_shot.png")
+	_shot("user://rhythm_result_shot.png")
 	var stay_ok: bool = bool(lr.get("success", false)) and gm._active_portal != null \
 		and gm.overlay.visible and gm.overlay._failure_bar.visible \
 		and gm.overlay._failure_label.text.contains("Precisión") \
