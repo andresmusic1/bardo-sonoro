@@ -46,6 +46,8 @@ func load_zone(zone: ZoneData) -> void:
 		return
 	world_size = Vector2(zone.grid[0].length(), zone.grid.size()) * float(CELL)
 
+	_add_background(zone)
+
 	var tilemap := TileMapLayer.new()
 	tilemap.name = "Tiles"
 	tilemap.tile_set = _make_tileset(zone)
@@ -61,7 +63,8 @@ func load_zone(zone: ZoneData) -> void:
 				tilemap.set_cell(Vector2i(x, y), 0, Vector2i(1, 0))
 				_add_wall(Vector2i(x, y))
 			else:
-				tilemap.set_cell(Vector2i(x, y), 0, Vector2i(0, 0))
+				# El suelo lo pone la imagen del bosque (Fondo); solo los
+				# muros se dibujan como tiles para que se vean las paredes.
 				if cell_char == "P":
 					spawn_point = center
 				elif cell_char == "X":
@@ -164,6 +167,29 @@ func _generate_atlas(zone: ZoneData) -> ImageTexture:
 			var n := rng.randf_range(-0.012, 0.012)
 			img.set_pixel(CELL + x, y, Color(c.r + n, c.g + n, c.b + n))
 	return ImageTexture.create_from_image(img)
+
+
+## Imagen del bosque como suelo de la zona, cubriendo la pantalla completa
+## (estilo cover, sin distorsion: se recortan los bordes). Se agrega antes
+## del tilemap, asi muros, portales y NPCs se dibujan encima.
+func _add_background(zone: ZoneData) -> void:
+	if zone.card == "":
+		return
+	var tex: Texture2D = load(zone.card)
+	if tex == null:
+		return
+	var vsize := Vector2(
+		ProjectSettings.get_setting("display/window/size/viewport_width"),
+		ProjectSettings.get_setting("display/window/size/viewport_height"))
+	var bg := Sprite2D.new()
+	bg.name = "Fondo"
+	bg.centered = false
+	bg.texture = tex
+	var s := maxf(vsize.x / tex.get_width(), vsize.y / tex.get_height())
+	bg.scale = Vector2(s, s)
+	bg.position = (vsize - Vector2(tex.get_width(), tex.get_height()) * s) * 0.5
+	add_child(bg)
+	_built.append(bg)
 
 
 func _add_wall(cell: Vector2i) -> void:
