@@ -30,10 +30,24 @@ SCALE_OUT = 2           # escalado nearest final (estatura igual que el bardo x3
 # pixels y el k-means lo descarta (quedaba invisible en el sprite).
 FORCED_COLORS = [(243, 202, 66), (212, 168, 40)]
 
+
+def subject_origin(path: Path) -> tuple[int, int]:
+    """Origen (col, fila) del recorte del sujeto dentro de la referencia
+    completa: hay que restarlo para proyectar mascaras medidas a resolución
+    completa sobre el lienzo logico."""
+    a = np.array(Image.open(path).convert("RGBA"))
+    lum = a[..., :3].astype(int).max(axis=2)
+    opaque = (lum >= BG_THRESHOLD) & (a[..., 3] > 0)
+    ys, xs = np.nonzero(opaque)
+    return int(xs.min()), int(ys.min())
+
 ## Cuello amarillo de la camisa: ocupa ~55 px en la referencia (0.02% del
 ## cuerpo), el k-means lo ignora. Se clasifica por color en la imagen LOGICA
 ## (ya reducida) y se pinta con el amarillo forzado mas claro.
 YELLOW_RULE = dict(r_min=170, g_min=125, b_max=130, rg_max=85, gb_min=35)
+# En la REFERENCIA completa: el cuello cae en las filas ~280-500; por debajo
+# de 560 lo que se detecta "amarillo" es rodilla/pantalon, no cuello.
+CUELLO_Y_MAX = 560
 
 
 def load_subject(path: Path) -> Image.Image:
@@ -63,9 +77,6 @@ def load_subject(path: Path) -> Image.Image:
                 visited[ny, nx] = True
                 dq.append((ny, nx))
     a[visited] = (0, 0, 0, 0)
-    # Suavizar alfa en el borde del personaje (halo negro -> semitransparente)
-    edge = (~visited) & (lum < BG_THRESHOLD + 22)
-    a[edge, 3] = np.minimum(a[edge, 3], 150)
     im = Image.fromarray(a, "RGBA")
     ys, xs = np.where(~visited)
     im = im.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
@@ -82,20 +93,80 @@ def to_logical(im: Image.Image) -> Image.Image:
     return canvas
 
 
+def strip_halo(im: Image.Image) -> Image.Image:
+    """Quita el halo blanco-crema del recorte original (borde de seleccion del
+    PNG del usuario). Es piel/camisa deslavada por el feathering: contamina la
+    paleta y ensucia la silueta. Se pela desde el exterior solo el material
+    claro y desaturado; los blancos reales (dientes) quedan porque no tocan el
+    borde transparente."""
+    a = np.array(im)
+    op = a[..., 3] > 0
+    rgb = a[..., :3].astype(np.int32)
+    lum = rgb.max(axis=2)
+    sat = lum - rgb.min(axis=2)
+    halo = np.zeros(op.shape, dtype=bool)
+    for _ in range(3):
+        padded_h = np.zeros((op.shape[0] + 2, op.shape[1] + 2), dtype=bool)
+        padded_h[1:-1, 1:-1] = halo
+        padded_t = np.zeros((op.shape[0] + 2, op.shape[1] + 2), dtype=bool)
+        padded_t[1:-1, 1:-1] = ~op
+        near = (padded_h[:-2, :-2] | padded_h[:-2, 1:-1] | padded_h[:-2, 2:]
+                | padded_h[1:-1, :-2] | padded_h[1:-1, 2:]
+                | padded_h[2:, :-2] | padded_h[2:, 1:-1] | padded_h[2:, 2:]
+                | padded_t[:-2, :-2] | padded_t[:-2, 1:-1] | padded_t[:-2, 2:]
+                | padded_t[1:-1, :-2] | padded_t[1:-1, 2:]
+                | padded_t[2:, :-2] | padded_t[2:, 1:-1] | padded_t[2:, 2:])
+        new = op & ~halo & near & (lum > 190) & (sat < 55)
+        if not new.any():
+            break
+        halo |= new
+    a[halo] = (0, 0, 0, 0)
+    return Image.fromarray(a, "RGBA")
+
+
 def yellow_mask_full(im: Image.Image) -> np.ndarray:
     """Detecta el amarillo del cuello en la REFERENCIA completa (a resolucion
     logica desaparece: el cuello mide 2-3 px y el reescalado lo mezcla con la
-    camisa roja)."""
+    camisa roja). Filtra por componentes conexas: se descarta ruido (<=4 px) y
+    las manchas que caen por debajo del pecho (pantalón/piernas)."""
+    from collections import deque
+
     a = np.array(im)
     rgb = a[..., :3].astype(np.int32)
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     opaque = a[..., 3] > 40
-    return opaque & (r > YELLOW_RULE["r_min"]) & (g > YELLOW_RULE["g_min"]) \
+    m = opaque & (r > YELLOW_RULE["r_min"]) & (g > YELLOW_RULE["g_min"]) \
         & (b < YELLOW_RULE["b_max"]) & ((r - g) <= YELLOW_RULE["rg_max"]) \
         & ((g - b) >= YELLOW_RULE["gb_min"])
+    h_px, w_px = m.shape
+    lab = np.zeros(m.shape, dtype=np.int32)
+    keep = np.zeros(m.shape, dtype=bool)
+    cur = 0
+    for y in range(h_px):
+        for x in range(w_px):
+            if m[y, x] and lab[y, x] == 0:
+                cur += 1
+                dq = deque([(y, x)])
+                lab[y, x] = cur
+                px = []
+                while dq:
+                    cy, cx = dq.popleft()
+                    px.append((cy, cx))
+                    for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+                        if 0 <= ny < h_px and 0 <= nx < w_px and m[ny, nx] and lab[ny, nx] == 0:
+                            lab[ny, nx] = cur
+                            dq.append((ny, nx))
+                ys = [p[0] for p in px]
+                if len(px) <= 4:
+                    continue                      # ruido
+                if min(ys) > CUELLO_Y_MAX:
+                    continue                      # rodilla/pantalon detectados como "amarillo"
+                keep[np.array(ys), np.array([p[1] for p in px])] = True
+    return keep
 
 
-def to_logical(im: Image.Image, yellow_full: np.ndarray | None = None) -> tuple[Image.Image, np.ndarray]:
+def to_logical(im: Image.Image, yellow_full: np.ndarray | None = None,
+               crop_origin: tuple[int, int] = (0, 0)) -> tuple[Image.Image, np.ndarray]:
     w, h = im.size
     scale = LOGICAL_H / h
     tw = max(1, min(LOGICAL_W, round(w * scale)))
@@ -105,11 +176,17 @@ def to_logical(im: Image.Image, yellow_full: np.ndarray | None = None) -> tuple[
     canvas.paste(resized, (off_x, 0), resized)
     logical_yellow = np.zeros((LOGICAL_H, LOGICAL_W), dtype=bool)
     if yellow_full is not None:
-        # Un pixel logico es "cuello" si >=25% de los px de referencia que cubre
-        # eran amarillo detectado en la referencia completa.
+        # IMPORTANTE: yellow_full esta en coordenadas de la REFERENCIA COMPLETA
+        # y el sujeto esta recortado en (CROP_X0, CROP_Y0): hay que restar el
+        # origen del recorte antes de escalar (si no, cae fuera del lienzo).
         cov = np.zeros((LOGICAL_H, LOGICAL_W), dtype=np.float32)
         cnt = np.zeros((LOGICAL_H, LOGICAL_W), dtype=np.float32)
-        ys, xs = np.nonzero(yellow_full)
+        ys_full, xs_full = np.nonzero(yellow_full)
+        crop_x0, crop_y0 = crop_origin
+        ys = ys_full - crop_y0
+        xs = xs_full - crop_x0
+        inside = (ys >= 0) & (xs >= 0) & (ys < h) & (xs < w)
+        ys, xs = ys[inside], xs[inside]
         ly = np.clip((ys * scale).astype(np.int32), 0, LOGICAL_H - 1)
         lx = np.clip((xs * scale).astype(np.int32) + off_x, 0, LOGICAL_W - 1)
         np.add.at(cov, (ly, lx), 1.0)
@@ -119,7 +196,16 @@ def to_logical(im: Image.Image, yellow_full: np.ndarray | None = None) -> tuple[
         np.add.at(cnt, (ly2, lx2), 1.0)
         with np.errstate(divide="ignore", invalid="ignore"):
             ratio = np.where(cnt > 0, cov / np.maximum(cnt, 1.0), 0.0)
-        logical_yellow = ratio >= 0.25
+        # El cuello mide 2-3 px de referencia por pixel logico (~1/7 de la
+        # celda): umbral bajo + dilatacion de 1 px para que la banda quede
+        # continua. El filtro por region (CUELLO_Y_MAX) evita manchar el resto.
+        seed = ratio >= 0.06
+        padded = np.zeros((LOGICAL_H + 2, LOGICAL_W + 2), dtype=bool)
+        padded[1:-1, 1:-1] = seed
+        dil = (padded[:-2, :-2] | padded[:-2, 1:-1] | padded[:-2, 2:]
+               | padded[1:-1, :-2] | padded[1:-1, 2:]
+               | padded[2:, :-2] | padded[2:, 1:-1] | padded[2:, 2:])
+        logical_yellow = dil                     # dil ya tiene tamano logico
     return canvas, logical_yellow
 
 
@@ -261,10 +347,14 @@ def glow_variant(idle: Image.Image, yellow: np.ndarray) -> Image.Image:
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     subject = load_subject(SRC)
+    full_ref = Image.open(SRC).convert("RGBA")
+    subject = strip_halo(subject)          # quita el borde de seleccion del PNG
     print("subject crop:", subject.size)
-    yfull = yellow_mask_full(Image.open(SRC).convert("RGBA"))   # referencia completa
-    print("amarillo detectado en referencia:", int(yfull.sum()))
-    logical, yellow = to_logical(subject, yfull)
+    yfull = yellow_mask_full(full_ref)     # referencia completa, filtrada
+    print("amarillo cuello en referencia:", int(yfull.sum()))
+    origin = subject_origin(SRC)
+    print("origen del recorte del sujeto:", origin)
+    logical, yellow = to_logical(subject, yfull, origin)
     print("pixeles amarillos (logicos):", int(yellow.sum()))
     logical = harden_alpha(quantize(logical, yellow))
     logical = clean_edges(logical)

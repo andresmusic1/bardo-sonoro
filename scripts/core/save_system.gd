@@ -11,7 +11,7 @@ const SAVE_PATH := "user://partida.cfg"
 ## build nuevo de playtest. Un guardado hecho con otro sello se DESCARTA al
 ## cargar: asi cada ronda de revision empieza con bosques limpios, sin
 ## "retos resueltos" heredados de pruebas anteriores.
-const SAVE_BUILD := 14
+const SAVE_BUILD := 15
 
 ## Cargado pendiente que la pantalla de titulo entrega a GameMain.
 static var pending_load: Dictionary = {}
