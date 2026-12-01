@@ -121,6 +121,18 @@ Aviso benigno conocido: "3 ObjectDB instances were leaked at exit".
 - Evidencia smoke: `phase4 PASS=true` (duelo ±23 ms "Excelente", puerta `locked->open`, victoria por boton), `PHASE5 PASS=true` (rango sobrevive al guardado), `map PASS=true` (salida por boton), GUI `rhythm_flow PASS=true`.
 - Versionado: el repo ahora tiene remoto publico `https://github.com/andresmusic1/bardo-sonoro` (commits y push desde aqui; `export_windows/` y `.godot/` fuera del versionado).
 
+## Protagonista con la imagen del jugador (30/11, pendiente de integration)
+
+**Estado: sprites listos, TODAVIA NO conectados en el juego.** `scripts/player/player.gd` y `scripts/world/npc.gd` siguen dibujando al bardo ASCII de `SpriteFactory`; por eso aun no se lanzo el juego a revisar.
+
+- Pipeline reproducible: `tools/prep_player_sprite.py <png_referencia> assets/sprites`. Pasos: recorte del sujeto (bbox de alpha, crop `(407,979)`), reescalado LANCZOS a resolucion logica 48x108, paleta MEDIANCUT de 13 colores + 2 amarillos forzados, `clean_edges()` (rellena huecos de 1 px, quita pixels sueltos), `harden_alpha()` (alfa binario, sin halo), NEAREST x2 -> 96x216 px (mismo alto que el bardo ASCII anterior 12x16 x3).
+- Variantes derivadas del idle (no assets aparte): `walk_variant()` abre las piernas (ultima ~30% de filas desplazadas hasta `w//9` px hacia afuera) y sube 2 px (bob); `glow_variant()` realice solo rojos de camisa/pelo y **preserva el amarillo** (si no, el realce lo vuelve rojo y el cuello desaparece en ese frame).
+- Cuello amarillo: es un detalle de 2-3 px en la referencia (581 px de 220 000) y el reescalado lo mezcla con la camisa roja. Solucion: `yellow_mask_full()` lo detecta en la REFERENCIA completa y `to_logical()` lo proyecta por coverage (>=25% -> pixel logico de cuello), pintado con `FORCED_COLORS`.
+- Evidencia visual: `assets/sprites/bardo_preview.png` (idle / glow / walk sobre fondo verde). Los tres frames se reconocen como el personaje (pelo rojo erizado, camisa roja, bermuda marron, brazos cruzados) y el cuello amarillo aparece en los tres.
+- **Pendencias para cerrar (manana):** (1) limpiar el marco blanco-crema del recorte original (halo del PNG de referencia) que ensucia los bordes; (2) acotar la mascara amarilla: se desborda a la piel del cuello y toma un punto en el pantalon; (3) mejorar la legibilidad de la cara (reconstruirla a mano como capa si hace falta); (4) cargar los 3 PNG en `player.gd` como `SpriteFrames` con filtro **Nearest** (requiere reimport de Godot) y revisar `offset = Vector2(0,-14)` y el `CircleShape2D` r=13 para la silueta nueva de 96x216; (5) decidir si los NPCs de `npc.gd` conservan el bardo ASCII; (6) re-exportar y lanzar el exe con captura de pantalla para revision.
+- Comando de regeneracion:
+  `python tools/prep_player_sprite.py "C:/Users/ANDRES G. STUDIO/AppData/Local/hermes/cache/documents/native-inputs/798b7ef5cc1ea08ec1336038ea1316e0916758f6a4ca064bf5c9059dc629d557/dashboard_20261130_205543_73f6a1ba_kid_peli_rojo.png" assets/sprites`
+
 ## Atajos del piano (recuerdo)
 
 Blancas: A S D F G H J K L · Negras: W E T Y · Extras: O = Do#5, P = Re5 · Ritmo: ESPACIO.
