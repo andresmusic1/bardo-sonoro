@@ -52,7 +52,11 @@ func _test_title_picker() -> void:
 				buttons.append(c)
 		_check(buttons.size() == 5, "5 botones de prota en el titulo")
 		for b in buttons:
-			_check((b as Button).icon != null, "cada prota tiene su retrato")
+			var bb := b as Button
+			_check((bb.icon != null) and String((bb.icon as Texture2D).resource_path).ends_with("_card.png"),
+				"cada prota tiene su tarjeta encajada")
+			_check(String(bb.text) == "", "los botones no muestran etiquetas de texto")
+			_check(bb.custom_minimum_size == Vector2(130.0, 170.0), "los 5 recuadros son del mismo tamano")
 		_check(String(SaveSystem.selected_prota) == "bardo", "el bardo pelirrojo es la opcion inicial")
 		(t as TitleScreen)._select_prota(2)
 		_check(String(SaveSystem.selected_prota) == "prota_3", "elegir prota_3 lo guarda en SaveSystem")

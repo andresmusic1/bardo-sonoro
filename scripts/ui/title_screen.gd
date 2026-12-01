@@ -162,10 +162,8 @@ func _make_protas_picker() -> VBoxContainer:
 		var id: String = Player.PROTAS[i][0]
 		var b := Button.new()
 		b.name = "Prota" + str(i + 1)
-		b.text = String(Player.PROTAS[i][1])
 		b.custom_minimum_size = Vector2(130.0, 170.0)
-		b.add_theme_font_size_override("font_size", 13)
-		var icon_path := "res://assets/sprites/" + id + "_idle.png"
+		var icon_path := "res://assets/sprites/" + id + "_card.png"
 		if ResourceLoader.exists(icon_path):
 			b.icon = load(icon_path)
 			b.expand_icon = true
