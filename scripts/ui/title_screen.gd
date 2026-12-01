@@ -15,6 +15,8 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	resized.connect(queue_redraw)
 	_build()
+	# Titulo con el primer bosque como telon y el fondo musical en bucle.
+	MusicPlayer.play_music()
 	# Si venimos del juego (boton "Volver al titulo"), el guardado en
 	# memoria de GameMain ya quedo escrito en disco: refrescan los botones.
 	_refresh_continue()
@@ -22,6 +24,24 @@ func _ready() -> void:
 
 
 func _build() -> void:
+	# Telon: el Bosque del Pulso Dormido cubre la pantalla; un velo oscuro
+	# (sin filtrar en headless) deja leer el texto dorado.
+	var bg := TextureRect.new()
+	bg.name = "Fondo"
+	bg.texture = load("res://assets/cards/bosque_1.png")
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = 6  # STRETCH_KEEP_ASPECT_COVERAGE (valor del enum)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+
+	var veil := ColorRect.new()
+	veil.name = "Velo"
+	veil.color = Color(0.02, 0.02, 0.05, 0.52)
+	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(veil)
+
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)

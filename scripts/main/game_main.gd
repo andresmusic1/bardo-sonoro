@@ -78,6 +78,7 @@ func _ready() -> void:
 	# "Continuar" desde el titulo entrega el guardado pendiente (si existia).
 	var pending := SaveSystem.take_pending_load()
 	var start_zone := 0
+	MusicPlayer.enabled = bool(pending.get("musica_on", true))
 	if not pending.is_empty():
 		for id: int in pending.get("resueltos", []):
 			if id >= 1 and id <= challenges.size():
@@ -99,6 +100,7 @@ func _ready() -> void:
 			_door_announced = true
 			_door_note = "✦ La Puerta Oculta del Tempo espera en el Bosque Susurrante."
 	_load_zone(start_zone)
+	MusicPlayer.play_music()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -230,6 +232,7 @@ func _on_challenge_started(data: SpellChallengeData) -> void:
 			hi = maxi(hi, NoteData.to_midi(note))
 		keyboard.set_range(60, hi - 60 + 1)
 	ambient.set_duck(true)
+	MusicPlayer.set_duck(true)
 
 
 func _restart_current() -> void:
@@ -311,7 +314,7 @@ func _save_game() -> bool:
 			"pct": _rhythm_best[k]["pct"],
 			"rank": _rhythm_best[k]["rank"],
 		})
-	return SaveSystem.save_game(_zone_index, ids, JSON.stringify(stats))
+	return SaveSystem.save_game(_zone_index, ids, JSON.stringify(stats), MusicPlayer.enabled)
 
 
 func _on_challenge_failed(_reason: String) -> void:
@@ -326,6 +329,7 @@ func _close_challenge() -> void:
 	keyboard.visible = false
 	player.enabled = true
 	ambient.set_duck(false)
+	MusicPlayer.set_duck(false)
 	# Devolver el instrumento de la zona por si el reto pidio uno propio.
 	audio.set_timbre(zones[_zone_index].timbre)
 	_active_portal = null

@@ -311,17 +311,57 @@ def glow_variant(idle: Image.Image, protected: np.ndarray | None = None,
     return Image.fromarray(a, "RGBA")
 
 
+def resize_straight(im: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """Downscale de RGBA tratando el alfa como straight (no premultiplied).
+
+    resize() plano mezcla los pixeles transparentes con los visibles y oscurece
+    el borde. Se reescriben los RGB visibles divididos por el alfa antes de
+    filtrar y se revierte despues."""
+    im = im.convert("RGBA")
+    a = np.array(im).astype(np.float64)
+    alpha = a[..., 3] / 255.0
+    vis = alpha > 1e-4
+    rgb = a[..., :3].copy()
+    for k in range(3):
+        ch = rgb[..., k]
+        ch[vis] = ch[vis] / alpha[vis]
+    work = np.dstack([rgb, a[..., 3]]).astype(np.uint8)
+    out = Image.fromarray(work, "RGBA").resize(size, Image.LANCZOS)
+    b = np.array(out).astype(np.float64)
+    oa = b[..., 3] / 255.0
+    ov = oa > 1e-4
+    for k in range(3):
+        ch = b[..., k]
+        ch[ov] = np.clip(ch[ov] * oa[ov], 0, 255)
+    return Image.fromarray(np.clip(b, 0, 255).astype(np.uint8), "RGBA")
+
+
+def fit_size(im: Image.Image, size: tuple[int, int]) -> Image.Image:
+    if im.size == size:
+        return im
+    if im.width > size[0] or im.height > size[1]:
+        return resize_straight(im, size)
+    return im.resize(size, Image.LANCZOS)
+
+
 def build(src: Path, out_dir: Path, base: str, logical_w: int, logical_h: int,
           scale_out: int, n_colors: int, rule: str | None,
           protected_colors: list[tuple[int, int, int]], keep_above: int | None,
           min_part: int, variants: list[str], halo: bool = True,
           keep_below: int | None = None,
-          coverage: float = 0.06, dilate: int = 1, soft_alpha: bool = False) -> list[Path]:
+          coverage: float = 0.06, dilate: int = 1, soft_alpha: bool = False,
+          supersample: int = 1, display: tuple[int, int] | None = None) -> list[Path]:
     full_ref = Image.open(src).convert("RGBA")
     subject, origin = load_subject(src)
     if halo:
         subject = strip_halo(subject)
-    logical, scale, off_x = to_logical(subject, logical_w, logical_h)
+    lw, lh = logical_w, logical_h
+    if supersample > 1:
+        # render interno supersample x mas grande y downsampling LANCZOS a
+        # display: mitad de tamano en pantalla SIN perder nitidez ni detalle
+        lw = int(round(logical_w * supersample))
+        lh = int(round(logical_h * supersample))
+    logical, scale, off_x = to_logical(subject, lw, lh)
     soft_a = np.array(logical)[..., 3]   # alfa original (antialiased) para --soft-alpha
 
     protected = None
@@ -330,7 +370,7 @@ def build(src: Path, out_dir: Path, base: str, logical_w: int, logical_h: int,
             color_mask_full(full_ref, rule), min_part=min_part,
             keep_above_row=keep_above, keep_below_row=keep_below)
         protected = project_full_mask(
-            full_mask, subject, origin, logical_w, logical_h, scale, off_x,
+            full_mask, subject, origin, lw, lh, scale, off_x,
             coverage, dilate)
         print(f"protegidos en referencia: {int(full_mask.sum())} -> lienzo: {int(protected.sum())}")
 
@@ -349,11 +389,24 @@ def build(src: Path, out_dir: Path, base: str, logical_w: int, logical_h: int,
             imgs["_glow"] = glow_variant(img, protected)
     soft_ref = None
     soft_tiles = None
+    disp = display
+    if supersample > 1 and disp is None:
+        disp = (logical_w, logical_h)
     if soft_alpha:
-        soft_ref = upscale(Image.fromarray(soft_a, "L"), scale_out)
-        soft_tiles = upscale(Image.fromarray(soft_a, "L"), 1)
+        fa = Image.fromarray(soft_a, "L")
+        soft_ref = upscale(fa, scale_out)
+        soft_tiles = upscale(fa, 1)
+        if disp is not None:
+            soft_ref = fit_size(soft_ref, disp)
+            soft_tiles = fit_size(soft_tiles, disp)
+        if soft_ref.mode != "L":
+            soft_ref = soft_ref.convert("L")
+        if soft_tiles.mode != "L":
+            soft_tiles = soft_tiles.convert("L")
     for suffix, im in imgs.items():
         up = upscale(im, scale_out)
+        if disp is not None and up.size != disp:
+            up = fit_size(up, disp)
         p = out_dir / f"{base}{suffix}.png"
         up.save(p)
         outs.append(p)
@@ -368,11 +421,16 @@ def build(src: Path, out_dir: Path, base: str, logical_w: int, logical_h: int,
             outs.append(sp)
             print("wrote", sp, up.size)
     # preview multi-frame sobre fondo de mapa
-    tiles = [upscale(i, 1) for i in imgs.values()]
+    def _tile(i: Image.Image) -> Image.Image:
+        t = upscale(i, 1)
+        if disp is not None:
+            t = fit_size(t, disp)
+        return t
+    tiles = [_tile(i) for i in imgs.values()]
     if soft_alpha:
         tiles = []
         for im in imgs.values():
-            sa = np.array(upscale(im, 1))
+            sa = np.array(_tile(im))
             sa[..., 3] = np.array(soft_tiles)
             tiles.append(Image.fromarray(sa, "RGBA"))
     prev = Image.new("RGBA", (sum(t.width for t in tiles) + 32 * (len(tiles) + 1),
@@ -392,6 +450,15 @@ def color_mask_full(im: Image.Image, rule: str) -> np.ndarray:
     a = np.array(im)
     rgb = a[..., :3].astype(np.int32)
     return (a[..., 3] > 40) & rule_mask(rgb, rule)
+
+
+def _parse_size(text: str | None) -> tuple[int, int] | None:
+    if not text:
+        return None
+    vals = [int(v) for v in re.split(r"[x,\s]+", text) if v != ""]
+    if len(vals) != 2:
+        raise SystemExit("--display necesita dos numeros, ej. '66x108'")
+    return (vals[0], vals[1])
 
 
 def _parse_colors(text: str) -> list[tuple[int, int, int]]:
@@ -426,6 +493,10 @@ def main() -> None:
     ap.add_argument("--no-halo", action="store_true")
     ap.add_argument("--soft-alpha", action="store_true",
                     help="ademas del sprite de alfa binario, emite <base>_soft.png con el borde antialiased original")
+    ap.add_argument("--supersample", type=int, default=1,
+                    help="renderiza internamente N x mas grande y baja a --display con LANCZOS (nitidez al reducir)")
+    ap.add_argument("--display", default=None,
+                    help="tamano final del PNG, ej. '66x108' o '66,108' (por defecto igual a --w/--h)")
     ap.add_argument("--coverage", type=float, default=0.06)
     ap.add_argument("--dilate", type=int, default=1)
     ap.add_argument("--from-full", action="store_true",
@@ -444,7 +515,9 @@ def main() -> None:
     build(src, out_dir, a.base, a.w, a.h, a.scale, a.colors, a.protected,
           _parse_colors(a.protected_color), a.keep_above, a.min_part,
           [v for v in a.variants.split(",") if v], halo=not a.no_halo,
-          coverage=a.coverage, dilate=a.dilate, keep_below=a.keep_below, soft_alpha=a.soft_alpha)
+          coverage=a.coverage, dilate=a.dilate, keep_below=a.keep_below, soft_alpha=a.soft_alpha,
+          supersample=a.supersample,
+          display=_parse_size(a.display))
 
 
 if __name__ == "__main__":

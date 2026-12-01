@@ -11,7 +11,7 @@ const SAVE_PATH := "user://partida.cfg"
 ## build nuevo de playtest. Un guardado hecho con otro sello se DESCARTA al
 ## cargar: asi cada ronda de revision empieza con bosques limpios, sin
 ## "retos resueltos" heredados de pruebas anteriores.
-const SAVE_BUILD := 17
+const SAVE_BUILD := 18
 
 ## Cargado pendiente que la pantalla de titulo entrega a GameMain.
 static var pending_load: Dictionary = {}
@@ -34,7 +34,7 @@ static func _read_build() -> int:
 	return int(cfg.get_value("partida", "build", -1))
 
 
-static func save_game(zone_index: int, solved_ids: Array[int], stats_json: String = "") -> bool:
+static func save_game(zone_index: int, solved_ids: Array[int], stats_json: String = "", music_on: bool = true) -> bool:
 	if not enabled:
 		return false
 	var cfg := ConfigFile.new()
@@ -42,6 +42,7 @@ static func save_game(zone_index: int, solved_ids: Array[int], stats_json: Strin
 	cfg.set_value("partida", "resueltos", solved_ids)
 	cfg.set_value("partida", "build", SAVE_BUILD)
 	cfg.set_value("partida", "rango_stats", stats_json)
+	cfg.set_value("partida", "musica_on", music_on)
 	return cfg.save(SAVE_PATH) == OK
 
 
@@ -64,6 +65,7 @@ static func load_game() -> Dictionary:
 		"zona": int(cfg.get_value("partida", "zona", 0)),
 		"rango_stats": String(cfg.get_value("partida", "rango_stats", "")),
 		"resueltos": ids,
+		"musica_on": bool(cfg.get_value("partida", "musica_on", true)),
 	}
 
 

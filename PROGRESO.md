@@ -140,3 +140,14 @@ Aviso benigno conocido: "3 ObjectDB instances were leaked at exit".
 ## Atajos del piano (recuerdo)
 
 Blancas: A S D F G H J K L · Negras: W E T Y · Extras: O = Do#5, P = Re5 · Ritmo: ESPACIO.
+
+## Música de fondo + telón del título (1/12, ronda 12 — CERRADA)
+
+- **`MusicPlayer` (autoload nuevo, `scripts/audio/music_player.gd`):** `soundtrack.mp3` (199.8 s) en bucle perfecto, base **-12 dB**, fundido de entrada 3.0 s / salida 0.5 s. Ducking a **-24 dB** durante retos de notes/ritmo (`set_duck`), cableado en `GameMain._on_challenge_started` / `_close_challenge`. Suena desde el título (`play_music()` en `TitleScreen._ready`) y en el juego. Botón **"Música: ON/OFF"** en el menú de pausa.
+- **Trampa de Godot 4.7.2:** `AudioStreamMP3.loop_begin/loop_end` son **read-only** en runtime; asignarlos corta el script y deja `stream=null` dentro del juego. Basta `stream.loop = true` (bucle completo por defecto). También: `TextureRect.STRETCH_KEEP_ASPECT_COVERAGE` no existe en este build → usar su valor numérico (`stretch_mode = 6`).
+- **Telón del título:** `assets/cards/bosque_1.png` (EXPAND_IGNORE_SIZE + stretch 6) + velo `Color(0.02,0.02,0.05,0.52)` para leer el texto dorado.
+- **Guardado:** `SAVE_BUILD = **18**` (descarta playtests de builds anteriores); flag `musica_on` viaja en `partida.cfg` (`save_game(zona, ids, stats, music_on)`; `load_game()` lo devuelve; `GameMain._ready` lo aplica).
+- **Assets incorporados al repo:** `assets/cards/` (bosque_1..4, medallon_ritmos, medallon_escala, puerta), `assets/refs/` (sabio_guia, prota_2..5 — **excluidos del export**: `exclude_files="assets/refs"` en ambos presets), `assets/audio/soundtrack.mp3`.
+- **Test nuevo `tests/music_smoke.tscn`:** stream (carga, duración 190–210 s, bucle), fade→-12, duck→-24, reintegro, integración con game_main (hooks sin crash), telón, toggle, flag del guardado. En headless (`DisplayServer.get_name()=="headless"`) las mediciones de volumen se saltan (DummyAudioServer no reproduce); se revisan estructura y flags. `MUSIC_SMOKE PASS=***
+- Suite completa tras el fix: music/music_smoke, map, phase4 (patterns 3/3), phase5, phase7a, travel, rhythm_flow, audio_probe, clock_probe, layout_check — **todos PASS=true**.
+- Exportado **`export_windows/BardoSonoro18.exe`** (133 MB, pck embebido).
