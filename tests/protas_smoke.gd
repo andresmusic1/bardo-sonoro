@@ -22,7 +22,7 @@ func _ready() -> void:
 		for suf in ["idle", "glow", "walk"]:
 			_check(ResourceLoader.exists("res://assets/sprites/" + id + "_" + suf + ".png"),
 				"existe sprite " + id + "_" + suf)
-	_check(SaveSystem.SAVE_BUILD == 26, "SAVE_BUILD es 26")
+	_check(SaveSystem.SAVE_BUILD == 27, "SAVE_BUILD es 27")
 
 	_test_title_picker()
 	await _frames(2)

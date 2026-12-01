@@ -239,18 +239,32 @@ func _preview_rhythm(data: SpellChallengeData) -> void:
 		pattern_demo.emit(slot)
 		note_player.play_tap_sound()
 		slot += 1
-	await get_tree().create_timer(float(data.beats_per_bar - data.rhythm_beats.max()) * beat + 0.4).timeout
+	# Cierre SIN colchon: el timer termina exactamente al acabar el compas
+	# del patron, para que el conteo (clock.start) arranque "a tiempo" y el
+	# primer click caiga sobre la rejilla de pulsos del ejemplo.
+	await get_tree().create_timer(float(data.beats_per_bar - data.rhythm_beats.max()) * beat).timeout
 
 
-func _on_beat_tick(beat_number: int, _is_count_in: bool) -> void:
-	if phase == Phase.INPUT and current_data != null \
-			and current_data.challenge_type == SpellChallengeData.ChallengeType.RHYTHM:
+func _on_beat_tick(beat_number: int, is_count_in: bool) -> void:
+	if current_data == null:
+		return
+	if current_data.challenge_type != SpellChallengeData.ChallengeType.RHYTHM:
+		return
+	# Ultimo pulso del conteo: desde aqui el jugador YA puede golpear Space
+	# (intento rítmico), de modo que un golpe anticipado se juzga contra el
+	# primer pulso objetivo ("Adelantado" si cae en la ventana).
+	if is_count_in and phase == Phase.COUNT_IN \
+			and beat_number == current_data.count_in_beats - 1:
+		phase = Phase.INPUT
+		input_evaluated.emit("Último pulso del conteo: puedes entrar ya", true)
+	if phase == Phase.INPUT:
 		if beat_number >= repeat_bars * current_data.beats_per_bar:
 			_finish_rhythm()
 
 
 func _on_count_in_done() -> void:
-	if phase == Phase.COUNT_IN:
+	if current_data != null \
+			and current_data.challenge_type == SpellChallengeData.ChallengeType.RHYTHM:
 		phase = Phase.INPUT
 		input_evaluated.emit("¡Toca ESPACIO en cada marca de la partitura!", true)
 

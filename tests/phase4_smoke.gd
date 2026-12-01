@@ -64,8 +64,15 @@ func _ready() -> void:
 	gm.controller.challenge_failed.connect(func(reason: String) -> void: print("SMOKE failed=", reason))
 	gm.controller.input_evaluated.connect(func(msg: String, _ok: bool) -> void: print("SMOKE fb=", msg))
 	var demo_slots: Array[int] = []
-	gm.controller.pattern_demo.connect(func(s: int) -> void: demo_slots.append(s))
+	var demo_times: Array[int] = []
+	gm.controller.pattern_demo.connect(func(s: int) -> void:
+		demo_slots.append(s)
+		demo_times.append(Time.get_ticks_usec()))
 	var tap_results: Array[String] = []
+	var count_times: Array[int] = []
+	gm.clock.beat_tick.connect(func(_b: int, is_ci: bool) -> void:
+		if is_ci and demo_times.size() == 7:
+			count_times.append(Time.get_ticks_usec()))
 	gm.controller.tap_judged.connect(func(_s: int, r: String, _ms: float) -> void: tap_results.append(r))
 	gm.player.position = gm.world.portal_spawns[0]
 	var w2 := 0.0
@@ -78,6 +85,19 @@ func _ready() -> void:
 		w3 += 0.02
 	print("SMOKE duck_db=%.1f" % gm.ambient._player.volume_db)
 	print("SMOKE input_at=%.2fs waited=%.2f phase=%d" % [gm.clock.run_time_sec(), w3, gm.controller.phase])
+
+	# 3b) Entrada anticipada: el phase INPUT debe abrir en el ULTIMO pulso del
+	# conteo (run_time aun negativo), y un tap ahi se registra como golpe
+	# libre sin puntuar. Y el primer click del conteo debe caer a un pulso
+	# exacto del ultimo tap del ejemplo (sincronia con la rejilla del demo).
+	var antipan_ok: bool = gm.controller.phase == 3 and gm.clock.run_time_sec() < 0.0
+	gm.controller.register_tap()
+	var early_free_ok: bool = gm.controller._score_sum == 0.0 and tap_results.size() == 0
+	var sync_beat: float = gm.clock.beat_to_time(0.5) * 1000.0
+	var sync_ms := float(count_times[0] - demo_times[demo_times.size() - 1]) / 1000.0
+	var sync_ok := absf(sync_ms - sync_beat) < 150.0
+	print("SMOKE antipan=", antipan_ok, " early_free=", early_free_ok,
+		" sync_ms=%.0f beat_ms=%.0f sync_ok=%s" % [sync_ms, sync_beat, sync_ok])
 
 	# 4) Tocar el patron del jefe EN TIEMPO REAL (corcheas sincopadas, 2 compases).
 	var targets: Array[float] = []
@@ -132,5 +152,6 @@ func _ready() -> void:
 		and boss_portal.activated and gm.victory.visible
 		and result_panel_ok and gm._active_portal == null
 		and door_locked_ok and door_open_ok and best_duelo_ok
+		and antipan_ok and early_free_ok and sync_ok
 		and demo_slots.size() == 7 and tap_results.size() == 14 and kb_ok)
 	get_tree().quit()
