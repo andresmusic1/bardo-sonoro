@@ -10,7 +10,7 @@ signal restart_pressed
 signal next_pressed
 signal tap_pressed
 
-@export var next_label_text: String = "Siguiente"  # en el mapa se usa como "Huir"
+@export var next_label_text: String = "Siguiente"  # en el mapa se usa como "Atras"
 
 var _title: Label
 var _hint: Label
@@ -124,7 +124,7 @@ func _build_buttons() -> void:
 	bar.position = Vector2(-460, 12)
 	bar.add_theme_constant_override("separation", 8)
 	for spec in [["Escuchar", preview_pressed], ["Repetir", restart_pressed],
-			[next_label_text, next_pressed], ["TAP (Space)", tap_pressed]]:
+			[next_label_text, next_pressed]]:
 		var btn := Button.new()
 		btn.text = String(spec[0])
 		btn.focus_mode = Control.FOCUS_NONE
@@ -135,7 +135,7 @@ func _build_buttons() -> void:
 	add_child(bar)
 
 
-## Cambia el texto del boton de avance (p. ej. "Huir" desde el mapa).
+## Cambia el texto del boton de avance (p. ej. "Atras" desde el mapa).
 func set_next_label(text: String) -> void:
 	next_label_text = text
 	if _next_btn != null:

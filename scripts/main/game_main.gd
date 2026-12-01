@@ -49,7 +49,7 @@ func _ready() -> void:
 	keyboard.note_player = audio
 	overlay.bind_controller(controller)
 	overlay.bind_clock(clock)
-	overlay.set_next_label("Huir")
+	overlay.set_next_label("Atrás")
 
 	keyboard.note_pressed.connect(controller.register_note)
 	overlay.preview_pressed.connect(_restart_current)
@@ -246,7 +246,7 @@ func _restart_current() -> void:
 		controller.start_challenge(controller.current_data)
 
 
-## "Huir": cierra el reto aunque no este resuelto (el portal queda azul).
+## "Atrás": cierra el reto aunque no este resuelto (el portal queda azul).
 func _on_flee() -> void:
 	if _active_portal != null:
 		_close_challenge()
