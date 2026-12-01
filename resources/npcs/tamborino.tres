@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1")
 display_name = "Tamborino"
-lines = Array[String](["¡Tamborino, guardián del pulso! Aquí no importa solo QUÉ nota tocas... sino CUÁNDO la tocas.", "Las escalas se rompieron y las notas ya no encontraban su camino.", "En los retos de ritmo escucha el metrónomo y marca ESPACIO justo sobre cada golpe.", "¿Adelantado? ¿Atrasado? El oído se educa fallando. Ni una prisa, ni una flojera.", "Dicen que los ritmos más precisos despiertan senderos invisibles...", "Sigue la puerta musical: el Bosque Susurrante esconde al responsable de todo este silencio."])
+lines = Array[String](["Las escalas se rompieron y las notas ya no encontraban su camino."])
 robe_color = Color(0.7, 0.35, 0.25, 1)

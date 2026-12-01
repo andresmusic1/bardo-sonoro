@@ -101,6 +101,20 @@ func _test_npcs() -> void:
 		and String(sabio.texture.resource_path).ends_with("sabio_guia.png"), \
 		"NPC usa la ilustracion del Sabio")
 
+	# Dialogos verbatim dictados por el usuario (uno por bosque).
+	var lira: NpcData = load("res://resources/npcs/maestra_lira.tres")
+	var susurra: NpcData = load("res://resources/npcs/susurra.tres")
+	var tamborino: NpcData = load("res://resources/npcs/tamborino.tres")
+	_check(lira.lines.size() == 1 \
+		and lira.lines[0] == "Cuando llegó el Silencio Gris, el corazón del ritmo dejó de latir.", \
+		"Lira dice la linea verbatim del Bosque 1")
+	_check(susurra.lines.size() == 1 \
+		and susurra.lines[0] == "Las melodías empezaron a olvidarse y los pájaros dejaron de cantar.", \
+		"Susurra dice la linea verbatim del Bosque 2")
+	_check(tamborino.lines.size() == 1 \
+		and tamborino.lines[0] == "Las escalas se rompieron y las notas ya no encontraban su camino.", \
+		"Tamborino dice la linea verbatim del Bosque 3")
+
 	game._load_zone(1)
 	for i: int in 6:
 		await get_tree().process_frame
