@@ -10,6 +10,20 @@ func _ready() -> void:
 	add_child(gm)
 	await get_tree().process_frame
 
+	# Camara fija por zona: zoom de ajuste y anclada al centro de la zona,
+	# con la ilustracion centrada sobre la zona (nada "flota" al caminar).
+	var ws: Vector2 = gm.world.world_size
+	var cam_z: float = gm.camera.zoom.x
+	var cam_fixed := is_equal_approx(gm.camera.position.x, ws.x * 0.5) \
+		and is_equal_approx(gm.camera.position.y, ws.y * 0.5) \
+		and is_equal_approx(cam_z, maxf(1.0, maxf(ws.x / 1280.0, ws.y / 720.0)))
+	var bg: Node2D = gm.world.get_node("Fondo")
+	var bg_center: Vector2 = bg.position + Vector2(bg.texture.get_width(), bg.texture.get_height()) \
+		* bg.scale.x * 0.5
+	var bg_ok := is_equal_approx(bg_center.x, ws.x * 0.5) and is_equal_approx(bg_center.y, ws.y * 0.5)
+	print("SMOKE cam_fixed=", cam_fixed, " zoom=%.2f" % cam_z)
+	print("SMOKE bg_centered=", bg_ok)
+
 	var portal = gm.get_node("WorldMap/Portal_2")
 	print("SMOKE portal exists=", portal != null)
 	var portal_art = portal.get_node("PortalArt")
@@ -38,5 +52,5 @@ func _ready() -> void:
 	gm.overlay.next_pressed.emit()
 	await get_tree().create_timer(0.6).timeout
 	print("SMOKE closed_ok=", gm._active_portal == null and gm.player.enabled)
-	print("SMOKE PASS=", portal.activated and gm._active_portal == null and gm.player.enabled and portal_art.texture != null and String(portal_art.texture.resource_path).ends_with("minijuego_escala.png"))
+	print("SMOKE PASS=", portal.activated and gm._active_portal == null and gm.player.enabled and cam_fixed and bg_ok and portal_art.texture != null and String(portal_art.texture.resource_path).ends_with("minijuego_escala.png"))
 	get_tree().quit()

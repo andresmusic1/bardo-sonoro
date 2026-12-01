@@ -166,9 +166,11 @@ func _generate_atlas(zone: ZoneData) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-## Imagen del bosque como suelo de la zona, cubriendo la pantalla completa
-## (estilo cover, sin distorsion: se recortan los bordes). Se agrega antes
-## del tilemap, asi muros, portales y NPCs se dibujan encima.
+## Imagen del bosque como suelo de la zona. Se centra sobre el centro de la
+## zona (no sobre la pantalla) y se escala para cubrir el area visible con el
+## zoom de la camara fija, asi la ilustracion coincide con la cuadrícula y no
+## "flota" desplazada. Se agrega antes del tilemap, asi muros, portales y NPCs
+## se dibujan encima.
 func _add_background(zone: ZoneData) -> void:
 	if zone.card == "":
 		return
@@ -178,13 +180,15 @@ func _add_background(zone: ZoneData) -> void:
 	var vsize := Vector2(
 		ProjectSettings.get_setting("display/window/size/viewport_width"),
 		ProjectSettings.get_setting("display/window/size/viewport_height"))
+	# Mismo zoom que GameCamera: el area visible es vsize * zoom.
+	var z := maxf(1.0, maxf(world_size.x / vsize.x, world_size.y / vsize.y))
 	var bg := Sprite2D.new()
 	bg.name = "Fondo"
 	bg.centered = false
 	bg.texture = tex
-	var s := maxf(vsize.x / tex.get_width(), vsize.y / tex.get_height())
+	var s := maxf(vsize.x * z / tex.get_width(), vsize.y * z / tex.get_height())
 	bg.scale = Vector2(s, s)
-	bg.position = (vsize - Vector2(tex.get_width(), tex.get_height()) * s) * 0.5
+	bg.position = world_size * 0.5 - Vector2(tex.get_width(), tex.get_height()) * s * 0.5
 	add_child(bg)
 	_built.append(bg)
 

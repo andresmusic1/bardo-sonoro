@@ -1,8 +1,9 @@
 class_name GameCamera
 extends Camera2D
-## Camara del bardo: sigue al jugador con suavizado y se recorta a los
-## bordes de la zona. Si la zona es mas pequena que la pantalla, la centra.
-## Llama setup() cada vez que cambia la zona (lo hace GameMain).
+## Camara fija por zona: hace zoom-out justo para que la zona quepa completa
+## en la pantalla y se ancla a su centro. Al no seguir al jugador, el fondo,
+## los portales y los objetos permanecen quietos en la ventana; solo el bardo
+## se mueve sobre ellos. setup() se llama cada vez que cambia la zona.
 
 var _target: Node2D
 
@@ -11,27 +12,20 @@ func setup(target: Node2D, world: WorldMap) -> void:
 	_target = target
 	var vp := get_viewport_rect().size
 	var ws := world.world_size
-	if ws.x > vp.x:
-		limit_left = 0
-		limit_right = int(ws.x)
-	else:
-		# Zona estrecha: unico centro posible = centro del mundo.
-		limit_left = int(ws.x * 0.5 - vp.x * 0.5) - 1
-		limit_right = int(ws.x * 0.5 + vp.x * 0.5) + 1
-	if ws.y > vp.y:
-		limit_top = 0
-		limit_bottom = int(ws.y)
-	else:
-		limit_top = int(ws.y * 0.5 - vp.y * 0.5) - 1
-		limit_bottom = int(ws.y * 0.5 + vp.y * 0.5) + 1
-
-	position_smoothing_enabled = true
-	position_smoothing_speed = 6.0
-	position = target.position
-	reset_smoothing()
+	# Zoom minimo para ver la zona completa (nunca zoom < 1).
+	var z := maxf(1.0, maxf(ws.x / vp.x, ws.y / vp.y))
+	zoom = Vector2(z, z)
+	var center := ws * 0.5
+	var half := vp * z * 0.5
+	limit_left = int(center.x - half.x)
+	limit_right = int(center.x + half.x)
+	limit_top = int(center.y - half.y)
+	limit_bottom = int(center.y + half.y)
+	position_smoothing_enabled = false
+	position = center
 	make_current()
 
 
 func _process(_delta: float) -> void:
-	if _target != null:
-		global_position = _target.global_position
+	# Camara fija: el mundo no se desplaza, solo camina el bardo.
+	pass
