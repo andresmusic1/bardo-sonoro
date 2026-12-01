@@ -26,6 +26,7 @@ var _extra_note_label: Label      # nota dorada extra (p. ej. apertura de la pue
 var _btn_left: Button             # "Reintentar"/"Repetir reto"
 var _btn_right: Button            # "Salir"/"Volver al bosque"
 var _failure_label: Label
+var _art: TextureRect           # ilustracion del minijuego (imagen PNG)
 var _challenge: SpellChallengeData
 var _controller: SoundMagicController
 var _clock: MetronomeClock
@@ -47,6 +48,18 @@ func _ready() -> void:
 	blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
 	blocker.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(blocker)
+
+	# Ilustracion del minijuego: imagen PNG del paquete MAES, cuadrada, de
+	# 260x260 = el DOBLE de la banda actual del pentagrama (130 px), apoyada
+	# a la izquierda; el pentagrama viva a su derecha (ver _score_rect).
+	_art = TextureRect.new()
+	_art.name = "MinijuegoArt"
+	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_art.custom_minimum_size = Vector2(260, 260)
+	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_art.stretch_mode = 6  # STRETCH_KEEP_ASPECT_COVERAGE
+	_art.position = Vector2(24, size.y * 0.52 - 14.0)
+	add_child(_art)
 
 	var info := VBoxContainer.new()
 	info.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -241,6 +254,10 @@ func _on_challenge_started(data: SpellChallengeData) -> void:
 			_sequence_label.text = "Patrón: %s  ·  %d BPM" % [_pattern_text(data), int(data.bpm)]
 		_:
 			_sequence_label.text = "Secuencia: %s" % " → ".join(data.required_note_sequence())
+	if _art != null:
+		_art.texture = load("res://assets/cards/minijuego_ritmos.png") \
+			if data.challenge_type == SpellChallengeData.ChallengeType.RHYTHM \
+			else load("res://assets/cards/minijuego_escala.png")
 	_build_dots(data.beats_per_bar)
 	_on_progress(0, 1)
 	_set_feedback("Preparando...", Color(0.75, 0.78, 0.92))
@@ -347,9 +364,11 @@ func _update_score_caption() -> void:
 			_score_caption.text = ""
 
 
-## Area del pentagrama ritmico dentro del overlay.
+## Area del pentagrama ritmico dentro del overlay. Los 280 px de la izquierda
+## quedan libres para la ilustracion del minijuego (260 px + margen).
 func _score_rect() -> Rect2:
-	return Rect2(120, size.y * 0.52, size.x - 240, 130.0)
+	var left := 120.0 + 280.0
+	return Rect2(left, size.y * 0.52, size.x - 240.0 - 280.0, 130.0)
 
 
 func _draw() -> void:

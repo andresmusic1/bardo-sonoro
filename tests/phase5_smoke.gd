@@ -95,10 +95,24 @@ func _test_npcs() -> void:
 		await get_tree().process_frame
 	_check(get_tree().get_nodes_in_group("npcs").size() == 1, "1 NPC en el valle")
 
+	var npc: Node = get_tree().get_nodes_in_group("npcs")[0]
+	var sabio: Sprite2D = npc.get_node("SabioArt")
+	_check(sabio.texture != null \
+		and String(sabio.texture.resource_path).ends_with("sabio_guia.png"), \
+		"NPC usa la ilustracion del Sabio")
+
 	game._load_zone(1)
 	for i: int in 6:
 		await get_tree().process_frame
 	_check(get_tree().get_nodes_in_group("npcs").size() == 1, "1 NPC en las ruinas")
+
+	var gate: Node = game.world.get_node_or_null("Gate")
+	_check(gate != null, "hay puerta de viaje en las ruinas")
+	if gate != null:
+		var part: Sprite2D = gate.get_node("PuertaArt")
+		_check(part.texture != null \
+			and String(part.texture.resource_path).ends_with("puerta.png"), \
+			"puerta usa la ilustracion PNG")
 
 	game.queue_free()
 	await get_tree().process_frame

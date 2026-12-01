@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1")
 display_name = "Susurra"
-lines = Array[String](["Camina despacio, bardo... aquí los árboles repiten todo lo que escuchan.", "El Bardo Oscuro abrió un portal púrpura en este bosque: un duelo de ritmo puro, a 110 pulsos por minuto.", "No le temas. Él solo devuelve tus propios silencios: mantén el pulso firme y su música se romperá.", "Despierta el último hechizo y el mundo entero volverá a cantar."])
+lines = Array[String](["Camina despacio, bardo... aquí los árboles repiten todo lo que escuchan.", "Las melodías empezaron a olvidarse y los pájaros dejaron de cantar.", "El Bardo Oscuro abrió un portal púrpura en este bosque: un duelo de ritmo puro, a 110 pulsos por minuto.", "No le temas. Él solo devuelve tus propios silencios: mantén el pulso firme y su música se romperá.", "Despierta el último hechizo y el mundo entero volverá a cantar."])
 robe_color = Color(0.4, 0.55, 0.45, 1)

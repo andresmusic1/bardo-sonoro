@@ -1,6 +1,6 @@
 extends Node
 ## Smoke de protas seleccionables (R13): lista de 5, sprites generados,
-## selector del titulo, aplicacion al jugador, persistencia y sello 19.
+## selector del titulo, aplicacion al jugador, persistencia y sello 20.
 
 var _fails: Array[String] = []
 
@@ -22,7 +22,7 @@ func _ready() -> void:
 		for suf in ["idle", "glow", "walk"]:
 			_check(ResourceLoader.exists("res://assets/sprites/" + id + "_" + suf + ".png"),
 				"existe sprite " + id + "_" + suf)
-	_check(SaveSystem.SAVE_BUILD == 19, "SAVE_BUILD es 19")
+	_check(SaveSystem.SAVE_BUILD == 20, "SAVE_BUILD es 20")
 
 	_test_title_picker()
 	await _frames(2)

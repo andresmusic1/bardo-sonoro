@@ -24,7 +24,18 @@ func _ready() -> void:
 	var portals: Array[Node] = gm.world.find_children("*", "ChallengePortal", true, false)
 	gm._active_portal = portals[0] if not portals.is_empty() else null
 	var ch: SpellChallengeData = load("res://resources/challenges/ritmo_corcheas.tres")
+	# Comprobacion de la ilustracion de los minijuegos (imagen doble: 260x260):
+	# escala -> minijuego_escala.png, ritmo -> minijuego_ritmos.png.
+	var art: TextureRect = gm.overlay.get_node("MinijuegoArt")
+	gm.controller.start_challenge(load("res://resources/challenges/escala_do_mayor.tres"))
+	var ok_art_scale: bool = art.texture != null \
+		and String(art.texture.resource_path).ends_with("minijuego_escala.png") \
+		and art.custom_minimum_size == Vector2(260, 260)
+	print("ART escala: ok=", ok_art_scale, " size=", art.custom_minimum_size)
 	gm.controller.start_challenge(ch)
+	var ok_art_ritmo: bool = art.texture != null \
+		and String(art.texture.resource_path).ends_with("minijuego_ritmos.png")
+	print("ART ritmo: ok=", ok_art_ritmo)
 
 	# 1) Capturar en plena fase de conteo.
 	var w := 0.0

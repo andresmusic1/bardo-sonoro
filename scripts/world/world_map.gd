@@ -97,7 +97,9 @@ func _build_npcs(zone: ZoneData) -> void:
 		_built.append(npc)
 
 
-## Puerta de viaje: Area2D con rombo dorado; emite gate_entered al tocarla.
+## Puerta de viaje: Area2D con la ilustracion de la puerta musical (PNG del
+## paquete MAES, vista a 120 px, coherente con bardo 108 y tarjeta 150);
+## emite gate_entered al tocarla.
 func _add_gate(center: Vector2) -> void:
 	var gate := Area2D.new()
 	gate.name = "Gate"
@@ -108,18 +110,13 @@ func _add_gate(center: Vector2) -> void:
 	cs.shape = shape
 	gate.add_child(cs)
 
-	var glow := Polygon2D.new()
-	glow.polygon = PackedVector2Array([
-		Vector2(0, -18), Vector2(12, 0), Vector2(0, 18), Vector2(-12, 0),
-	])
-	glow.color = Color(1.0, 0.82, 0.35, 0.55)
-	gate.add_child(glow)
-	var core := Polygon2D.new()
-	core.polygon = PackedVector2Array([
-		Vector2(0, -10), Vector2(7, 0), Vector2(0, 10), Vector2(-7, 0),
-	])
-	core.color = Color(1.0, 0.95, 0.7, 0.95)
-	gate.add_child(core)
+	# 1254 px de alto -> 120 px en pantalla, centrada sobre la celda.
+	var art := Sprite2D.new()
+	art.name = "PuertaArt"
+	art.texture = load("res://assets/cards/puerta.png")
+	art.scale = Vector2(0.0957, 0.0957)
+	art.position = Vector2(0, -6)
+	gate.add_child(art)
 
 	gate.body_entered.connect(func(body: Node2D) -> void:
 		if body is Player:

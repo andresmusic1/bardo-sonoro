@@ -1,14 +1,15 @@
 class_name BardNpc
 extends Area2D
-## Bardo NPC estacionario: sprite generado por codigo (SpriteFactory con la
-## paleta retocada a su color de tunica) y burbuja "!" flotante. Al tocarlo,
-## emite `greeted` y GameMain muestra su dialogo. No bloquea al jugador.
+## Sabio NPC estacionario: ilustracion del Sabio de las Notas (PNG del
+## paquete MAES, vista a 108 px de alto, coherente con el bardo) y burbuja
+## "!" flotante. Al tocarlo, emite `greeted` y GameMain muestra su dialogo.
+## No bloquea al jugador.
 
 signal greeted(npc: BardNpc)
 
 @export var data: NpcData
 
-var _sprite: AnimatedSprite2D
+var _sprite: Sprite2D
 
 
 func _ready() -> void:
@@ -19,27 +20,17 @@ func _ready() -> void:
 	add_child(cs)
 	body_entered.connect(_on_body_entered)
 
-	_sprite = AnimatedSprite2D.new()
-	_sprite.sprite_frames = _make_frames()
+	# Ilustracion del Sabio de las Notas: 1536 px de alto -> 108 px en pantalla.
+	_sprite = Sprite2D.new()
+	_sprite.name = "SabioArt"
+	_sprite.texture = load("res://assets/npcs/sabio_guia.png")
+	_sprite.scale = Vector2(0.0703, 0.0703)
 	_sprite.offset = Vector2(0, -14)
-	_sprite.animation = "idle"
-	_sprite.play()
 	add_child(_sprite)
 	# pequena animacion de "respiracion"
 	var tw := create_tween().set_loops()
 	tw.tween_property(_sprite, "offset:y", -12.0, 1.1).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(_sprite, "offset:y", -16.0, 1.1).set_trans(Tween.TRANS_SINE)
-
-
-func _make_frames() -> SpriteFrames:
-	if data == null:
-		return SpriteFactory.make_bard_frames()
-	# Copia de la paleta del bardo con la tunica del color del NPC.
-	var pal := SpriteFactory.PALETTE.duplicate()
-	var robe := data.robe_color
-	pal["B"] = robe
-	pal["b"] = robe.darkened(0.25)
-	return SpriteFactory.make_bard_frames(pal)
 
 
 func _on_body_entered(body: Node) -> void:
