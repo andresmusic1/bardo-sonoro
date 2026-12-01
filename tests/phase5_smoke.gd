@@ -124,6 +124,14 @@ func _test_npcs() -> void:
 		"Arpegio del Bosque: Do Mi Sol Do Sol Mi Do")
 	_check(game.challenges.size() == 10, "El registry de retos tiene 10 entradas")
 
+	# Hint de corcheas en 2 renglones verbatim (dictado por el usuario).
+	var corcheas: SpellChallengeData = load("res://resources/challenges/ritmo_corcheas.tres")
+	var hint_lines: PackedStringArray = corcheas.hint.split("\n")
+	_check(hint_lines.size() == 2 \
+		and hint_lines[0] == "Cuatro pulsos ♩ ♫ ♫ ♩: corcheas en los tiempos 2 y 3." \
+		and hint_lines[1] == "Escucha el ritmo y despúes del conteo toca con barra espaciadora 2 veces el ritmo.", \
+		"Hint de corcheas en 2 renglones verbatim")
+
 	game._load_zone(1)
 	for i: int in 6:
 		await get_tree().process_frame
