@@ -33,10 +33,19 @@ func _ready() -> void:
 	print("SMOKE patterns PASS=", pat_ok, "/", expected_patterns.size())
 	ov.free()
 
-	# 1) Dominar ya los retos comunes (solo falta el duelo del jefe; el
-	# secreto id 9 tampoco debe contarse entre los dominados).
-	for i in range(gm.challenges.size() - 2):
-		gm._solved[gm.challenges[i]] = true
+	# 1) Dominar ya los retos comunes (solo falta el duelo del jefe; los
+	# retos de puerta oculta tampoco deben contarse entre los dominados).
+	# Se marcan por recurso, saltando los que tienen boss=true y los ids
+	# ocultos de cada zona, sin depender de la posicion en el registry.
+	var hidden: Array = []
+	for z: ZoneData in gm.zones:
+		for hid: int in z.hidden_challenge_ids:
+			hidden.append(gm.challenges[hid - 1])
+	for i in gm.challenges.size():
+		var ch: SpellChallengeData = gm.challenges[i]
+		if ch.boss or hidden.has(ch):
+			continue
+		gm._solved[ch] = true
 
 	# 2) Viajar valle -> ruinas -> bosque.
 	for expected in ["Ruinas del Sol", "Bosque Susurrante"]:

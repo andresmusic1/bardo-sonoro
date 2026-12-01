@@ -115,6 +115,15 @@ func _test_npcs() -> void:
 		and tamborino.lines[0] == "Las escalas se rompieron y las notas ya no encontraban su camino.", \
 		"Tamborino dice la linea verbatim del Bosque 3")
 
+	# Reto melodico propio del Bosque Susurrante (no comparte con el Valle).
+	var bosque: ZoneData = load("res://resources/zones/bosque_susurrante.tres")
+	var arpegio: SpellChallengeData = load("res://resources/challenges/arpegio_do_sol.tres")
+	_check(bosque.challenge_ids == [8, 10, 6, 9], "Bosque Susurrante usa el arpegio propio (id 10)")
+	var notas_esperadas: Array[String] = ["Do4", "Mi4", "Sol4", "Do4", "Sol4", "Mi4", "Do4"]
+	_check(arpegio.target_notes == notas_esperadas, \
+		"Arpegio del Bosque: Do Mi Sol Do Sol Mi Do")
+	_check(game.challenges.size() == 10, "El registry de retos tiene 10 entradas")
+
 	game._load_zone(1)
 	for i: int in 6:
 		await get_tree().process_frame

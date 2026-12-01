@@ -26,6 +26,7 @@
 [ext_resource type="Script" path="res://scripts/ui/dialogue_overlay.gd" id="24_dlg"]
 [ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="25_pau"]
 [ext_resource type="Resource" path="res://resources/challenges/ritmo_eterno.tres" id="26_ch9"]
+[ext_resource type="Resource" path="res://resources/challenges/arpegio_do_sol.tres" id="27_ch10"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 11.0
@@ -33,7 +34,7 @@ radius = 11.0
 [node name="GameMain" type="Node2D"]
 script = ExtResource("1_main")
 zones = [ExtResource("16_z1"), ExtResource("17_z2"), ExtResource("20_z3")]
-challenges = [ExtResource("9_ch1"), ExtResource("10_ch2"), ExtResource("11_ch3"), ExtResource("12_ch4"), ExtResource("13_ch5"), ExtResource("14_ch6"), ExtResource("15_ch7"), ExtResource("19_ch8"), ExtResource("26_ch9")]
+challenges = [ExtResource("9_ch1"), ExtResource("10_ch2"), ExtResource("11_ch3"), ExtResource("12_ch4"), ExtResource("13_ch5"), ExtResource("14_ch6"), ExtResource("15_ch7"), ExtResource("19_ch8"), ExtResource("26_ch9"), ExtResource("27_ch10")]
 
 [node name="Camera" type="Camera2D" parent="."]
 position_smoothing_enabled = true
