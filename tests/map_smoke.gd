@@ -12,6 +12,8 @@ func _ready() -> void:
 
 	var portal = gm.get_node("WorldMap/Portal_2")
 	print("SMOKE portal exists=", portal != null)
+	var portal_art = portal.get_node("PortalArt")
+	print("SMOKE portal_art_escala=", portal_art.texture != null and String(portal_art.texture.resource_path).ends_with("minijuego_escala.png"))
 	gm.player.position = gm.world.portal_spawns[1]
 	var opened_wait := 0.0
 	while gm._active_portal == null and opened_wait < 2.0:
@@ -36,5 +38,5 @@ func _ready() -> void:
 	gm.overlay.next_pressed.emit()
 	await get_tree().create_timer(0.6).timeout
 	print("SMOKE closed_ok=", gm._active_portal == null and gm.player.enabled)
-	print("SMOKE PASS=", portal.activated and gm._active_portal == null and gm.player.enabled)
+	print("SMOKE PASS=", portal.activated and gm._active_portal == null and gm.player.enabled and portal_art.texture != null and String(portal_art.texture.resource_path).ends_with("minijuego_escala.png"))
 	get_tree().quit()

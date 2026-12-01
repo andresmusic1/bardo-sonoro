@@ -1,8 +1,9 @@
 class_name ChallengePortal
 extends Area2D
 ## Portal del valle adormecido: al tocarlo con el bardo, abre el reto
-## musical asignado (`challenge`). Al resolverlo queda "despierto" (verde)
-## y deja de molestar. El dibujo es procedural hasta tener arte.
+## musical asignado (`challenge`). La ilustracion de ingreso es la imagen
+## PNG del minijuego (ritmos/escala segun tipo); el anillo de color queda
+## como estado. Al resolverlo queda "despierto" (verde) y deja de molestar.
 
 signal entered(portal: ChallengePortal)
 
@@ -20,6 +21,17 @@ func _ready() -> void:
 	cs.shape = shape
 	add_child(cs)
 	body_entered.connect(_on_body_entered)
+
+	# Ilustracion de ingreso: imagen PNG del minijuego (ritmos/escala segun
+	# el tipo de reto), vista a 96 px de alto y centrada en la celda.
+	var art := Sprite2D.new()
+	art.name = "PortalArt"
+	if challenge != null and challenge.challenge_type == SpellChallengeData.ChallengeType.RHYTHM:
+		art.texture = load("res://assets/cards/minijuego_ritmos.png")
+	else:
+		art.texture = load("res://assets/cards/minijuego_escala.png")
+	art.scale = Vector2(0.0766, 0.0766)  # 1254 px de alto -> 96 px
+	add_child(art)
 
 
 func _on_body_entered(body: Node) -> void:
@@ -61,26 +73,9 @@ func _draw() -> void:
 	var col := awake if activated else normal
 	if master_door:
 		col = Color(0.95, 0.8, 0.35)  # dorado: no es un portal comun
-	draw_circle(Vector2.ZERO, 26.0, Color(col.r, col.g, col.b, 0.18))
-	draw_arc(Vector2.ZERO, 26.0, 0.0, TAU, 40, col, 4.0)
+	# La ilustracion (PortalArt, 96 px) ocupa el centro: el anillo de
+	# estado rodea la imagen a radio 48; el boss duplica el anillo.
+	draw_circle(Vector2.ZERO, 48.0, Color(col.r, col.g, col.b, 0.16))
+	draw_arc(Vector2.ZERO, 48.0, 0.0, TAU, 64, col, 4.0)
 	if is_boss and not activated:
-		# Doble anillo: el portal del Bardo Oscuro se nota a la legua.
-		draw_arc(Vector2.ZERO, 19.0, 0.0, TAU, 32, Color(col.r, col.g, col.b, 0.65), 2.0)
-	if master_door:
-		# Puerta del Tempo: blanceta (♩ abierta = redonda) dorada, circulo
-		# hueco en lugar de la negra con plica.
-		draw_circle(Vector2(0, 1), 9.5, Color(0.95, 0.8, 0.35, 0.95))
-		draw_circle(Vector2(0, 1), 5.0, Color(0.04, 0.05, 0.08, 0.92))
-		return
-	# Figura ritmica "negra" (♩): cabeza eliptica inclinada + plica unida a ella.
-	var glyph := Color(col.r, col.g, col.b, 0.95)
-	var head_center := Vector2(-1.5, 5.0)
-	var pts: PackedVector2Array = []
-	for k in 24:
-		var ang := TAU * float(k) / 24.0
-		var p := Vector2(cos(ang) * 6.8, sin(ang) * 4.8)
-		p = p.rotated(-0.35) + head_center
-		pts.append(p)
-	draw_polygon(pts, PackedColorArray([glyph]))
-	# Plica (palo de la negra): nace dentro de la cabeza y sube hasta -15.
-	draw_rect(Rect2(Vector2(4.2, -15.0), Vector2(2.4, 21.0)), glyph)
+		draw_arc(Vector2.ZERO, 38.0, 0.0, TAU, 48, Color(col.r, col.g, col.b, 0.65), 2.0)

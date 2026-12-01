@@ -23,19 +23,15 @@ func _ready() -> void:
 	gm.overlay.visible = true
 	var portals: Array[Node] = gm.world.find_children("*", "ChallengePortal", true, false)
 	gm._active_portal = portals[0] if not portals.is_empty() else null
+	# La ilustracion de ingreso del portal debe ser la imagen del tipo de
+	# reto: ritmo -> minijuego_ritmos.png, notas/escala -> minijuego_escala.png.
+	var p0 = portals[0]
+	var portal_art: Sprite2D = p0.get_node("PortalArt")
+	var is_ritmo: bool = p0.challenge != null and p0.challenge.challenge_type == SpellChallengeData.ChallengeType.RHYTHM
+	var expect := "minijuego_ritmos.png" if is_ritmo else "minijuego_escala.png"
+	print("ART portal: ok=", portal_art.texture != null and String(portal_art.texture.resource_path).ends_with(expect), " tipo=", "ritmo" if is_ritmo else "notas")
 	var ch: SpellChallengeData = load("res://resources/challenges/ritmo_corcheas.tres")
-	# Comprobacion de la ilustracion de los minijuegos (imagen doble: 260x260):
-	# escala -> minijuego_escala.png, ritmo -> minijuego_ritmos.png.
-	var art: TextureRect = gm.overlay.get_node("MinijuegoArt")
-	gm.controller.start_challenge(load("res://resources/challenges/escala_do_mayor.tres"))
-	var ok_art_scale: bool = art.texture != null \
-		and String(art.texture.resource_path).ends_with("minijuego_escala.png") \
-		and art.custom_minimum_size == Vector2(260, 260)
-	print("ART escala: ok=", ok_art_scale, " size=", art.custom_minimum_size)
 	gm.controller.start_challenge(ch)
-	var ok_art_ritmo: bool = art.texture != null \
-		and String(art.texture.resource_path).ends_with("minijuego_ritmos.png")
-	print("ART ritmo: ok=", ok_art_ritmo)
 
 	# 1) Capturar en plena fase de conteo.
 	var w := 0.0
