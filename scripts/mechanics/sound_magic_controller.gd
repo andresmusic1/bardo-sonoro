@@ -269,6 +269,13 @@ func _on_count_in_done() -> void:
 		input_evaluated.emit("¡Toca ESPACIO en cada marca de la partitura!", true)
 
 
+## Regla R20: para pasar un ejercicio ritmico hay que TOCAR TODOS los sonidos
+## de la partitura y que NINGUN golpe pase de ±100 ms de precision. Si no se
+## cumple, el reto queda abierto y el panel ofrece «Reintentar» (demo + conteo
+## desde cero) o «Salir del reto».
+const RHYTHM_MAX_MS := 100.0
+
+
 func _finish_rhythm() -> void:
 	var total := _expected_times.size()
 	if total == 0:
@@ -280,11 +287,21 @@ func _finish_rhythm() -> void:
 	for i in total:
 		if not _judged.has(i):
 			tap_judged.emit(i, "miss", 0.0)
-	if accuracy >= current_data.required_accuracy:
+	var judged_all: bool = _judged.size() == total
+	var within: bool = _max_abs_ms <= RHYTHM_MAX_MS
+	if judged_all and within:
 		_finish(true)
 	else:
-		_finish(false, "Precisión rítmica de %d%% (se necesitaba %d%%)." \
-			% [pct, int(roundf(current_data.required_accuracy * 100.0))])
+		var reason := ""
+		if not judged_all:
+			reason = "Te faltaron %d golpes de %d: hay que tocar todos los sonidos." % [
+				total - _judged.size(), total,
+			]
+		else:
+			reason = "Precision de ±%d ms: se exige ±100 ms golpe a golpe." % [
+				int(roundf(_max_abs_ms)),
+			]
+		_finish(false, reason)
 
 
 ## Posiciones (en pulsos, cubriendo las repeticiones) de cada hueco del patron.

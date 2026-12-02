@@ -47,6 +47,9 @@ func _ready() -> void:
 			continue
 		gm._solved[ch] = true
 
+	var marchinga: SpellChallengeData = gm.challenges[5]
+	print("SMOKE marchinga_title=", marchinga.title)
+	gm._solved.erase(marchinga)   # solo la Marcha: 2c la resolvera a mano
 	# 2) Viajar valle -> ruinas -> bosque.
 	for expected in ["Ruinas del Sol", "Bosque Susurrante"]:
 		gm.player.position = gm.world.gate_position
@@ -74,6 +77,50 @@ func _ready() -> void:
 		if is_ci and demo_times.size() == 7:
 			count_times.append(Time.get_ticks_usec()))
 	gm.controller.tap_judged.connect(func(_s: int, r: String, _ms: float) -> void: tap_results.append(r))
+
+	# 2c) Regla R20: si faltan golpes, el reto NO pasa (quedo sin resolver),
+	# el panel ofrece «Reintentar» (rehace demo+conteo desde cero) y «Salir
+	# del reto». Tocar solo el primer golpe y dejar el resto = huecos.
+	var ritmo_portal: ChallengePortal = null
+	for p in gm._portals:
+		if p.challenge != null and p.challenge.challenge_type == 2 \
+				and not p.challenge.boss and not p.master_door:
+			ritmo_portal = p
+	var fail_reason: Array[String] = []
+	gm.controller.challenge_failed.connect(func(r: String) -> void: fail_reason.append(r))
+	gm.player.position = ritmo_portal.global_position
+	var w5 := 0.0
+	while gm.controller.phase != 3 and w5 < 15.0:   # Phase.INPUT
+		await get_tree().create_timer(0.02).timeout
+		w5 += 0.02
+	var w7 := 0.0
+	while gm.clock.run_time_sec() < 0.0 and w7 < 5.0:
+		await get_tree().create_timer(0.02).timeout
+		w7 += 0.02
+	gm.controller.register_tap()   # solo el primer golpe de la marcha
+	var w6 := 0.0
+	while fail_reason.size() == 0 and w6 < 15.0:
+		await get_tree().create_timer(0.1).timeout
+		w6 += 0.1
+	var fail_ok: bool = fail_reason.size() > 0 and fail_reason[0].contains("faltaron")
+	var retry_panel_ok: bool = gm.overlay.visible and gm.overlay._failure_bar.visible \
+			and gm.overlay._btn_left.text.contains("Reintentar")
+	gm.overlay.restart_pressed.emit()    # boton «Reintentar»: demo+conteo de nuevo
+	await get_tree().create_timer(0.3).timeout
+	var retry_ok: bool = gm.controller.phase == 1 and fail_reason.size() == 1 \
+			and not ritmo_portal.activated
+	gm.overlay.next_pressed.emit()       # «Salir del reto» sin resolver
+	await get_tree().create_timer(0.4).timeout
+	var leave_ok: bool = gm._active_portal == null and not ritmo_portal.activated
+	gm._solved[ritmo_portal.challenge] = true   # restaurar: victoria exige todos
+	print("SMOKE fail_gate=", fail_ok, " retry_panel=", retry_panel_ok,
+		" retry=", retry_ok, " leave=", leave_ok, " reason=", fail_reason,
+		" restored=", gm._solved.has(ritmo_portal.challenge))
+	demo_slots.clear()
+	demo_times.clear()
+	count_times.clear()
+	tap_results.clear()
+
 	gm.player.position = gm.world.portal_spawns[0]
 	var w2 := 0.0
 	while gm._active_portal == null and w2 < 2.0:
@@ -129,12 +176,13 @@ func _ready() -> void:
 	await get_tree().create_timer(0.5).timeout
 	var result_panel_ok: bool = gm._active_portal != null and gm.overlay.visible \
 		and gm.overlay._failure_bar.visible \
-		and gm.overlay._failure_label.text.contains("Precisión") \
+		and gm.overlay._failure_label.text.contains("exigido ±100 ms") \
 		and gm.overlay._failure_label.text.contains("Rango")
 	print("SMOKE result_panel=***", result_panel_ok, " label=", gm.overlay._failure_label.text)
 	gm.overlay.next_pressed.emit()  # boton "Volver al bosque"
 	await get_tree().create_timer(0.6).timeout
-	print("SMOKE victory=", gm.victory.visible)
+	print("SMOKE victory=", gm.victory.visible, " solved=", gm._solved.size(),
+		" total=", gm._total_portals)
 	# 7) Puerta Oculta del Tempo: bloqueada en el bosque mientras el duelo no
 	# sea ±50 ms; al registrar marcas perfectas en los 3 ritmos, se revela.
 	var door: ChallengePortal = null
@@ -153,5 +201,6 @@ func _ready() -> void:
 		and result_panel_ok and gm._active_portal == null
 		and door_locked_ok and door_open_ok and best_duelo_ok
 		and antipan_ok and early_free_ok and sync_ok
+		and fail_ok and retry_panel_ok and retry_ok and leave_ok
 		and demo_slots.size() == 7 and tap_results.size() == 14 and kb_ok)
 	get_tree().quit()

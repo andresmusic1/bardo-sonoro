@@ -264,8 +264,8 @@ func _on_solved(data: SpellChallengeData) -> void:
 	var r: Dictionary = _controller.last_result if _controller != null else {}
 	var text: String
 	if bool(r.get("rhythm", false)):
-		text = "Precisión %d%% (exigida %d%%) · perfectos %d · justos %d · fallados %d · ±%.0f ms · Rango: %s" % [
-			int(r.get("accuracy_pct", 0)), int(r.get("required_pct", 0)),
+		text = "Golpes %d/%d · exigido ±100 ms · perfectos %d · justos %d · fallados %d · ±%.0f ms · Rango: %s" % [
+			int(r.get("perfect", 0)) + int(r.get("ok", 0)), int(r.get("total", 0)),
 			int(r.get("perfect", 0)), int(r.get("ok", 0)), int(r.get("misses", 0)),
 			float(r.get("max_abs_ms", 0.0)), String(r.get("rank", "")),
 		]
