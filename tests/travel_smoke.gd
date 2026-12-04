@@ -54,8 +54,17 @@ func _ready() -> void:
 	print("SMOKE portals_in_valle=", gm.get_node_or_null("WorldMap/Portal_2") != null)
 	var pass_base: bool = gm.world.zone_name == "Valle Adormecido" and p1 != null and p1.activated
 
-	# R21: la puerta de salida de Ruinas del Sol debe caer sobre la puerta
-	# arqueada grande de la imagen de fondo (bosque_3.png, centro ~ (810,210) px).
+	# R26: la puerta de viaje de Ruinas del Sol debe calzar sobre la puerta
+	# DIBUJADA en la carta de fondo (bosque_3.png, 1536x1024). Medidas con
+	# perfiles de luminancia por columna y por fila: pilastra dorada izquierda
+	# x834, borde de hoja izquierda x880, junta central de las dos hojas x920
+	# (pico), borde de hoja derecha x956, pilastra derecha x960-970; ápex de la
+	# abertura y180 y dintel luminoso y270-287 (caida brusca en y290). O sea la
+	# silueta de la puerta del fondo es Rect2(878,180,80,107).
+	# Se comprueban tres cosas separadas: la celda "X" (lo que se pisa) en el
+	# dintel, el centro del dibujo en la silueta y el CUERPO visible de
+	# puerta.png (x247-1007, y37-1248 del lienzo 1254) contenido en la silueta
+	# con <= 8 px de holgura por lado.
 	var prev3: String = gm.world.zone_name
 	gm.player.position = gm.world.gate_position
 	var g3 := 0.0
@@ -70,8 +79,27 @@ func _ready() -> void:
 	var z2: float = maxf(1.0, maxf(ws2.x / vsize2.x, ws2.y / vsize2.y))
 	var s2: float = maxf(vsize2.x * z2 / float(tex.get_width()),
 		vsize2.y * z2 / float(tex.get_height()))
-	var px: Vector2 = (gm.world.gate_position - fondo.position) / s2
-	var door_ok: bool = gm.world.zone_name == "Ruinas del Sol" and px.x > 755.0 and px.x < 865.0 and px.y > 135.0 and px.y < 285.0
-	print("SMOKE gate_on_door=", door_ok, " zone=", gm.world.zone_name, " px=", px)
+	var gate_px: Vector2 = (gm.world.gate_position - fondo.position) / s2
+	var art: Node = gm.world.get_node("Gate/PuertaArt")
+	var art_px: Vector2 = (art.global_position - fondo.position) / s2
+	var open := Rect2(878, 180, 80, 107)      # silueta de la puerta dibujada
+	var landing := Rect2(870, 265, 90, 40)    # dintel luminoso / umbral
+	var mid: float = 1254.0 * 0.5
+	var b0: Vector2 = art.global_position + (Vector2(247.0, 37.0) - Vector2(mid, mid)) * art.scale.x
+	var b1: Vector2 = art.global_position + (Vector2(1007.0, 1248.0) - Vector2(mid, mid)) * art.scale.x
+	var body := Rect2((b0 - fondo.position) / s2, (b1 - b0) / s2)
+	var dx: float = body.get_center().x - open.get_center().x
+	var dy: float = body.end.y - open.end.y
+	var art_ok: bool = open.has_point(art_px)
+	var landing_ok: bool = landing.has_point(gate_px)
+	var body_ok: bool = bool(absf(dx) <= 8.0 and absf(dy) <= 12.0
+		and body.position.x >= open.position.x - 8.0
+		and body.end.x <= open.end.x + 8.0
+		and body.position.y >= open.position.y - 14.0)
+	var door_ok: bool = gm.world.zone_name == "Ruinas del Sol" and art_ok and landing_ok and body_ok
+	print("SMOKE gate_on_door=", door_ok, " zone=", gm.world.zone_name,
+		" celda px=", gate_px, " dibujo px=", art_px,
+		" cuerpo px=", body, " silueta=", open,
+		" dx=%.1f dy_base=%.1f" % [dx, dy])
 	print("SMOKE PASS=", pass_base and door_ok)
 	get_tree().quit()

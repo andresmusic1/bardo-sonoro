@@ -110,12 +110,15 @@ func _add_gate(center: Vector2) -> void:
 	cs.shape = shape
 	gate.add_child(cs)
 
-	# 1254 px de alto -> 120 px en pantalla, centrada sobre la celda.
+	# El PNG de puerta mide 1254 px de lado. La escala y el desplazamiento los
+	# declara cada zona (gate_art_scale / gate_art_offset) para que el dibujo
+	# calce sobre la puerta ilustrada en su carta, no solo sobre la celda.
 	var art := Sprite2D.new()
 	art.name = "PuertaArt"
 	art.texture = load("res://assets/cards/puerta.png")
-	art.scale = Vector2(0.0957, 0.0957)
-	art.position = Vector2(0, -6)
+	var sc: float = _zone.gate_art_scale if _zone != null else 0.0957
+	art.scale = Vector2(sc, sc)
+	art.position = _zone.gate_art_offset if _zone != null else Vector2(0, -6)
 	gate.add_child(art)
 
 	gate.body_entered.connect(func(body: Node2D) -> void:

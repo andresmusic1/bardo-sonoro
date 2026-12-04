@@ -7,7 +7,9 @@
 script = ExtResource("1")
 zone_name = "Ruinas del Sol"
 card = "res://assets/cards/bosque_3.png"
-grid = Array[String](["WWWWWWWWWWWWWWWW", "W....1..X......W", "W..............W", "W..P........2..W", "W..............W", "W..WWWW..WWWW..W", "W..............W", "W...3......4...W", "W..............W", "W..............W", "WWWWWWWWWWWWWWWW"])
+grid = Array[String](["WWWWWWWWWWWWWWWW", "W....1....X....W", "W..............W", "W..P........2..W", "W..............W", "W..WWWW..WWWW..W", "W..............W", "W...3......4...W", "W..............W", "W..............W", "WWWWWWWWWWWWWWWW"])
+gate_art_scale = 0.081
+gate_art_offset = Vector2(5.2, -44.5)
 challenge_ids = Array[int]([4, 5, 6, 7])
 timbre = "campana"
 floor_color = Color(0.235, 0.17, 0.115, 1)

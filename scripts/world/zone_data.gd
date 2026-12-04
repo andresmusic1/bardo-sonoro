@@ -20,6 +20,15 @@ extends Resource
 ## Imagen de carta de zona (el bosque ilustrado) que se muestra al llegar.
 @export var card: String = ""
 
+@export_group("Puerta de viaje")
+## Escala del PNG de puerta (lado original 1254 px) sobre el mundo de 48 px.
+## 0.0957 -> 120 px de alto, coherente con el bardo (108) y la tarjeta (150).
+@export var gate_art_scale: float = 0.0957
+## Desplazamiento del dibujo de la puerta respecto al centro de su celda, en
+## pixeles de mundo. Sirve para calzarla sobre la puerta dibujada en la carta:
+## en Ruinas del Sol la abertura ilustrada queda por encima de la celda andable.
+@export var gate_art_offset: Vector2 = Vector2(0, -6)
+
 @export var floor_color: Color = Color(0.115, 0.13, 0.2)
 @export var wall_color: Color = Color(0.23, 0.26, 0.4)
 @export var accent_color: Color = Color(0.32, 0.35, 0.52)
