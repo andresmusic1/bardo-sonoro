@@ -5,6 +5,9 @@
 export_web/
 export_windows/
 
+# Capturas de verificacion (evidencia local, no fuente)
+screenshots/
+
 # Temporales
 *.tmp
 ~$*
