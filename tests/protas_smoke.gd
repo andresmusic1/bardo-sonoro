@@ -24,6 +24,15 @@ func _ready() -> void:
 				"existe sprite " + id + "_" + suf)
 	_check(SaveSystem.SAVE_BUILD == 30, "SAVE_BUILD es 30")
 
+	# Los protas del mapa comparten altura de lienzo. `prep_sprite.py --scale 2`
+	# los saca a 216 px y se ven 2x mas altos que el bardo en el mundo: medir aqui.
+	var ref_h: int = (load("res://assets/sprites/bardo_idle.png") as Texture2D).get_height()
+	for p in Player.PROTAS:
+		for suf in ["idle", "glow", "walk"]:
+			var tex: Texture2D = load("res://assets/sprites/" + p[0] + "_" + suf + ".png")
+			_check(tex.get_height() == ref_h,
+				p[0] + "_" + suf + " mide " + str(tex.get_height()) + " px, deberia " + str(ref_h))
+
 	_test_title_picker()
 	await _frames(2)
 	_test_game_prota()
