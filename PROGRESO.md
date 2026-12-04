@@ -1,6 +1,6 @@
 # Bardo Sonoro — estado del desarrollo
 
-_Última sesión: 2026-11-29_
+_Última sesión: 2026-12-04_
 
 ## Fases completadas y validadas (smokes en PASS=true)
 
@@ -190,3 +190,22 @@ Blancas: A S D F G H J K L · Negras: W E T Y · Extras: O = Do#5, P = Re5 · Ri
 - **Sello R18:** `SAVE_BUILD = **26**` con export **`export_windows/BardoSonoro26.exe`** (`protas_smoke` chequea 26).
 - **Sello R19:** `SAVE_BUILD = **27**` con export **`export_windows/BardoSonoro27.exe`** (`protas_smoke` chequea 27).
 - **Pendiente de revisión humana:** colisión del jugador (r=7, offset (0,-3)) contra sprites de 83–153×216 px; OK del usuario sobre la Criatura BROAY. Los `*_preview.png` de `assets/sprites/` deben salir del export.
+
+
+## SFX Freesound (4/12 — ronda 22, CERRADA)
+
+- **5 sonidos CC0 descargados** a `assets/audio/freesound/` vía la API v2 de Freesound (helper `.hermes\scripts\freesound.py`, clave en `.hermes\freesound_api_key`, descarga en modo `preview` HQ → OGG). Cada `.ogg` lleva su `.json` de atribución (id, nombre, autor, licencia, URL de la página, calidad):
+  - `sfx_success_sparkle.ogg` — "Cartoon Wink Sparkle" de Qvantor (1.21 s) → reto resuelto / victoria.
+  - `sfx_fail_short.ogg` — "Startled Fall" de Jerimee (0.27 s) → hechizo fallido.
+  - `sfx_ui_click.ogg` — "UI Click Crisp" de Qvantor (0.13 s) → botones.
+  - `sfx_item_pickup.ogg` — "8-Bit Coin Pickup" de Qvantor (0.48 s) → reservado para el futuro inventario (aún sin evento de recogida en el juego).
+  - `sfx_magic_cast_test.ogg` — "Magic Spell Cast" de Qvantor (2.86 s) → apertura del portal del reto.
+- **Autoload nuevo `Sfx`** (`scripts/audio/sfx_player.gd`): un `AudioStreamPlayer` por evento con volumen fijo (click −12 dB, cast −10, fail −8, pickup −8, success −6) y API `Sfx.click() / success() / fail() / pickup() / cast() / has_sfx()`. En headless el `play()` se salta (DummyAudioServer). Todos los CC0: no exigen atribución, pero se conserva el JSON por trazabilidad.
+- **Enganches**: `spell_cast_overlay` (success en `_on_solved`, fail en `_on_failed`, click en «Reintentar/Repetir reto» y «Volver al bosque/Salir del reto»), `title_screen._make_button` y `pause_menu._make_button` (click en todos los botones), `game_main._open_challenge` (cast al entrar al portal) y `game_main._close_challenge` (success en la victoria). El teclado virtual **no** usa click para no pisar el sonido de la nota.
+- **Trampa Godot 4.7.2**: `OS.is_headless()` **no existe** en este build (`Parse Error: Static function "is_headless()" not found in base "GDScriptNativeClass"`) y un autoload que no compite **cuelga** el arranque headless (el smoke quedó colgado 180 s). Guardar con `DisplayServer.get_name() == "headless"`.
+- **Test nuevo `tests/sfx_freesound_smoke.tscn`** → `PASS SFX Freesound`: por cada SFX chequea asset importado (`AudioStream`), `.json` de atribución con licencia/autor, `Sfx.has_sfx(name)`; además parsea los 5 scripts tocados y ejercita los hooks del overlay (`_play_sfx`, `_on_ui_click`) sin crash.
+- `Sfx.enabled` **se guarda** en `partida.cfg` como `sfx_on` (igual que `musica_on`): `SaveSystem.save_game(..., prota, sfx_on)`, lo devuelve `load_game()`, `GameMain._ready` lo restaura en "Continuar" y `PauseMenu.open()` refresca las etiquetas de los dos toggles (los hijos se arman antes de `GameMain._ready`). **SAVE_BUILD 29 → 30** (un guardado de build 29 se descarta al cargar, comportamiento buscado del sello de construcción); `protas_smoke` actualizado a 30 y `music_smoke._test_save_flag` ahora valida ambos flags.
+- Toggle "Sonido" del menú de pausa: apaga solo los efectos de interfaz (`Sfx.set_enabled`) sin tocar la banda de fondo ni las notas de los retos. Chequeado en `music_smoke` (`_test_sfx_toggle`: ON→OFF→ON, texto del botón, `Sfx.click()` apagado no crashea). Trampa: el `CenterContainer` del menú es anónimo (`@CenterContainer@4`) → buscar con `find_child("BotonSonido", true)`, no `get_node("Opciones/...")`.
+- Fix de test desactualizado: `rhythm_flow` marcaba `RHYTHMSOLVED PASS=*** porque su aserción buscaba la palabra "Precisión" en la etiqueta del resultado, y desde la ronda 21 esa línea dice "Golpes 12/12 · exigido ±100 ms · … · Rango: Excelente". Aceptando ambas palabras queda `RHYTHMESC PASS=*** RHYTHMSOLVED PASS=*** (100 %, perfectos 12).
+- Suite tras los cambios (con el botón de Sonido y `sfx_on` en el guardado): sfx_freesound, protas (PASS=*** music (toggle de Sonido + flags `musica_on`/`sfx_on` en el guardado), map, travel, phase4 (3/3), phase5, phase7a, rhythm_flow (ESC 1 · resuelto 1) — **todos PASS**. Export **`export_windows/BardoSonoro30.exe`**.
+- **Pendiente para audio**: mezcla final (los SFX suenan sobre la banda a −12 dB; si el cast de 2.86 s tapa la demo rítmica, bajarlo a −14 dB o recortarlo), y asignar `pickup` cuando exista inventario real.

@@ -122,6 +122,7 @@ func _make_button(label: String) -> Button:
 	b.text = label
 	b.custom_minimum_size = Vector2(300, 46)
 	b.add_theme_font_size_override("font_size", 18)
+	b.pressed.connect(func() -> void: Sfx.click())
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.12, 0.13, 0.2)
 	st.border_color = Color(0.6, 0.52, 0.85)

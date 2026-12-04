@@ -1,6 +1,7 @@
 class_name PauseMenu
 extends Control
 ## Menu de pausa (ESC): Reanudar / Guardar partida / Volver al titulo.
+## + toggles "Musica" (banda de fondo) y "Sonido" (SFX de interfaz).
 ## Solo por codigo; los botones aceptan flechas + ENTER de forma nativa.
 
 signal save_requested
@@ -11,6 +12,7 @@ var _btn_resume: Button
 var _btn_save: Button
 var _btn_quit: Button
 var _music_btn: Button
+var _sfx_btn: Button
 var _status: Label
 
 
@@ -65,6 +67,15 @@ func _ready() -> void:
 		_music_btn.text = "Música: " + ("ON" if MusicPlayer.enabled else "OFF")
 	)
 
+	_sfx_btn = _make_button("Sonido", "efectos de interfaz (botones, hechizos)")
+	_sfx_btn.name = "BotonSonido"
+	_sfx_btn.text = "Sonido: " + ("ON" if Sfx.enabled else "OFF")
+	box.add_child(_sfx_btn)
+	_sfx_btn.pressed.connect(func() -> void:
+		Sfx.set_enabled(not Sfx.enabled)
+		_sfx_btn.text = "Sonido: " + ("ON" if Sfx.enabled else "OFF")
+	)
+
 	_status = Label.new()
 	_status.name = "Estado"
 	_status.visible = false
@@ -79,6 +90,7 @@ func _make_button(label: String, tip: String) -> Button:
 	b.tooltip_text = tip
 	b.custom_minimum_size = Vector2(0, 40)
 	b.add_theme_font_size_override("font_size", 16)
+	b.pressed.connect(func() -> void: Sfx.click())
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color(0.12, 0.13, 0.2)
 	st.border_color = Color(0.5, 0.55, 0.75)
@@ -99,6 +111,10 @@ func is_open() -> bool:
 func open() -> void:
 	_open = true
 	visible = true
+	# Refrescar los toggles: el guardado puede haber cambiado musica/sfx despues
+	# de armar el menu (GameMain._ready corre despues de los hijos).
+	_music_btn.text = "Música: " + ("ON" if MusicPlayer.enabled else "OFF")
+	_sfx_btn.text = "Sonido: " + ("ON" if Sfx.enabled else "OFF")
 	_btn_resume.grab_focus()
 
 

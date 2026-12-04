@@ -51,6 +51,7 @@ tap={
 [autoload]
 
 MusicPlayer="*res://scripts/audio/music_player.gd"
+Sfx="*res://scripts/audio/sfx_player.gd"
 
 [rendering]
 

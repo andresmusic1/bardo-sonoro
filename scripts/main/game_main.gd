@@ -82,6 +82,7 @@ func _ready() -> void:
 	var pending := SaveSystem.take_pending_load()
 	var start_zone := 0
 	MusicPlayer.enabled = bool(pending.get("musica_on", true))
+	Sfx.set_enabled(bool(pending.get("sfx_on", true)))   # "Sonido" también sobrevive al guardado
 	# Protas elegido en el titulo (o en el guardado): "bardo" es el pelirrojo.
 	_prota = String(pending.get("prota", SaveSystem.selected_prota))
 	player.set_prota(_prota)
@@ -220,6 +221,7 @@ func _open_challenge(portal: ChallengePortal) -> void:
 		return
 	_active_portal = portal
 	overlay.show_extra_note("")   # limpia avisos del reto anterior
+	Sfx.cast()   # el hechizo empieza a sonar al entrar al portal
 
 	player.enabled = false
 	overlay.visible = true
@@ -320,7 +322,7 @@ func _save_game() -> bool:
 			"pct": _rhythm_best[k]["pct"],
 			"rank": _rhythm_best[k]["rank"],
 		})
-	return SaveSystem.save_game(_zone_index, ids, JSON.stringify(stats), MusicPlayer.enabled, _prota)
+	return SaveSystem.save_game(_zone_index, ids, JSON.stringify(stats), MusicPlayer.enabled, _prota, Sfx.enabled)
 
 
 func _on_challenge_failed(_reason: String) -> void:
@@ -341,6 +343,7 @@ func _close_challenge() -> void:
 	_active_portal = null
 	if _solved.size() >= _total_portals and not _victory_shown:
 		_victory_shown = true
+		Sfx.success()
 		victory.show_victory()
 
 

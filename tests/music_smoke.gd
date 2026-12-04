@@ -19,6 +19,7 @@ func _ready() -> void:
 	await _test_title_backdrop()
 	await _test_forest_background()
 	await _test_toggle()
+	await _test_sfx_toggle()
 	await _test_save_flag()
 	var passed := not fail
 	print("MUSIC_SMOKE PASS=***" + str(passed))
@@ -131,6 +132,30 @@ func _test_toggle() -> void:
 	_vol(p, -12.0, "re-encendido sube a -12 dB")
 
 
+## Toggle "Sonido" del menu de pausa: apaga los SFX sin tocar la musica.
+func _test_sfx_toggle() -> void:
+	var menu_script: GDScript = load("res://scripts/ui/pause_menu.gd")
+	var menu: Control = menu_script.new()
+	add_child.call_deferred(menu)
+	await _frames(2)
+	# El CenterContainer del menu no tiene nombre -> busqueda recursiva.
+	var btn: Button = menu.find_child("BotonSonido", true, false) as Button
+	_check(btn != null, "el menu de pausa tiene boton Sonido")
+	if btn != null:
+		_check(btn.text == "Sonido: ON", "boton Sonido arranca en ON")
+		btn.emit_signal("pressed")
+		_check(not Sfx.enabled, "pressed apaga los SFX")
+		_check(btn.text == "Sonido: OFF", "el boton refleja OFF")
+		Sfx.click()   # con SFX apagados no debe crashear
+		btn.emit_signal("pressed")
+		_check(Sfx.enabled, "pressed vuelve a encender los SFX")
+		_check(btn.text == "Sonido: ON", "el boton refleja ON")
+	_check(Sfx.has_sfx("click") and Sfx.has_sfx("success") and Sfx.has_sfx("fail"),
+			"Sfx tiene click/success/fail")
+	menu.queue_free()
+	await _frames(2)
+
+
 ## El suelo de cada zona es la imagen del bosque de esa zona (zona 1 = bosque 1).
 func _test_forest_background() -> void:
 	var game: Node = load("res://scenes/main/game_main.tscn").instantiate()
@@ -143,13 +168,16 @@ func _test_forest_background() -> void:
 	await _frames(2)
 
 
-## La preferencia de musica viaja dentro del guardado (musica_on).
+## Las preferencias de musica y de SFX viajan dentro del guardado.
 func _test_save_flag() -> void:
 	SaveSystem.enabled = true
-	SaveSystem.save_game(0, [1], "", false)
+	SaveSystem.save_game(0, [1], "", false, "bardo", false)
 	var data := SaveSystem.load_game()
 	_check(data.get("musica_on", true) == false, "flag musica viaja en el guardado")
-	SaveSystem.save_game(0, [1], "", true)
-	_check(SaveSystem.load_game().get("musica_on", false) == true, "flag ON viaja en el guardado")
+	_check(data.get("sfx_on", true) == false, "flag sonido viaja en el guardado")
+	SaveSystem.save_game(0, [1], "", true, "bardo", true)
+	var back := SaveSystem.load_game()
+	_check(back.get("musica_on", false) == true, "flag ON viaja en el guardado")
+	_check(back.get("sfx_on", false) == true, "flag sonido ON viaja en el guardado")
 	SaveSystem.delete_save()
 	SaveSystem.enabled = false

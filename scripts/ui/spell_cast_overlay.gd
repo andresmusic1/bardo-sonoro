@@ -12,6 +12,14 @@ signal tap_pressed
 
 @export var next_label_text: String = "Siguiente"  # en el mapa se usa como "Atras"
 
+const SFX_DIR := "res://assets/audio/freesound/"
+
+# Los SFX los administra el autoload Sfx (scripts/audio/sfx_player.gd):
+# un AudioStreamPlayer por evento, con su .json de atribucion al lado.
+@export var sfx_success_name: String = "success"
+@export var sfx_fail_name: String = "fail"
+@export var sfx_click_name: String = "click"
+
 var _title: Label
 var _hint: Label
 var _sequence_label: Label
@@ -98,6 +106,29 @@ func _ready() -> void:
 	_build_buttons()
 	_build_failure_bar()
 	_build_dots(4)
+	_connect_button_sfx()
+
+
+## Click de interfaz en los botones del panel de resultado (el audio global
+## lo pone el autoload Sfx; aqui solo se engancha la senal).
+func _connect_button_sfx() -> void:
+	for btn: Button in [_btn_left, _btn_right]:
+		if btn != null and not btn.pressed.is_connected(_on_ui_click):
+			btn.pressed.connect(_on_ui_click)
+
+
+func _on_ui_click() -> void:
+	_play_sfx(sfx_click_name)
+
+
+func _play_sfx(sfx_name: String) -> void:
+	if has_sfx(sfx_name):
+		Sfx.play(sfx_name)
+
+
+## El SFX esta disponible (autoload + asset presente).
+func has_sfx(sfx_name: String) -> bool:
+	return Sfx != null and Sfx.has_sfx(sfx_name)
 
 
 ## Enlaza el reloj: puntos del compas + cursor de la partitura.
@@ -259,6 +290,7 @@ func _on_progress(current: int, total: int) -> void:
 
 func _on_solved(data: SpellChallengeData) -> void:
 	_set_feedback("✦ ¡Hechizo '%s' resuelto! ✦" % data.title, Color(1.0, 0.85, 0.35))
+	_play_sfx(sfx_success_name)
 	# Panel de resultado: el juego espera a que el jugador lo vea (se quito el
 	# cierre automatico a los 1.3 s en game_main).
 	var r: Dictionary = _controller.last_result if _controller != null else {}
@@ -278,6 +310,7 @@ func _on_solved(data: SpellChallengeData) -> void:
 
 func _on_failed(reason: String) -> void:
 	_set_feedback("Hechizo fallido: %s" % reason, Color(1.0, 0.5, 0.5))
+	_play_sfx(sfx_fail_name)
 	if _failure_bar != null:
 		_failure_label.text = "¿Quieres intentarlo otra vez? La partitura queda visible para ver qué golpe falló."
 		_failure_bar.visible = true
