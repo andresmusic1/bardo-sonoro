@@ -19,6 +19,7 @@ const CASES: Array[String] = [
 	"step_a|sfx_step_a.ogg",
 	"step_b|sfx_step_b.ogg",
 	"talk|sfx_interact_chime.ogg",
+	"door|sfx_door_open.ogg",
 ]
 
 const PARSE_CHECK: Array[String] = [
@@ -140,14 +141,64 @@ func _ready() -> void:
 	# Con "Sonido: OFF" no deben salir pasos ni chimes.
 	Sfx.set_enabled(false)
 	Sfx.step_calls = 0
+	Sfx.play_calls.clear()
 	Sfx.step()
 	Sfx.talk()
-	if Sfx.step_calls != 0:
-		print("FAIL pasos/chimes con Sonido OFF")
+	Sfx.door()
+	if Sfx.step_calls != 0 or not Sfx.play_calls.is_empty():
+		print("FAIL pasos/chimes/puerta con Sonido OFF: ", Sfx.play_calls)
 		ok = false
 	else:
-		print("OK Sonido OFF: sin pasos ni chimes")
+		print("OK Sonido OFF: sin pasos, chimes ni puertas")
 	Sfx.set_enabled(true)
+
+	## --- Ronda 24: nivel de los pasos y puerta de reto enganchada ---
+	# Los .ogg de pasos se normalizaron a pico -3 dBFS; con un volumen mas
+	# bajo que -24 dB vuelven a quedar invisibles bajo la banda (-12 dBFS).
+	for step_name: String in ["step_a", "step_b"]:
+		var vol := float(Sfx.SFX_TABLE[step_name][1])
+		if vol < -24.0:
+			print("FAIL nivel de ", step_name, ": ", vol, " dB (quedan inaudibles)")
+			ok = false
+		else:
+			print("OK nivel ", step_name, ": ", vol, " dB sobre un pico normalizado")
+
+	# El juego real abre la puerta al entrar al portal y al viajar de zona.
+	var gm: Node = load("res://scenes/main/game_main.tscn").instantiate()
+	add_child.call_deferred(gm)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Sfx.play_calls.clear()
+	gm.call("_travel_next")
+	if int(Sfx.play_calls.get("door", 0)) < 1:
+		print("FAIL viajar de zona no suena a puerta")
+		ok = false
+	await get_tree().create_timer(1.8).timeout   # termina el fundido de viaje
+	gm.set("_traveling", false)
+	# Ojo: el viaje LIBERO los portales anteriores y creo estos nuevos.
+	var portals: Array = gm.get("_portals")
+	if portals.is_empty():
+		print("FAIL el juego no genero portales")
+		ok = false
+	else:
+		var portal: ChallengePortal = portals[0]
+		gm.set("_active_portal", null)
+		var player_node: CharacterBody2D = gm.get_node("Player")
+		player_node.enabled = true
+		gm.call("_open_challenge", portal)
+		if int(Sfx.play_calls.get("door", 0)) < 2:
+			print("FAIL entrar al portal no suena a puerta (play_calls=", Sfx.play_calls, ")")
+			ok = false
+		else:
+			print("OK puerta de reto: viaje + portal disparan Sfx.door() (",
+					Sfx.play_calls, ")")
+		if int(Sfx.play_calls.get("cast", 0)) < 1:
+			print("FAIL el reto no dispara el cast")
+			ok = false
+		gm.call("_close_challenge")
+		await get_tree().process_frame
+		gm.queue_free()
+		await get_tree().process_frame
 
 	print("PASS SFX Freesound" if ok else "FAIL SFX Freesound")
 	get_tree().quit(0 if ok else 1)

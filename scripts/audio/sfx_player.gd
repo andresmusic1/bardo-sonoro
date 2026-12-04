@@ -6,18 +6,25 @@ extends Node
 const SFX_DIR := "res://assets/audio/freesound/"
 
 ## nombre -> [archivo, volumen_db]
+## Los SFX de interfaz picocean cerca de 0 dBFS en su .ogg, así que el dB de
+## la tabla es casi su volumen absoluto en el juego (banda: pico -12 dBFS).
+## Los pasos y la puerta se normalizaron con ffmpeg a pico -3 dBFS (los
+## originales sin procesar quedan en raw/): sin eso picoceaban a -26 dBFS y
+## con -26 dB de volumen quedaban 40 dB por debajo de la banda (inaudibles).
 const SFX_TABLE := {
 	"click": ["sfx_ui_click.ogg", -12.0],
 	"success": ["sfx_success_sparkle.ogg", -6.0],
 	"fail": ["sfx_fail_short.ogg", -8.0],
 	"pickup": ["sfx_item_pickup.ogg", -8.0],
 	"cast": ["sfx_magic_cast_test.ogg", -10.0],
-	## Pasos muy suaves (hojas): -26 dB para quedar por debajo de la banda
-	## (-12) y del ambiente, que es lo que se busca al caminar.
-	"step_a": ["sfx_step_a.ogg", -26.0],
-	"step_b": ["sfx_step_b.ogg", -25.0],
+	## Pasos de hoja, muy suaves: pico absoluto -25 dBFS, al nivel del chime
+	## del consejo (que sí se escucha) pero 13 dB bajo la banda.
+	"step_a": ["sfx_step_a.ogg", -22.0],
+	"step_b": ["sfx_step_b.ogg", -22.0],
 	## Chime corto de interaccion (llegar a un sabio / abrir su consejo).
 	"talk": ["sfx_interact_chime.ogg", -16.0],
+	## Puerta/portal al entrar a un reto: pico absoluto -20 dBFS.
+	"door": ["sfx_door_open.ogg", -17.0],
 }
 
 ## Minimo entre dos pasos (ms): si el jugador cambia de direccion o el FPS
@@ -32,6 +39,10 @@ var step_calls := 0
 ## Los SFX de interfaz se pueden apagar desde el menu de pausa sin tocar la
 ## musica de fondo ni las notas de los retos (apagar: Sfx.enabled = false).
 var enabled := true
+
+## nombre -> veces que se disparo. Cuenta tambien en headless, donde el
+## play() del AudioStreamPlayer es no-op ( DummyAudioServer ).
+var play_calls: Dictionary = {}
 
 var _players: Dictionary = {}
 
@@ -57,6 +68,7 @@ func play(name: String) -> void:
 	var player: AudioStreamPlayer = _players.get(name)
 	if player == null or player.stream == null:
 		return
+	play_calls[name] = int(play_calls.get(name, 0)) + 1
 	if DisplayServer.get_name() == "headless":
 		return   # DummyAudioServer: play() es no-op en headless
 	player.play()
@@ -119,6 +131,12 @@ func cast() -> void:
 ## consejo (lo llama GameMain._open_dialogue).
 func talk() -> void:
 	play("talk")
+
+
+## Puerta de reto: el bardo entra por un portal y se abre su minijuego
+## (lo llama GameMain._open_challenge).
+func door() -> void:
+	play("door")
 
 
 ## Sonido disponible? (lo usan los smokes y el menu de opciones).

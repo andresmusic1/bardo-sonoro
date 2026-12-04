@@ -199,6 +199,7 @@ func _travel_next() -> void:
 		return
 	_traveling = true
 	player.enabled = false
+	Sfx.door()   # cruzar a la siguiente zona tambien suena a puerta
 
 	var fade := $Fade/ColorRect
 	var tween := create_tween()
@@ -221,7 +222,7 @@ func _open_challenge(portal: ChallengePortal) -> void:
 		return
 	_active_portal = portal
 	overlay.show_extra_note("")   # limpia avisos del reto anterior
-	Sfx.cast()   # el hechizo empieza a sonar al entrar al portal
+	Sfx.door()   # la puerta del reto se abre al entrar al portal
 
 	player.enabled = false
 	overlay.visible = true
@@ -233,6 +234,7 @@ func _open_challenge(portal: ChallengePortal) -> void:
 ## "Escalera de Re") el teclado se amplia para que siempre sea alcanzable.
 func _on_challenge_started(data: SpellChallengeData) -> void:
 	var rhythm := data.challenge_type == SpellChallengeData.ChallengeType.RHYTHM
+	Sfx.cast()   # ya dentro del reto: el hechizo empieza a sonar
 	keyboard.visible = not rhythm
 	if not rhythm:
 		var hi := 72   # Do5: rango base Do4..Do5

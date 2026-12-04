@@ -11,5 +11,6 @@
   "quality": "hq_preview",
   "file": "D:\\PROYECTOS IA\\JUEGOS\\RPG\\assets\\audio\\freesound\\sfx_step_b.ogg",
   "size_bytes": 7289,
-  "attribution": "\"Footstep Leaves 2\" by AardsReal (http://creativecommons.org/publicdomain/zero/1.0/) via Freesound"
+  "attribution": "\"Footstep Leaves 2\" by AardsReal (http://creativecommons.org/publicdomain/zero/1.0/) via Freesound",
+  "post_processed": "ffmpeg volume=+21.0 dB + libvorbis q7; pico normalizado a -3 dBFS (original intacto en .hermes/audio_raw/bardo-sonoro/)"
 }
