@@ -8,7 +8,7 @@ extends Node
 const SR := 22050
 const SECONDS := 6.0
 const BASE_DB := -20.0
-const DUCK_DB := -34.0
+const DUCK_DB := -40.0   # igual que la banda: durante el minijuego casi nada
 
 ## Ambiente APAGADO por decision de playtest (29/11): el drone grave del
 ## bucle se percibe como un zumbido constante molesto. El fondo del juego

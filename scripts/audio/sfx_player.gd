@@ -12,7 +12,22 @@ const SFX_TABLE := {
 	"fail": ["sfx_fail_short.ogg", -8.0],
 	"pickup": ["sfx_item_pickup.ogg", -8.0],
 	"cast": ["sfx_magic_cast_test.ogg", -10.0],
+	## Pasos muy suaves (hojas): -26 dB para quedar por debajo de la banda
+	## (-12) y del ambiente, que es lo que se busca al caminar.
+	"step_a": ["sfx_step_a.ogg", -26.0],
+	"step_b": ["sfx_step_b.ogg", -25.0],
+	## Chime corto de interaccion (llegar a un sabio / abrir su consejo).
+	"talk": ["sfx_interact_chime.ogg", -16.0],
 }
+
+## Minimo entre dos pasos (ms): si el jugador cambia de direccion o el FPS
+## baja, no se machaca el mismo paso.
+const STEP_MIN_GAP_MS := 180
+
+var _step_alternate := false
+var _step_last_ms := -100000
+## Pasos emitidos (lo lee el smoke para verificar la cadencia del caminar).
+var step_calls := 0
 
 ## Los SFX de interfaz se pueden apagar desde el menu de pausa sin tocar la
 ## musica de fondo ni las notas de los retos (apagar: Sfx.enabled = false).
@@ -47,6 +62,30 @@ func play(name: String) -> void:
 	player.play()
 
 
+## Paso suave al caminar. Alterna dos grabaciones y mueve el tono unas
+## centesimas para que la cadencia no suene a maquina de escribir.
+## Devuelve true cuando el paso realmente se emite (los smokes lo cuentan,
+## porque en headless play() es no-op).
+func step() -> bool:
+	if not enabled:
+		return false
+	var name: String = "step_b" if _step_alternate else "step_a"
+	var player: AudioStreamPlayer = _players.get(name)
+	if player == null or player.stream == null:
+		return false
+	var now := Time.get_ticks_msec()
+	if now - _step_last_ms < STEP_MIN_GAP_MS:
+		return false
+	_step_last_ms = now
+	_step_alternate = not _step_alternate
+	step_calls += 1
+	player.pitch_scale = 0.96 + randf() * 0.10
+	if DisplayServer.get_name() == "headless":
+		return true
+	player.play()
+	return true
+
+
 func set_enabled(on: bool) -> void:
 	enabled = on
 	if not on:
@@ -74,6 +113,12 @@ func pickup() -> void:
 
 func cast() -> void:
 	play("cast")
+
+
+## Chime corto de interaccion: el bardo llega a un sabio y va a recibir su
+## consejo (lo llama GameMain._open_dialogue).
+func talk() -> void:
+	play("talk")
 
 
 ## Sonido disponible? (lo usan los smokes y el menu de opciones).

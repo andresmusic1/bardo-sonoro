@@ -71,14 +71,15 @@ func _test_stream() -> void:
 		_check(p.is_playing(), "musica suena tras play_music()")
 
 
-## Fundido de entrada a -12 dB y ducking a -24 dB durante el reto.
+## Fundido de entrada a -12 dB y ducking a -40 dB durante el minijuego.
 func _test_fade_duck() -> void:
 	var p := _player()
 	await _wait(3.6)
 	_vol(p, -12.0, "fundido de entrada llega a -12 dB")
+	_check(MusicPlayer.DUCK_DB == -40.0, "el ducking apunta a -40 dB")
 	MusicPlayer.set_duck(true)
 	await _wait(0.6)
-	_vol(p, -24.0, "ducking a -24 dB")
+	_vol(p, -40.0, "ducking a -40 dB (banda casi inaudible)")
 	MusicPlayer.set_duck(false)
 	await _wait(0.6)
 	_vol(p, -12.0, "el fondo vuelve a -12 dB")
@@ -95,7 +96,7 @@ func _test_game_integration() -> void:
 	var ritmo: SpellChallengeData = load("res://resources/challenges/ritmo_corcheas.tres")
 	game._on_challenge_started(ritmo)
 	await _wait(0.6)
-	_vol(p, -24.0, "reto abierto: fondo agachado a -24 dB")
+	_vol(p, -40.0, "reto abierto: fondo agachado a -40 dB")
 	game._close_challenge()
 	await _wait(0.6)
 	_vol(p, -12.0, "reto cerrado: fondo vuelve a -12 dB")

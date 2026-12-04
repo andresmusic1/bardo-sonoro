@@ -276,6 +276,9 @@ func _open_dialogue(npc: BardNpc) -> void:
 	if npc.data == null:
 		return
 	player.enabled = false
+	# Chime corto de interaccion: avisa de que el sabio va a dar su consejo
+	# (suena una sola vez por acercamiento, no cada frame).
+	Sfx.talk()
 	dialogue.open(npc.data)
 
 

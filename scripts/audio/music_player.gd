@@ -1,14 +1,17 @@
 extends Node
 ## Musica de fondo global (autoload MusicPlayer): Soundtrack.mp3 en bucle
 ## perfecto, acompanando titulo, juego y viajes sin cortes. Base -12 dB;
-## durante un reto de notes/ritmo se "agacha" a -24 dB para no tapar el
-## metronomo ni las notas (regla de silencio de los minijuegos de oido).
-## El menu de pausa enciende/apaga la musica y el estado se guarda en la
-## partida. En headless se reproduce sin dispositivo de audio sin crashear.
+## durante un minijuego (retos de notes/ritmo/patrones) se "agacha" a -40 dB,
+## prácticamente inaudible, para que el metrónomo y las notas queden solos
+## (regla de silencio de los minijuegos de oído). El nivel vuelve a -12 dB al
+## cerrar el reto. El menu de pausa enciende/apaga la musica y el estado se
+## guarda en la partida. En headless se reproduce sin dispositivo de audio.
 
 const STREAM_PATH := "res://assets/audio/soundtrack.mp3"
 const BASE_DB := -12.0
-const DUCK_DB := -24.0
+## -40 dB sobre la base de -12: la banda baja 28 dB durante el minijuego,
+## apenas se percibe (petición de la ronda 23: "que no se escuche practicamente").
+const DUCK_DB := -40.0
 const FADE_IN := 3.0
 const FADE_OUT := 0.5
 

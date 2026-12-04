@@ -6,8 +6,13 @@ extends CharacterBody2D
 
 const SPEED := 230.0
 
+## Cadencia de los pasos suaves (s). Una zancada cada ~0.42 s encaja con el
+## ciclo de caminar (2 frames a 5 fps) y con los 230 px/s.
+const STEP_INTERVAL := 0.42
+
 var enabled := true
 var facing := Vector2.DOWN
+var _step_timer := STEP_INTERVAL   # arranca lleno: el primer paso suena enseguida
 
 var _sprite: AnimatedSprite2D
 
@@ -79,7 +84,7 @@ func set_prota(prota: String) -> void:
 	_sprite.play()
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not enabled:
 		velocity = Vector2.ZERO
 		_set_anim("idle")
@@ -90,8 +95,15 @@ func _physics_process(_delta: float) -> void:
 		facing = dir.normalized()
 		_sprite.flip_h = facing.x < 0.0
 		_set_anim("walk")
+		# Pasos muy suaves (-26 dB) mientras camina: se oye el bosque bajo
+		# la musica, no por encima.
+		_step_timer += delta
+		if _step_timer >= STEP_INTERVAL:
+			_step_timer = 0.0
+			Sfx.step()
 	else:
 		_set_anim("idle")
+		_step_timer = STEP_INTERVAL   # al volver a andar, el paso no espera
 	move_and_slide()
 
 

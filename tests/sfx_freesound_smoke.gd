@@ -16,14 +16,19 @@ const CASES: Array[String] = [
 	"click|sfx_ui_click.ogg",
 	"pickup|sfx_item_pickup.ogg",
 	"cast|sfx_magic_cast_test.ogg",
+	"step_a|sfx_step_a.ogg",
+	"step_b|sfx_step_b.ogg",
+	"talk|sfx_interact_chime.ogg",
 ]
 
 const PARSE_CHECK: Array[String] = [
 	"res://scripts/audio/sfx_player.gd",
+	"res://scripts/audio/music_player.gd",
 	"res://scripts/ui/spell_cast_overlay.gd",
 	"res://scripts/ui/title_screen.gd",
 	"res://scripts/ui/pause_menu.gd",
 	"res://scripts/main/game_main.gd",
+	"res://scripts/player/player.gd",
 ]
 
 
@@ -90,6 +95,59 @@ func _ready() -> void:
 
 	overlay.queue_free()
 	await get_tree().process_frame
+
+	## --- Ronda 23: ducking a -40 dB, pasos al caminar y chime del sabio ---
+	if MusicPlayer.DUCK_DB > -38.0:
+		print("FAIL ducking de la banda: deberia ser -40 dB, es ", MusicPlayer.DUCK_DB)
+		ok = false
+	else:
+		print("OK ducking: banda agachada a ", MusicPlayer.DUCK_DB, " dB en el minijuego")
+
+	# El chime de interaccion (acercarse a un sabio) corre sin crash.
+	Sfx.talk()
+
+	# Un bardo caminando de verdad emite pasos con cadencia.
+	Sfx.step_calls = 0
+	var walker := Player.new()
+	var shape := CollisionShape2D.new()
+	shape.shape = CircleShape2D.new()
+	walker.add_child(shape)
+	add_child.call_deferred(walker)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Input.action_press("move_right")
+	await get_tree().create_timer(1.0).timeout
+	Input.action_release("move_right")
+	var steps := Sfx.step_calls
+	walker.queue_free()
+	if steps < 2:
+		print("FAIL pasos al caminar: ", steps, " en 1 s de walking")
+		ok = false
+	else:
+		print("OK pasos al caminar: ", steps, " en 1 s (cadencia ", Player.STEP_INTERVAL, " s)")
+
+	# El gap minimo evita machacar el paso (cambio de direccion, FPS bajos).
+	await get_tree().create_timer(0.3).timeout   # deja pasar el ultimo paso del walking
+	Sfx.step_calls = 0
+	var first := Sfx.step()
+	var second := Sfx.step()
+	if not first or second:
+		print("FAIL gap minimo de pasos (first=", first, ", second=", second, ")")
+		ok = false
+	else:
+		print("OK gap minimo: 1 paso por frame, el siguiente espera ", Sfx.STEP_MIN_GAP_MS, " ms")
+
+	# Con "Sonido: OFF" no deben salir pasos ni chimes.
+	Sfx.set_enabled(false)
+	Sfx.step_calls = 0
+	Sfx.step()
+	Sfx.talk()
+	if Sfx.step_calls != 0:
+		print("FAIL pasos/chimes con Sonido OFF")
+		ok = false
+	else:
+		print("OK Sonido OFF: sin pasos ni chimes")
+	Sfx.set_enabled(true)
 
 	print("PASS SFX Freesound" if ok else "FAIL SFX Freesound")
 	get_tree().quit(0 if ok else 1)
