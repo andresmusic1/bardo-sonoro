@@ -7,7 +7,7 @@
 script = ExtResource("1")
 zone_name = "Bosque Susurrante"
 card = "res://assets/cards/bosque_2.png"
-grid = Array[String](["WWWWWWWWWWWWWWWW", "W..2........3..W", "W..............W", "W..P...........W", "W.....WWWW.....W", "W..............W", "W....1.........W", "W..............W", "W............4.W", "W.X............W", "WWWWWWWWWWWWWWWW"])
+grid = Array[String](["WWWWWWWWWWWWWWWW", "W..2........3..W", "W..............W", "W..P...........W", "W.....WWWW.....W", "W........X.....W", "W....1.........W", "W..............W", "W............4.W", "W..............W", "WWWWWWWWWWWWWWWW"])
 challenge_ids = Array[int]([8, 10, 6, 9])
 hidden_challenge_ids = Array[int]([9])
 timbre = "flauta"
@@ -17,3 +17,5 @@ accent_color = Color(0.35, 0.55, 0.4, 1)
 npcs = {
 "8,7": ExtResource("2")
 }
+gate_art_scale = 0.0957
+gate_art_offset = Vector2(-12.0, -57.8)

@@ -5,13 +5,25 @@ extends Node
 ## pixeles, no a ojo. No escribe la partida real.
 ## Correr en modo ventana: en headless get_viewport().get_texture() devuelve null.
 
-## Medido sobre assets/cards/bosque_3.png (1536x1024) con perfiles de luminancia
-## por columna y por fila: pilastra dorada izquierda ~x834, borde de hoja
-## izquierda x880, junta central de las dos hojas x920 (pico maximo), borde de
-## hoja derecha x956, pilastra derecha x960-970; apice de la abertura y180,
-## dintel luminoso y270-287 (caida brusca en y290). Marco dorado x834-980.
-const DOOR_OPEN := Rect2(878, 180, 80, 107)    # silueta de la puerta dibujada
-const DOOR_FRAME := Rect2(834, 140, 146, 190)  # marco dorado con pilastras
+## Siluetas medidas sobre los PNG originales (1536x1024) con perfiles de
+## luminancia por columna y por fila, no a ojo:
+##  bosque_3.png (Ruinas): pilastra dorada x834, hoja izquierda x880, junta de
+##    las dos hojas x920 (pico), hoja derecha x956, apice y180, dintel luminoso
+##    y270-287. Marco dorado x834-980.
+##  bosque_1.png (Valle): jambas x740..820, emblema dorado (clave de sol)
+##    centroid (781, 491), umbral/escalones luminosos y528 (pico de fila 114
+##    contra 60-70) y y548-550. Arco de piedra: apice ~y394.
+##  bosque_2.png (Bosque Susurrante): arco organico de ramas; panel azul con
+##    centroid x843, troncos-jambas luminosos x804 y x884 (min interior
+##    x834-854), escalon luminoso y513-516 (pico de fila 232 contra ~100).
+##    Apice del arco ~y345.
+const SILUETAS := {
+	"bosque_3.png": {"open": Rect2(878, 180, 80, 107), "frame": Rect2(834, 140, 146, 190)},
+	"bosque_1.png": {"open": Rect2(660, 394, 185, 134), "frame": Rect2(620, 350, 260, 195)},
+	"bosque_2.png": {"open": Rect2(795, 345, 90, 169), "frame": Rect2(770, 320, 160, 200)},
+}
+var DOOR_OPEN := Rect2(878, 180, 80, 107)    # se resuelve segun la carta cargada
+var DOOR_FRAME := Rect2(834, 140, 146, 190)
 ## Cuerpo visible de assets/cards/puerta.png (alpha>60) dentro del lienzo 1254.
 const ART_BODY := Rect2(247, 37, 760, 1211)
 const ART_CANVAS := 1254.0
@@ -24,11 +36,18 @@ func _ready() -> void:
 	gm = load("res://scenes/main/game_main.tscn").instantiate()
 	add_child(gm)
 	await get_tree().create_timer(1.2).timeout
-	gm.call("_load_zone", 1)
+	var zidx: int = 1
+	var env: String = OS.get_environment("PROBE_ZONE")
+	if env.is_valid_int():
+		zidx = env.to_int()
+	gm.call("_load_zone", zidx)
 	await get_tree().create_timer(1.5).timeout
 
 	var world: Node = gm.world
 	var fondo: Node = world.get_node("Fondo")
+	var cfg: Dictionary = SILUETAS[fondo.get_texture().resource_path.get_file()]
+	DOOR_OPEN = cfg["open"]
+	DOOR_FRAME = cfg["frame"]
 	var s: float = fondo.scale.x
 	var bgpos: Vector2 = fondo.position
 	var art: Node = world.get_node("Gate/PuertaArt")

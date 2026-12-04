@@ -7,7 +7,9 @@
 script = ExtResource("1")
 zone_name = "Valle Adormecido"
 card = "res://assets/cards/bosque_1.png"
-grid = Array[String](["WWWWWWWWWWWWWWWWWWWW", "W...1......2.......W", "W..................W", "W....P........3....W", "W..................W", "W..WWWW....WWWW....W", "W..................W", "W.................XW", "W..................W", "W..................W", "WWWWWWWWWWWWWWWWWWWW"])
+grid = Array[String](["WWWWWWWWWWWWWWWWWWWW", "W...1......2.......W", "W..................W", "W....P........3....W", "W..................W", "W..WWWW..X.WWWW....W", "W..................W", "W..................W", "W..................W", "W..................W", "WWWWWWWWWWWWWWWWWWWW"])
+gate_art_scale = 0.0957
+gate_art_offset = Vector2(10.7, -46.1)
 challenge_ids = Array[int]([1, 2, 3])
 timbre = "lira"
 floor_color = Color(0.125, 0.185, 0.13, 1)
