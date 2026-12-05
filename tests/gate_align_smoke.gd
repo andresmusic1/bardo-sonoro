@@ -51,10 +51,10 @@ func _check_zone(gm) -> void:
 	var fondo = gm.world.get_node("Fondo")
 	var tex = fondo.get_texture()
 	var card: String = tex.resource_path.get_file()
-	var vsize := Vector2(1280.0, 720.0)
-	var ws: Vector2 = gm.world.world_size
-	var z: float = maxf(1.0, maxf(ws.x / vsize.x, ws.y / vsize.y))
-	var s: float = maxf(vsize.x * z / float(tex.get_width()), vsize.y * z / float(tex.get_height()))
+	# El factor de la carta se lee del propio nodo Fondo (no se recalcula aqui):
+	# si world_map cambia como escala la carta, la prueba no se queda midiendo
+	# con una formula vieja.
+	var s: float = fondo.scale.x
 	var art: Node = gm.world.get_node("Gate/PuertaArt")
 	var mid: float = ART_CANVAS * 0.5
 	var b0: Vector2 = art.global_position + (ART_BODY.position - Vector2(mid, mid)) * art.scale.x

@@ -74,11 +74,8 @@ func _ready() -> void:
 	await get_tree().create_timer(1.2).timeout
 	var fondo = gm.world.get_node("Fondo")
 	var tex = fondo.get_texture()
-	var vsize2: Vector2 = Vector2(1280.0, 720.0)
-	var ws2: Vector2 = gm.world.world_size
-	var z2: float = maxf(1.0, maxf(ws2.x / vsize2.x, ws2.y / vsize2.y))
-	var s2: float = maxf(vsize2.x * z2 / float(tex.get_width()),
-		vsize2.y * z2 / float(tex.get_height()))
+	# El factor de la carta se lee del nodo Fondo (no se recalcula aqui).
+	var s2: float = fondo.scale.x
 	var gate_px: Vector2 = (gm.world.gate_position - fondo.position) / s2
 	var art: Node = gm.world.get_node("Gate/PuertaArt")
 	var art_px: Vector2 = (art.global_position - fondo.position) / s2

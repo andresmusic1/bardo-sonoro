@@ -135,6 +135,10 @@ func _make_tileset(zone: ZoneData) -> TileSet:
 	ts.tile_size = Vector2i(CELL, CELL)
 	var src := TileSetAtlasSource.new()
 	src.texture = _generate_atlas(zone)
+	# El atlas tiene un tile por celda: si la region se queda en el valor por
+	# defecto (16x16) Godot solo pinta un cuadradito chico centrado y el resto
+	# de la celda se ve el fondo, asi el muro no se ve donde realmente frena.
+	src.texture_region_size = Vector2i(CELL, CELL)
 	src.create_tile(Vector2i(0, 0))   # suelo
 	src.create_tile(Vector2i(1, 0))   # muro
 	ts.add_source(src, 0)
@@ -183,13 +187,16 @@ func _add_background(zone: ZoneData) -> void:
 	var vsize := Vector2(
 		ProjectSettings.get_setting("display/window/size/viewport_width"),
 		ProjectSettings.get_setting("display/window/size/viewport_height"))
-	# Mismo zoom que GameCamera: el area visible es vsize * zoom.
+	# La carta se escala para cubrir el RECTANGULO DE LA ZONA (world_size), no la
+	# ventana: asi el limite de los muros coincide con el borde del dibujo. Con
+	# la ventana se desbordaba (en Bosque sobresalia 202 px por arriba y por
+	# abajo) y el marco caia sobre el agua y el cielo pintados.
 	var z := maxf(1.0, maxf(world_size.x / vsize.x, world_size.y / vsize.y))
 	var bg := Sprite2D.new()
 	bg.name = "Fondo"
 	bg.centered = false
 	bg.texture = tex
-	var s := maxf(vsize.x * z / tex.get_width(), vsize.y * z / tex.get_height())
+	var s := maxf(world_size.x / tex.get_width(), world_size.y / tex.get_height())
 	bg.scale = Vector2(s, s)
 	bg.position = world_size * 0.5 - Vector2(tex.get_width(), tex.get_height()) * s * 0.5
 	add_child(bg)
