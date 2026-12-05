@@ -51,9 +51,13 @@ func _draw() -> void:
 			var c := _floor if row[x] != "W" else _wall
 			draw_rect(Rect2(Vector2(x, y) * PX, Vector2(PX, PX)), c)
 
-	# Puerta dorada (X) como rombo.
+	# Puerta dorada (X) como rombo: en el punto donde de verdad se viaja
+	# (el panel dibujado), no en el centro de la celda.
 	if _world.gate_position != Vector2.INF:
-		var g := _world.gate_position / float(_world.CELL) * PX
+		var anchor: Vector2 = _world.gate_touch_position
+		if anchor == Vector2.INF:
+			anchor = _world.gate_position
+		var g := anchor / float(_world.CELL) * PX
 		var pts := PackedVector2Array([
 			g + Vector2(0, -4), g + Vector2(3, 0), g + Vector2(0, 4), g + Vector2(-3, 0),
 		])

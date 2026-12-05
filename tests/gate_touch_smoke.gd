@@ -1,0 +1,123 @@
+extends Node
+## Prueba headless (ronda 31): el AREA DE CONTACTO de la puerta de viaje
+## coincide con el panel de puerta que se ve en pantalla.
+##
+## Antes el Area2D media 0.8 x 1 celda centrada en la celda "X", mientras el
+## dibujo esta desplazado (gate_art_offset) sobre la puerta ilustrada: el bardo
+## viajaba estando 30-40 px al lado del panel. Ahora el area se deriva del
+## cuerpo opaco de puerta.png, asi que hay que pararse sobre la puerta.
+##
+## Comprueba por zona:
+##  (a) el area de contacto esta CONTENIDA en el panel visible (misma anchura),
+##  (b) esta centrada en el panel (<=1 px),
+##  (c) de pie 40 px a la IZQUIERDA y a la DERECHA del panel NO viaja,
+##  (d) de pie sobre el centro del panel SII viaja (y cambia de zona).
+
+const CELL := 48
+const ART_BODY := Rect2(247, 37, 760, 1211)   # cuerpo opaco de puerta.png
+const SIDE_OFFSET := 40.0
+
+var _pass := 0
+var _fail := 0
+
+func _ready() -> void:
+	SaveSystem.enabled = false
+	var gm = load("res://scenes/main/game_main.tscn").instantiate()
+	add_child(gm)
+	await get_tree().process_frame
+
+	for i in 3:
+		await _check_zone(gm)
+	print("GATE_TOUCH PASS=", _pass, "/", _pass + _fail, " -> ", _fail == 0)
+	get_tree().quit()
+
+
+## Panel visible de la puerta (en px de la zona), igual que lo calcula el motor.
+func _panel(gm) -> Rect2:
+	var art: Node = gm.world.get_node("Gate/PuertaArt")
+	var mid: float = float(art.texture.get_width()) * 0.5
+	var c: Vector2 = gm.world.gate_position
+	var b0: Vector2 = c + art.position + (ART_BODY.position - Vector2(mid, mid)) * art.scale.x
+	var b1: Vector2 = c + art.position + (ART_BODY.end - Vector2(mid, mid)) * art.scale.x
+	return Rect2(b0, b1 - b0)
+
+
+func _touch(gm) -> Rect2:
+	var gate: Node = gm.world.get_node("Gate")
+	var cs: CollisionShape2D = null
+	for ch in gate.get_children():
+		if ch is CollisionShape2D:
+			cs = ch as CollisionShape2D
+			break
+	if cs == null or cs.shape == null:
+		var names: Array[String] = []
+		for ch in gate.get_children():
+			names.append(String(ch.name))
+		print("GATE_TOUCH sin_colision children=", names)
+		return Rect2()
+	var rect: RectangleShape2D = cs.shape as RectangleShape2D
+	var p: Vector2 = cs.global_position
+	return Rect2(p - rect.size * 0.5, rect.size)
+
+
+func _shape_name(gm) -> String:
+	var gate: Node = gm.world.get_node("Gate")
+	for ch in gate.get_children():
+		if ch is CollisionShape2D:
+			return String(ch.name)
+	return "-"
+
+
+func _mark(label: String, ok: bool) -> void:
+	if ok:
+		_pass += 1
+	else:
+		_fail += 1
+	print("GATE_TOUCH ", label, "=", ok)
+
+
+func _park(gm, at: Vector2) -> void:
+	gm.player.velocity = Vector2.ZERO
+	gm.player.position = at
+
+
+func _check_zone(gm) -> void:
+	var zone: String = gm.world.zone_name
+	var panel := _panel(gm)
+	var touch := _touch(gm)
+	print("GATE_TOUCH zone=", zone, " panel=[", panel.position, " -> ", panel.end,
+		"] contacto=[", touch.position, " -> ", touch.end,
+		"] shape_node=", _shape_name(gm), " celda=", gm.world.gate_position)
+
+	_mark("dentro_del_panel." + zone, bool(
+		touch.position.x >= panel.position.x - 0.5
+		and touch.end.x <= panel.end.x + 0.5
+		and touch.position.y >= panel.position.y - 0.5
+		and touch.end.y <= panel.end.y + 0.5))
+	_mark("mismo_ancho." + zone, bool(absf(touch.size.x - panel.size.x) <= 1.0))
+	_mark("centrada." + zone, bool(absf(touch.get_center().x - panel.get_center().x) <= 1.0))
+
+	# (c) a los lados del panel no debe viajar
+	for side in [-1.0, 1.0]:
+		var at := Vector2(
+			touch.get_center().x + side * (touch.size.x * 0.5 + SIDE_OFFSET),
+			touch.get_center().y)
+		var cell := Vector2i(int(at.x / CELL), int(at.y / CELL))
+		var walkable: bool = gm.world.grid[cell.y][cell.x] != "W"
+		if not walkable:
+			print("GATE_TOUCH lateral_caminable.", zone, "=false (lado bloqueado, se omite)")
+			continue
+		var prev: String = gm.world.zone_name
+		_park(gm, at)
+		await get_tree().create_timer(0.9).timeout
+		_mark("no_viaja_lado." + zone, bool(gm.world.zone_name == prev))
+
+	# (d) sobre el panel si viaja
+	var prev2: String = gm.world.zone_name
+	_park(gm, touch.get_center())
+	var waited := 0.0
+	while gm.world.zone_name == prev2 and waited < 8.0:
+		await get_tree().create_timer(0.1).timeout
+		waited += 0.1
+	await get_tree().create_timer(1.4).timeout   # terminar el fundido
+	_mark("viaja_sobre_el_panel." + zone, bool(gm.world.zone_name != prev2))

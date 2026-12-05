@@ -12,6 +12,7 @@ signal npc_entered(npc: BardNpc)   # el bardo se acerca a un NPC
 
 var spawn_point := Vector2.ZERO        # aparicion del bardo
 var gate_position := Vector2.INF       # puerta a la siguiente zona (INF = no hay)
+var gate_touch_position := Vector2.INF # centro del area de contacto (el panel visible)
 var portal_spawns: Dictionary = {}     # (numero-1) -> Vector2
 var world_size := Vector2.ZERO         # tamano de la zona en pixeles
 var zone_name := ""
@@ -35,6 +36,7 @@ func load_zone(zone: ZoneData) -> void:
 	_built.clear()
 	portal_spawns.clear()
 	gate_position = Vector2.INF
+	gate_touch_position = Vector2.INF
 	zone_name = zone.zone_name
 	challenge_ids = zone.challenge_ids
 	grid = zone.grid
@@ -100,13 +102,18 @@ func _build_npcs(zone: ZoneData) -> void:
 ## Puerta de viaje: Area2D con la ilustracion de la puerta musical (PNG del
 ## paquete MAES, vista a 120 px, coherente con bardo 108 y tarjeta 150);
 ## emite gate_entered al tocarla.
+##
+## El area de contacto NO es la celda: se calcula a partir del panel visible de
+## puerta.png (su cuerpo opaco), asi el viaje se dispara al pisar la puerta que
+## se ve en pantalla y no al pasar rozando la celda junto a ella.
+const ART_BODY := Rect2(247, 37, 760, 1211)   # cuerpo opaco de puerta.png (lienzo 1254)
+
 func _add_gate(center: Vector2) -> void:
 	var gate := Area2D.new()
 	gate.name = "Gate"
 	gate.position = center
 	var cs := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(CELL * 0.8, CELL)
 	cs.shape = shape
 	gate.add_child(cs)
 
@@ -120,6 +127,19 @@ func _add_gate(center: Vector2) -> void:
 	art.scale = Vector2(sc, sc)
 	art.position = _zone.gate_art_offset if _zone != null else Vector2(0, -6)
 	gate.add_child(art)
+
+	# Panel visible de la puerta en coordenadas de la zona. El sprite esta
+	# centrado: el cuerpo opaco va de (247,37) a (1007,1248) del lienzo 1254.
+	var mid: float = float(art.texture.get_width()) * 0.5
+	var b0: Vector2 = center + art.position + (ART_BODY.position - Vector2(mid, mid)) * sc
+	var b1: Vector2 = center + art.position + (ART_BODY.end - Vector2(mid, mid)) * sc
+	# Zona de contacto: el ancho exacto del panel, desde su base hacia arriba
+	# (1 celda y media). Asi hay que pararse sobre la puerta dibujada.
+	var touch_h: float = minf(CELL * 1.5, b1.y - b0.y)
+	var touch := Rect2(b0.x, b1.y - touch_h, b1.x - b0.x, touch_h)
+	shape.size = touch.size
+	cs.position = touch.get_center() - center
+	gate_touch_position = touch.get_center()
 
 	gate.body_entered.connect(func(body: Node2D) -> void:
 		if body is Player:
