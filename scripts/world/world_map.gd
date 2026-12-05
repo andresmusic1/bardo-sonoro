@@ -77,6 +77,26 @@ func load_zone(zone: ZoneData) -> void:
 
 	_build_npcs(zone)
 
+	# El bardo aparece SIEMPRE abajo y centrado en el escenario: al empezar la
+	# partida y cada vez que sale de una puerta (game_main._load_zone usa
+	# spawn_point en los dos casos). La casilla 'P' de la grilla queda como
+	# referencia decorativa: las tres zonas deben recibir al jugador en el
+	# mismo punto, pegado al borde inferior del dibujo.
+	spawn_point = _bottom_center_spawn()
+
+
+## Caminar hacia arriba desde la penultima fila de la columna central hasta
+## encontrar la primera casilla transitable: el bardo queda lo mas abajo
+## posible sin meterse dentro del muro perimetral.
+func _bottom_center_spawn() -> Vector2:
+	var cols: int = int(world_size.x / float(CELL))
+	var rows: int = int(world_size.y / float(CELL))
+	var col: int = cols / 2
+	for row in range(rows - 2, 0, -1):
+		if grid[row][col] != "W":
+			return (Vector2(col, row) + Vector2(0.5, 0.5)) * float(CELL)
+	return world_size * 0.5
+
 
 ## Bardos NPC definidos en la zona: clave "x,y" de la cuadrícula -> NpcData.
 func _build_npcs(zone: ZoneData) -> void:

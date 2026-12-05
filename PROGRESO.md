@@ -324,3 +324,13 @@ Feedback del playtest: *"el sonido de interacción con el mago consejero está b
 - **Minimapa**: el rombo dorado se dibuja en `gate_touch_position` (el punto donde de verdad se viaja), no en el centro de la celda, para que el mapa coincida con lo que se pisa.
 - **Pitfall headless**: `get_node("Gate/CollisionShape2D")` **no resuelve** en un Area2D construido por script (el hijo no queda con ese nombre); hay que recorrer `gate.get_children()` y quedarse con el que `is CollisionShape2D`.
 - Suite completa tras los cambios: **11/11 PASS** (`suite rc=0`, `r31_suite.log`; `gate_touch_smoke` entra ahora en la suite). Export rehecho **`export_windows/BardoSonoro34.exe`** (142,335,592 B). **SAVE_BUILD sigue en 30** (sólo cambia el Area2D de la puerta y el minimapa, no el guardado).
+
+
+## Ronda 32 — el bardo aparece abajo y centrado (al inicio y al salir de cada puerta)
+
+- **Petición**: «quisiera que el prota al inicio y cada vez que atraviesa las puertas, aparezca abajo al centro del escenario».
+- **Cómo estaba**: `game_main._load_zone` es el único punto que posiciona al jugador (sirve para el arranque **y** para cada viaje) y usaba `world.spawn_point`, que salía de la casilla `P` de la grilla: celda `(8,5)` en las tres zonas → **(408, 264)**, media pantalla a la izquierda y a media altura.
+- **Cambio**: `load_zone` fija ahora `spawn_point = _bottom_center_spawn()`, que sube desde la penúltima fila de la **columna central** hasta la primera casilla transitable → **(648, 648)** en las tres zonas (celda `(13,13)`: fila caminable más baja, pegado al muro perimetral sin entrar en él; x = centro exacto de los 1296 px). La casilla `P` queda decorativa, dicho en el comentario del código.
+- **Prueba** (`gate_touch_smoke`, ahora **27/27**): `spawn_abajo_centro` (x = `world_size.x/2` ±1 px y `y` entre `world_size.y − 2.5·CELL` y `world_size.y − CELL`), `spawn_no_es_puerta` (fuera del rect de contacto, contando los 11 px del círculo del prota) y `spawn_lejos_de_portales` (portal más lejano garantizado: distancias medidas **271 / 280 / 453 px**) en las 3 zonas; `viaja_sobre_el_panel` sigue `true` **desde** la nueva aparición.
+- **Captura real con ventana** (`tests/map_shot.gd`): el bardo queda a **~50 % horizontal y ~88–90 % vertical** de la pantalla en las tres zonas (el otro sprite pequeño que se ve es un NPC, no el jugable) → `C:\Users\Public\Documents\r32_spawn_valle.png`, `..._ruinas.png`, `..._bosque.png`.
+- Suite completa tras los cambios: **11/11 PASS** (`suite rc=0`, `r32_suite.log`) y export rehecho **`export_windows/BardoSonoro35.exe`**. **SAVE_BUILD sigue en 30** (cambia sólo el punto de aparición, no el guardado).

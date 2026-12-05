@@ -97,6 +97,23 @@ func _check_zone(gm) -> void:
 	_mark("mismo_ancho." + zone, bool(absf(touch.size.x - panel.size.x) <= 1.0))
 	_mark("centrada." + zone, bool(absf(touch.get_center().x - panel.get_center().x) <= 1.0))
 
+	# (0) Aparicion del bardo: abajo y centrado, al iniciar y al salir de una
+	# puerta. No debe caer sobre el area de contacto ni encima de un portal.
+	var sp: Vector2 = gm.world.spawn_point
+	_mark("spawn_abajo_centro." + zone, bool(
+		gm.player.position.distance_to(sp) < 1.0
+		and absf(sp.x - gm.world.world_size.x * 0.5) <= 1.0
+		and sp.y <= gm.world.world_size.y - float(CELL)
+		and sp.y >= gm.world.world_size.y - float(CELL) * 2.5))
+	_mark("spawn_no_es_puerta." + zone, bool(
+		not touch.has_point(sp) and not touch.has_point(sp + Vector2(0, 11))))
+	var min_portal: float = 1e9
+	for ch in gm.world.get_children():
+		if String(ch.name).begins_with("Portal_"):
+			min_portal = minf(min_portal, (ch as Node2D).position.distance_to(sp))
+	print("GATE_TOUCH spawn=", sp, " portal_mas_cercano=", min_portal)
+	_mark("spawn_lejos_de_portales." + zone, bool(min_portal > CELL * 1.2))
+
 	# (c) a los lados del panel no debe viajar
 	for side in [-1.0, 1.0]:
 		var at := Vector2(
