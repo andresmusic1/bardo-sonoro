@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ZoneData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/zone_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/npcs/clavia.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+zone_name = "El Bosque de las Notas Danzantes"
+card = "res://assets/cards/bosque_4.png"
+grid = Array[String](["WWWWWWWWWWWWWWWWWWWWWWWWWWW", "W.........................W", "W.........................W", "W.........................W", "W.........................W", "W.........................W", "W............X............W", "W.........................W", "W.........................W", "W.........................W", "W......1...........2......W", "W.........................W", "W.........3.....4.........W", "W............P............W", "WWWWWWWWWWWWWWWWWWWWWWWWWWW"])
+gate_art_scale = 0.0592
+gate_art_offset = Vector2(10.0, -7.4)
+challenge_ids = Array[int]([11, 12, 13, 14])
+hidden_challenge_ids = Array[int]([])
+timbre = "arpa"
+floor_color = Color(0.1, 0.15, 0.17, 1)
+wall_color = Color(0.2, 0.32, 0.28, 1)
+accent_color = Color(0.6, 0.45, 0.8, 1)
+npcs = {
+"13,10": ExtResource("2")
+}

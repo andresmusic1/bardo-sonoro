@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpellChallengeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mechanics/spell_challenge_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Escala de Mi mayor"
+hint = "La escalera de Mi mayor brilla con dos sostenidos: Mi Fa# Sol La Si Do# Re Mi. Vigila el Fa# y el Do# para no tropezar."
+challenge_type = 0
+root_note = "Mi4"
+target_notes = Array[String](["Mi4", "Fa#4", "Sol4", "La4", "Si4", "Do#5", "Re5", "Mi5"])
+bpm = 90.0
+beats_per_bar = 4
+rhythm_beats = Array[float]([])
+count_in_beats = 0
+tolerance_ms = 130.0
+acceptable_ms = 220.0
+required_accuracy = 0.7
+max_errors = 2
+accessibility_step_mode = true

@@ -14,7 +14,7 @@ extends Resource
 ## condicion maestra (hoy: todos los ritmos con desvio maximo <= 20 ms).
 ## No cuentan para la meta total de hechizos.
 @export var hidden_challenge_ids: Array[int] = []
-## Timbre de instrumento que suena en esta zona ("lira", "flauta" o "campana"):
+## Timbre de instrumento que suena en esta zona ("lira", "flauta", "campana" o "arpa"):
 ## lo usa NoteAudioPlayer al cargar la zona para darle identidad sonora.
 @export var timbre: String = "lira"
 ## Imagen de carta de zona (el bosque ilustrado) que se muestra al llegar.

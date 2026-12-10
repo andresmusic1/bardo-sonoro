@@ -112,7 +112,7 @@ func _ready() -> void:
 ## con el perfil con el que empezaron.
 func set_timbre(timbre: String) -> bool:
 	if not TIMBRE_PROFILES.has(timbre):
-		push_warning("Timbre invalido: '%s' (se mantiene '%s'). Validos: lira, flauta, campana." % [timbre, _timbre])
+		push_warning("Timbre invalido: '%s' (se mantiene '%s'). Validos: lira, flauta, campana, arpa." % [timbre, _timbre])
 		return false
 	_timbre = timbre
 	_profile = TIMBRE_PROFILES[timbre]
