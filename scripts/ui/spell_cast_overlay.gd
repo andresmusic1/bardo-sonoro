@@ -426,16 +426,35 @@ func _draw() -> void:
 	var label_notes: Array[String] = []
 	if _challenge.target_notes.size() == _challenge.rhythm_beats.size():
 		label_notes = _challenge.target_notes
-	# Haz que une las corcheas emparejadas (♫): dos marcas separadas medio
-	# pulso se ven unidas por una barra, como en una partitura real, para
-	# que el esquema de puntos coincida con el patron escrito.
+	# Vigas que unen pares de figuras reales, como en una partitura: el valor
+	# de cada nota es el tiempo hasta la siguiente marca o hasta el fin del
+	# pulso (lo que antes). Dos semicorcheas llevan doble viga; dos corcheas,
+	# viga simple. Una Negra seguida de una Corchea (a media pulso pero de
+	# valores distintos) NO se viga, para que el esquema coincida con el
+	# patron escrito de arriba.
 	var bar_len := float(_challenge.beats_per_bar)
+	var beam_col := Color(0.62, 0.68, 0.92, 0.9)
 	for i in positions.size() - 1:
-		var same_bar := floori(positions[i] / bar_len) == floori(positions[i + 1] / bar_len)
-		if same_bar and absf(positions[i + 1] - positions[i] - 0.5) < 0.01:
-			var beam_a := Vector2(beat_x.call(positions[i]) - 11.0, mid_y - 26.0)
-			var beam_b := Vector2(beat_x.call(positions[i + 1]) + 11.0, mid_y - 26.0)
-			draw_line(beam_a, beam_b, Color(0.62, 0.68, 0.92, 0.9), 4.0)
+		var a := positions[i]
+		var b := positions[i + 1]
+		if floori(a / bar_len) != floori(b / bar_len):
+			continue
+		var a_end := floori(a) + 1.0
+		var b_end := floori(b) + 1.0
+		var dur_a := mini(b, a_end) - a
+		var b_next := b_end
+		if i + 2 < positions.size():
+			b_next = mini(positions[i + 2], b_end)
+		var dur_b := b_next - b
+		var beam_a: float = beat_x.call(a) - 11.0
+		var beam_b: float = beat_x.call(b) + 11.0
+		if absf(dur_a - 0.25) < 0.01 and absf(dur_b - 0.25) < 0.01:
+			# Par de semicorcheas: doble viga.
+			draw_line(Vector2(beam_a, mid_y - 30.0), Vector2(beam_b, mid_y - 30.0), beam_col, 4.0)
+			draw_line(Vector2(beam_a, mid_y - 24.0), Vector2(beam_b, mid_y - 24.0), beam_col, 4.0)
+		elif absf(dur_a - 0.5) < 0.01 and absf(dur_b - 0.5) < 0.01:
+			# Par de corcheas: viga simple.
+			draw_line(Vector2(beam_a, mid_y - 26.0), Vector2(beam_b, mid_y - 26.0), beam_col, 4.0)
 	for i in positions.size():
 		var pos := Vector2(beat_x.call(positions[i]), mid_y)
 		var result := String(_slot_results.get(i, ""))
@@ -498,34 +517,70 @@ func _draw() -> void:
 
 # ------------------------------------------------------------------ ayuda
 
-## Patron escrito con separacion de compases, agrupando bien las corcheas:
-## recorre la rejilla de corcheas de cada compas y emite ♫ (par de corcheas),
-## ♩ (negra), ♪ (corchea suelta) y · (silencio). Asi el texto coincide con
-## los puntos de la partitura.
+## Patron escrito con separacion de compases, sobre la rejilla de SEMICORCHEAS
+## de cada compas: la duracion de cada golpe llega hasta el siguiente golpe o
+## hasta el fin del pulso (lo que antes), y emite ♬ (par de semicorcheas), ♫
+## (par de corcheas), ♩ (negra), ♪ (corchea) y · (silencio). Asi el texto
+## coincide con los puntos de la partitura y con el ritmo real del reto,
+## incluidas las semicorcheas (antes la rejilla de corcheas las colapsaba).
 func _pattern_text(data: SpellChallengeData) -> String:
 	var bars: Array[String] = []
 	var repeat := _controller.repeat_bars if _controller != null else 2
+	var spb := 4   # semicorcheas por pulso (rejilla de 16avas)
 	for bar in repeat:
-		var beat_set := {}
+		var bpb := int(data.beats_per_bar)
+		var n_steps := bpb * spb
+		# Golpes en la rejilla de semicorcheas (paso = 0.25 pulsos).
+		var steps: Array[int] = []
 		for b in data.rhythm_beats:
-			beat_set[round(float(b) * 2.0) / 2.0] = true
+			var s := int(round(float(b) * spb))
+			if s >= 0 and s < n_steps:
+				steps.append(s)
+		steps.sort()
+		# Duracion de cada nota: hasta el siguiente golpe o el fin del pulso.
+		var notes: Array[Dictionary] = []
+		for i in steps.size():
+			var st := steps[i]
+			var next_s := n_steps
+			if i + 1 < steps.size():
+				next_s = steps[i + 1]
+			var beat_end := (int(st / spb) + 1) * spb
+			var note_dur := maxi(mini(next_s, beat_end) - st, 1)
+			notes.append({"start": st, "dur": note_dur})
 		var parts: Array[String] = []
-		var pos := 0.0
-		while pos < float(data.beats_per_bar) - 0.01:
-			var has: bool = beat_set.has(pos)
-			var has_pair: bool = beat_set.has(pos + 0.5)
-			if has and has_pair:
-				parts.append("♫")
-				pos += 1.0
-			elif has:
-				if fmod(pos, 1.0) > 0.01:
+		var ni := 0
+		var s := 0
+		while s < n_steps:
+			if ni < notes.size() and notes[ni]["start"] == s:
+				var dur: int = notes[ni]["dur"]
+				# Par de semicorcheas encadenadas -> ♬.
+				if dur == 1 and ni + 1 < notes.size() and notes[ni + 1]["start"] == s + 1 and notes[ni + 1]["dur"] == 1:
+					parts.append("♬")
+					s += 2
+					ni += 2
+					continue
+				# Par de corcheas encadenadas -> ♫.
+				if dur == 2 and ni + 1 < notes.size() and notes[ni + 1]["start"] == s + 2 and notes[ni + 1]["dur"] == 2:
+					parts.append("♫")
+					s += 4
+					ni += 2
+					continue
+				# Nota suelta.
+				if dur == 1:
+					parts.append("♪")   # semicorchea aislada (sin glifo propio)
+				elif dur == 2:
 					parts.append("♪")
-					pos += 0.5
 				else:
 					parts.append("♩")
-					pos += 1.0
-			else:
-				parts.append("·")
-				pos += 0.5
+				s += dur
+				ni += 1
+				continue
+			# Silencio: un punto por cada pulso de silencio.
+			var next_start := n_steps
+			if ni < notes.size():
+				next_start = notes[ni]["start"]
+			var run := next_start - s
+			parts.append("·".repeat(maxi(1, int(round(float(run) / spb)))))
+			s += run
 		bars.append(" ".join(parts))
 	return " | ".join(bars)

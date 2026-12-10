@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 title = "Escala de Mi mayor"
-hint = "La escalera de Mi mayor brilla con dos sostenidos: Mi Fa# Sol La Si Do# Re Mi. Vigila el Fa# y el Do# para no tropezar."
+hint = "La escalera de Mi mayor brilla con cuatro sostenidos: Mi Fa# Sol# La Si Do# Re# Mi. Vigila el Fa#, el Sol#, el Do# y el Re# para no tropezar."
 challenge_type = 0
 root_note = "Mi4"
-target_notes = Array[String](["Mi4", "Fa#4", "Sol4", "La4", "Si4", "Do#5", "Re5", "Mi5"])
+target_notes = Array[String](["Mi4", "Fa#4", "Sol#4", "La4", "Si4", "Do#5", "Re#5", "Mi5"])
 bpm = 90.0
 beats_per_bar = 4
 rhythm_beats = Array[float]([])

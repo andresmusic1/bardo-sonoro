@@ -3,7 +3,8 @@ extends ThresholdTrigger
 ## Portal del valle adormecido: al tocarlo con el bardo, abre el reto
 ## musical asignado (`challenge`). La ilustracion de ingreso es la imagen
 ## PNG del minijuego (ritmos/escala segun tipo); el anillo de color queda
-## como estado. Al resolverlo queda "despierto" (verde) y deja de molestar.
+## como estado. Al resolverlo queda "despierto" (verde); aun asi puede
+## re-ingresarse al minijuego cuando se quiera, resuelto o no.
 ##
 ## Ronda 35: el disparo ya no es "el circulo toco el area", sino alineacion de
 ## pies (Threshold): el bardo abre el portal cuando sus pies dibujados quedan
@@ -59,8 +60,11 @@ func _ready() -> void:
 
 
 ## El bardo se quedo parado con los pies sobre la base del portal.
+## El portal puede re-abrirse las veces que haga falta, Resuelto o no (lo
+## decide el rearme por flanco de ThresholdTrigger: al salir de la base y
+## volver a pisarla se dispara otra vez).
 func _on_threshold(_body: Node2D) -> void:
-	if activated or challenge == null or locked_hidden:
+	if challenge == null or locked_hidden:
 		return
 	entered.emit(self)
 

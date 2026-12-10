@@ -114,3 +114,19 @@ func _check_zone(gm) -> void:
 	gm.player.position = on0 + Vector2(SIDE, 0.0)
 	await get_tree().create_timer(0.6).timeout
 	_mark("portal_no_dispara_de_lado." + zone, fired.n == 1)
+
+	# (4) RE-INGRESO sin rearm() explicito: al SALIR de la base el disparo se
+	# rearma solo (flanco), asi el portal vuelve a abrirse cuando el jugador
+	# regresa a pisarla. Es lo que permite re-ingresar a un minijuego resuelto
+	# o no cuando se quiera.
+	gm.player.position = on0 + Vector2(0.0, -OFF_BY)   # fuera de la base
+	await get_tree().create_timer(0.6).timeout
+	var n_before: int = fired.n
+	gm.player.position = on0                              # pisa -> dispara (1)
+	await get_tree().create_timer(0.6).timeout
+	_mark("reingreso_pisa_dispara." + zone, fired.n == n_before + 1)
+	gm.player.position = on0 + Vector2(0.0, -OFF_BY)   # sale (flanco: rearma)
+	await get_tree().create_timer(0.6).timeout
+	gm.player.position = on0                              # regresa -> dispara (2)
+	await get_tree().create_timer(0.6).timeout
+	_mark("reingreso_vuelve_dispara." + zone, fired.n == n_before + 2)

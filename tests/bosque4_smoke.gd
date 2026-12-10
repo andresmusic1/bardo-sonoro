@@ -56,6 +56,57 @@ func _ready() -> void:
 	_mark("dos_ritmos", tipos.get(2, 0) == 2)
 	_mark("dos_escalas", tipos.get(0, 0) == 2)
 
+	# --- Patron del "Vuelo de semicorcheas": ritmo nuevo + descripcion de arriba ---
+	var vuelo = null
+	for ch in gm.challenges:
+		if ch.title == "Vuelo de semicorcheas":
+			vuelo = ch
+	_mark("vuelo_existe", vuelo != null)
+	if vuelo != null:
+		var beats = vuelo.rhythm_beats
+		_mark("vuelo_ritmo_6_figuras", beats.size() == 6)
+		if beats.size() == 6:
+			var esperado := [0.0, 0.25, 0.5, 1.0, 2.0, 2.5]
+			var exacto := true
+			for i in 6:
+				if absf(float(beats[i]) - float(esperado[i])) > 0.001:
+					exacto = false
+			_mark("vuelo_beats_exactos", exacto)
+		# La descripcion (hint) nombra el ritmo: semicorcheas ... silencio.
+		_mark("vuelo_hint_ritmo", vuelo.hint.contains("semicorchea") and vuelo.hint.contains("silencio"))
+		# Texto del patron (parte superior) con rejilla de semicorcheas: 2 compases.
+		var txt: String = gm.overlay._pattern_text(vuelo)
+		_mark("vuelo_patron_texto", txt == "♬ ♪ ♩ ♫ · | ♬ ♪ ♩ ♫ ·")
+
+	# --- Regresion: las escalas mayores deben seguir el patron jónico
+	# (T-T-S-T-T-T-S). La "Escala de Mi mayor" tenia Sol y Re naturales en vez
+	# de Sol# y Re# (2 sostenidos en vez de 4); el patron de intervalos lo
+	# detecta en cualquier escala mayor.
+	var patron_mayor: Array[int] = [2, 2, 1, 2, 2, 2, 1]
+	var escalas_ok := true
+	var escalas := 0
+	for ch in gm.challenges:
+		if int(ch.challenge_type) != 0 or not ch.title.contains("mayor"):
+			continue
+		escalas += 1
+		var midis: Array[int] = []
+		for nota in ch.target_notes:
+			midis.append(NoteData.to_midi(nota))
+		if midis.size() != 8:
+			escalas_ok = false
+			continue
+		for j in range(7):
+			if midis[j + 1] - midis[j] != patron_mayor[j]:
+				escalas_ok = false
+	_mark("escalas_patron_mayor", escalas_ok and escalas >= 2)
+	# Correccion puntual del reporte: Mi mayor con sus 4 sostenidos.
+	var esperadas_mi: Array[String] = ["Mi4", "Fa#4", "Sol#4", "La4", "Si4", "Do#5", "Re#5", "Mi5"]
+	var mi_mayor_ok := false
+	for ch in gm.challenges:
+		if ch.title == "Escala de Mi mayor":
+			mi_mayor_ok = ch.target_notes == esperadas_mi
+	_mark("mi_mayor_4_sostenidos", mi_mayor_ok)
+
 	# --- Carga la zona 4 en el mundo ---
 	gm._load_zone(3)
 	await get_tree().process_frame

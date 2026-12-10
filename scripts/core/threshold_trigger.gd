@@ -9,7 +9,8 @@ extends Area2D
 ## ENCIMA de sus pies dibujados y si el area fuera solo la franja, el cuerpo
 ## nunca la solaparia y la puerta jamas se abriria.
 ##
-## Tras disparar queda en latch (`_fired`) hasta llamar a rearm().
+## Tras disparar queda en latch (`_fired`) hasta que el jugador sale de la base
+## (rearme por flanco automatico) o se llame a rearm() explicitamente.
 
 signal triggered(body: Node2D)
 
@@ -43,12 +44,21 @@ func rearm() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if not armed or _fired:
+	if not armed:
 		return
+	var inside := false
 	for body in get_overlapping_bodies():
 		if not (body is Player):
 			continue
 		if Threshold.feet_on_threshold(body, base_y, center_x, half_width, side_margin):
-			_fired = true
-			triggered.emit(body)
-			return
+			inside = true
+			if not _fired:
+				_fired = true
+				triggered.emit(body)
+			break
+	# Rearme por flanco: al SALIR de la base el disparo queda libre de nuevo, asi
+	# el portal puede volver a abrirse cuando el jugador regrese (aun si el reto
+	# ya estaba resuelto). Mientras siga pisando la base no se re-dispara, lo que
+	# evita bucles al cerrar un reto sin haberse movido del portal.
+	if not inside:
+		_fired = false
