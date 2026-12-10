@@ -6,9 +6,10 @@ extends Control
 
 signal note_pressed(note_name: String)
 
-## Mapa pedagogico tipo piano: teclas blancas en A S D F G H J y
-## sostenidos en W E T Y (aqui hasta La#). O/P amplian a Do#5 y Re5
-## para que el teclado cubra todos los retos ( maxima nota = Re5 ).
+## Mapa pedagogico tipo piano: cada tecla fisica es un semitono consecutivo
+## desde low_midi (A=low, W=low+1, S=low+2, ... P=low+14). GameMain fija el
+## rango con set_range() segun las notas del reto, asi el teclado siempre
+## muestra la escalera completa (p. ej. Sol4..Sol5 en la "Escala de Sol mayor").
 const KEY_MAP: Dictionary = {
 	KEY_A: 0, KEY_W: 1, KEY_S: 2, KEY_E: 3, KEY_D: 4, KEY_F: 5,
 	KEY_T: 6, KEY_G: 7, KEY_Y: 8, KEY_H: 9, KEY_J: 10, KEY_K: 11,
@@ -42,8 +43,9 @@ func _ready() -> void:
 	_build_keys()
 
 
-## Reajusta el rango visible (p. ej. Do4..Re5 para el reto "Escalera de Re").
-## GameMain lo llama al abrir cada reto para que nunca falte una nota.
+## Reajusta el rango visible segun el reto (p. ej. Sol4..Sol5 para la
+## "Escala de Sol mayor"). GameMain lo llama al abrir cada reto para que
+## nunca falte una nota.
 func set_range(low: int, count: int) -> void:
 	count = clampi(count, 1, KEY_MAP.size())
 	if low == low_midi and count == key_count:

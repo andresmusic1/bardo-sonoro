@@ -230,19 +230,41 @@ func _open_challenge(portal: ChallengePortal) -> void:
 
 
 ## Muestra el piano solo en retos de notas (en ritmo estorbaría y choca con WASD)
-## y lo ajusta a las notas del reto: si alguna pasa de Do5 (p. ej. Do#5/Re5 de la
-## "Escalera de Re") el teclado se amplia para que siempre sea alcanzable.
+## y lo ajusta a las notas del reto: va de la nota mas grave a la mas aguda de
+## la escalera (p. ej. Sol4..Sol5 en la "Escala de Sol mayor") para que todas
+## las notas del hechizo sean tocables.
 func _on_challenge_started(data: SpellChallengeData) -> void:
 	var rhythm := data.challenge_type == SpellChallengeData.ChallengeType.RHYTHM
 	Sfx.cast()   # ya dentro del reto: el hechizo empieza a sonar
 	keyboard.visible = not rhythm
 	if not rhythm:
-		var hi := 72   # Do5: rango base Do4..Do5
-		for note in data.required_note_sequence():
-			hi = maxi(hi, NoteData.to_midi(note))
-		keyboard.set_range(60, hi - 60 + 1)
+		var r := keyboard_range_for(data)
+		keyboard.set_range(r.x, r.y)
 	ambient.set_duck(true)
 	MusicPlayer.set_duck(true)
+
+
+## Rango de teclas para un reto de notas: desde la nota mas grave hasta la mas
+## aguda de la secuencia requerida. Devuelve Vector2i(low_midi, cantidad).
+## Si el traspaso no cupiera en las teclas fisicas del teclado, prioriza las
+## agudas (la nota mas alta del hechizo nunca puede quedar fuera).
+func keyboard_range_for(data: SpellChallengeData) -> Vector2i:
+	var lo := -1
+	var hi := -1
+	for note in data.required_note_sequence():
+		var m := NoteData.to_midi(note)
+		if m < 0:
+			continue
+		if lo < 0 or m < lo:
+			lo = m
+		if hi < 0 or m > hi:
+			hi = m
+	if lo < 0:
+		return Vector2i(60, 13)   # sin notas (ritmo): Do4..Do5 por defecto
+	var max_keys: int = VirtualKeyboard.KEY_MAP.size()
+	if hi - lo + 1 > max_keys:
+		lo = hi - max_keys + 1
+	return Vector2i(lo, hi - lo + 1)
 
 
 func _restart_current() -> void:

@@ -20,7 +20,9 @@ PROFILES = {
 }
 
 NOTES = {60:"Do4",61:"Do#4",62:"Re4",63:"Re#4",64:"Mi4",65:"Fa4",66:"Fa#4",
-         67:"Sol4",68:"Sol#4",69:"La4",70:"La#4",71:"Si4",72:"Do5",73:"Do#5",74:"Re5"}
+         67:"Sol4",68:"Sol#4",69:"La4",70:"La#4",71:"Si4",72:"Do5",73:"Do#5",74:"Re5",
+         # Agudos de las escalas del Bosque de las Notas Danzantes (Sol y Mi mayores):
+         75:"Re#5",76:"Mi5",77:"Fa5",78:"Fa#5",79:"Sol5"}
 
 def hz(midi): return 440.0 * 2.0 ** ((midi - 69) / 12.0)
 
