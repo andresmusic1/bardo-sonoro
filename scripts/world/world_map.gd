@@ -13,6 +13,11 @@ signal npc_entered(npc: BardNpc)   # el bardo se acerca a un NPC
 var spawn_point := Vector2.ZERO        # aparicion del bardo
 var gate_position := Vector2.INF       # puerta a la siguiente zona (INF = no hay)
 var gate_touch_position := Vector2.INF # centro del area de contacto (el panel visible)
+## Linea del umbral de la puerta de viaje (ronda 35): el bardo viaja cuando
+## sus PIES dibujados quedan sobre `gate_base_y`, dentro del ancho del vano.
+var gate_base_y := 0.0
+var gate_center_x := 0.0
+var gate_half_w := 0.0
 var portal_spawns: Dictionary = {}     # (numero-1) -> Vector2
 var world_size := Vector2.ZERO         # tamano de la zona en pixeles
 var zone_name := ""
@@ -129,7 +134,7 @@ func _build_npcs(zone: ZoneData) -> void:
 const ART_BODY := Rect2(247, 37, 760, 1211)   # cuerpo opaco de puerta.png (lienzo 1254)
 
 func _add_gate(center: Vector2) -> void:
-	var gate := Area2D.new()
+	var gate := ThresholdTrigger.new()
 	gate.name = "Gate"
 	gate.position = center
 	var cs := CollisionShape2D.new()
@@ -160,10 +165,14 @@ func _add_gate(center: Vector2) -> void:
 	shape.size = touch.size
 	cs.position = touch.get_center() - center
 	gate_touch_position = touch.get_center()
-
-	gate.body_entered.connect(func(body: Node2D) -> void:
-		if body is Player:
-			gate_entered.emit()
+	# Umbral (ronda 35): la linea que deben pisar los PIES del bardo es la base
+	# del panel dibujado. El Area2D queda solo como detector de cercania.
+	gate_base_y = b1.y
+	gate_center_x = (b0.x + b1.x) * 0.5
+	gate_half_w = (b1.x - b0.x) * 0.5
+	gate.configure(gate_base_y, gate_center_x, gate_half_w)
+	gate.triggered.connect(func(_body: Node2D) -> void:
+		gate_entered.emit()
 	)
 	add_child(gate)
 	_built.append(gate)

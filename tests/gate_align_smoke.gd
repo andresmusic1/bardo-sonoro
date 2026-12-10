@@ -38,7 +38,9 @@ func _ready() -> void:
 	for i in 3:
 		_check_zone(gm)
 		var prev: String = gm.world.zone_name
-		gm.player.position = gm.world.gate_position
+		# Ronda 35: ya no se aparca en la celda "X" sino donde los PIES pisan
+		# el umbral (base del panel dibujado).
+		gm.player.position = Threshold.stand_at(gm.player, gm.world.gate_base_y, gm.world.gate_center_x)
 		var g := 0.0
 		while gm.world.zone_name == prev and g < 20.0:
 			await get_tree().create_timer(0.1).timeout

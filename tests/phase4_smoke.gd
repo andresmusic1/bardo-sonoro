@@ -5,6 +5,12 @@ extends Node
 ## ambiente se agacha, toca el patron ritmico (2 compases) y espera la
 ## pantalla de victoria.
 
+## Punto donde hay que aparcar al bardo para que sus PIES pisen el umbral de
+## la puerta de viaje (ronda 35): antes se aparca en el centro de la celda "X".
+func _gate_stand(gm) -> Vector2:
+	return Threshold.stand_at(gm.player, gm.world.gate_base_y, gm.world.gate_center_x)
+
+
 func _ready() -> void:
 	SaveSystem.enabled = false  # tests no deben escribir partida.cfg real
 	var scene: PackedScene = load("res://scenes/main/game_main.tscn")
@@ -52,7 +58,7 @@ func _ready() -> void:
 	gm._solved.erase(marchinga)   # solo la Marcha: 2c la resolvera a mano
 	# 2) Viajar valle -> ruinas -> bosque.
 	for expected in ["Ruinas del Sol", "Bosque Susurrante"]:
-		gm.player.position = gm.world.gate_position
+		gm.player.position = _gate_stand(gm)
 		var w := 0.0
 		while gm.world.zone_name != expected and w < 6.0:
 			await get_tree().physics_frame

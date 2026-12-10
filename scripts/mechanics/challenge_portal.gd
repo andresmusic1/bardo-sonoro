@@ -1,9 +1,14 @@
 class_name ChallengePortal
-extends Area2D
+extends ThresholdTrigger
 ## Portal del valle adormecido: al tocarlo con el bardo, abre el reto
 ## musical asignado (`challenge`). La ilustracion de ingreso es la imagen
 ## PNG del minijuego (ritmos/escala segun tipo); el anillo de color queda
 ## como estado. Al resolverlo queda "despierto" (verde) y deja de molestar.
+##
+## Ronda 35: el disparo ya no es "el circulo toco el area", sino alineacion de
+## pies (Threshold): el bardo abre el portal cuando sus pies dibujados quedan
+## sobre la base de la ilustracion (48 px por debajo del centro de la celda),
+## dentro de +/- Threshold.TOL px y del ancho del dibujo.
 
 signal entered(portal: ChallengePortal)
 
@@ -13,14 +18,33 @@ var activated := false
 var master_door := false    # puerta oculta del Tempo Perfecto (dorado, blanceta)
 var locked_hidden := false  # invisible e inactiva hasta cumplir la condicion
 
+## Base (umbral) de la ilustracion del portal, en px locales del nodo: el PNG
+## de 1254 px se dibuja a 0.0766 -> 96 px de alto, centrado en la celda.
+const ART_H := 96.05
+const ART_HALF := ART_H * 0.5
+## Holgura lateral del vano (px de mundo).
+const SIDE_MARGIN := 6.0
+
 
 func _ready() -> void:
+	# Detector de cercania: un rectangulo que cubre desde bien por encima de la
+	# base hasta poco por debajo de ella. Tiene que ser ALTO porque la colision
+	# del bardo va ~57 px por encima de sus pies dibujados (ver Threshold); si
+	# el area fuera solo la franja del umbral, el cuerpo nunca la solaparia.
 	var cs := CollisionShape2D.new()
-	var shape := CircleShape2D.new()
-	shape.radius = 26.0
+	var shape := RectangleShape2D.new()
+	# Detector de cercania: de ART_H px por encima de la base hasta 16 px por
+	# debajo. Es ALTO a proposito: la colision del bardo va ~57 px por encima de
+	# sus pies dibujados (ver Threshold), asi que si el area fuera solo la franja
+	# del umbral el cuerpo nunca la solaparia y el portal jamas abriria.
+	var top := ART_HALF - ART_H
+	var bot := ART_HALF + 16.0
+	shape.size = Vector2(ART_H + SIDE_MARGIN * 2.0, bot - top)
 	cs.shape = shape
+	cs.position = Vector2(0.0, (top + bot) * 0.5)
 	add_child(cs)
-	body_entered.connect(_on_body_entered)
+	configure(global_position.y + ART_HALF, global_position.x, ART_HALF, SIDE_MARGIN)
+	triggered.connect(_on_threshold)
 
 	# Ilustracion de ingreso: imagen PNG del minijuego (ritmos/escala segun
 	# el tipo de reto), vista a 96 px de alto y centrada en la celda.
@@ -34,11 +58,11 @@ func _ready() -> void:
 	add_child(art)
 
 
-func _on_body_entered(body: Node) -> void:
+## El bardo se quedo parado con los pies sobre la base del portal.
+func _on_threshold(_body: Node2D) -> void:
 	if activated or challenge == null or locked_hidden:
 		return
-	if body is Player:
-		entered.emit(self)
+	entered.emit(self)
 
 
 ## Marca el portal como resuelto.

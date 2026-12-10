@@ -4,6 +4,12 @@ extends Node
 ## que aterriza en "Ruinas del Sol" con sus 4 portales. Luego sigue el ciclo
 ## (Ruinas -> Bosque -> Valle) y verifica que el reto resuelto sigue despierto.
 
+## Punto donde hay que aparcar al bardo para que sus PIES pisen el umbral de
+## la puerta de viaje (ronda 35): antes se aparca en el centro de la celda "X".
+func _gate_stand(gm) -> Vector2:
+	return Threshold.stand_at(gm.player, gm.world.gate_base_y, gm.world.gate_center_x)
+
+
 func _ready() -> void:
 	SaveSystem.enabled = false  # tests no deben escribir partida.cfg real
 	var scene: PackedScene = load("res://scenes/main/game_main.tscn")
@@ -30,7 +36,7 @@ func _ready() -> void:
 	await get_tree().physics_frame
 
 	# 2) Viajar por la puerta dorada.
-	gm.player.position = gm.world.gate_position
+	gm.player.position = _gate_stand(gm)
 	w = 0.0
 	while gm.world.zone_name == "Valle Adormecido" and w < 6.0:
 		await get_tree().physics_frame
@@ -44,7 +50,7 @@ func _ready() -> void:
 	var guard := 0.0
 	while gm.world.zone_name != "Valle Adormecido" and guard < 20.0:
 		var prev: String = gm.world.zone_name
-		gm.player.position = gm.world.gate_position
+		gm.player.position = _gate_stand(gm)
 		while gm.world.zone_name == prev and guard < 20.0:
 			await get_tree().create_timer(0.1).timeout
 			guard += 0.1
@@ -66,7 +72,7 @@ func _ready() -> void:
 	# puerta.png (x247-1007, y37-1248 del lienzo 1254) contenido en la silueta
 	# con <= 8 px de holgura por lado.
 	var prev3: String = gm.world.zone_name
-	gm.player.position = gm.world.gate_position
+	gm.player.position = _gate_stand(gm)
 	var g3 := 0.0
 	while gm.world.zone_name == prev3 and g3 < 20.0:
 		await get_tree().create_timer(0.1).timeout

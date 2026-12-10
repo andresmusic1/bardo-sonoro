@@ -1,21 +1,25 @@
 extends Node
-## Prueba headless (ronda 31): el AREA DE CONTACTO de la puerta de viaje
-## coincide con el panel de puerta que se ve en pantalla.
+## Prueba headless (ronda 35): la puerta de viaje se abre por ALINEACION DE PIES.
 ##
-## Antes el Area2D media 0.8 x 1 celda centrada en la celda "X", mientras el
-## dibujo esta desplazado (gate_art_offset) sobre la puerta ilustrada: el bardo
-## viajaba estando 30-40 px al lado del panel. Ahora el area se deriva del
-## cuerpo opaco de puerta.png, asi que hay que pararse sobre la puerta.
+## Ronda 31 acerco el area de contacto al panel dibujado (antes el bardo viaja
+## estando 30-40 px al lado). Ronda 35 cambia el CRITERIO: ya no basta con que
+## el circulo de colision solape el area; el bardo viaja cuando sus PIES
+## dibujados quedan sobre la base (umbral) del panel, dentro de +/- TOL px y
+## del ancho del vano (ver scripts/core/threshold.gd).
 ##
 ## Comprueba por zona:
-##  (a) el area de contacto esta CONTENIDA en el panel visible (misma anchura),
-##  (b) esta centrada en el panel (<=1 px),
-##  (c) de pie 40 px a la IZQUIERDA y a la DERECHA del panel NO viaja,
-##  (d) de pie sobre el centro del panel SII viaja (y cambia de zona).
+##  (a) el area de contacto sigue CONTENIDA en el panel visible,
+##  (b) centrada en el panel (<=1 px),
+##  (c) de pie 40 px a la IZQUIERDA/DERECHA del panel, con los pies en la
+##      linea del umbral, NO viaja,
+##  (e) con los pies 20 px POR ENCIMA del umbral NO viaja,
+##  (f) con los pies 20 px POR DEBAJO del umbral NO viaja,
+##  (d) con los pies SOBRE el umbral SII viaja (y cambia de zona).
 
 const CELL := 48
 const ART_BODY := Rect2(247, 37, 760, 1211)   # cuerpo opaco de puerta.png
 const SIDE_OFFSET := 40.0
+const OFF_BY := 20.0                          # pies fuera de la franja
 
 var _pass := 0
 var _fail := 0
@@ -81,13 +85,34 @@ func _park(gm, at: Vector2) -> void:
 	gm.player.position = at
 
 
+## Punto donde el bardo debe QUEDARSE PARA que sus pies pisen el umbral:
+## el origen del nodo se calcula con la geometria real del sprite (los pies
+## dibujados no son el origen: quedan 48 px por debajo).
+func _threshold_point(gm, panel: Rect2) -> Vector2:
+	return Threshold.stand_at(gm.player, panel.end.y, panel.get_center().x)
+
+
+## Espera a que la zona cambie (o 8 s) y deja terminar el fundido.
+func _wait_travel(gm, prev: String) -> bool:
+	var waited := 0.0
+	while gm.world.zone_name == prev and waited < 8.0:
+		await get_tree().create_timer(0.1).timeout
+		waited += 0.1
+	await get_tree().create_timer(1.4).timeout   # terminar el fundido
+	return gm.world.zone_name != prev
+
+
 func _check_zone(gm) -> void:
 	var zone: String = gm.world.zone_name
 	var panel := _panel(gm)
 	var touch := _touch(gm)
+	var thr := _threshold_point(gm, panel)
+	var thr_cell := Vector2i(int(thr.x / CELL), int(thr.y / CELL))
+	var thr_walkable: bool = gm.world.grid[thr_cell.y][thr_cell.x] != "W"
 	print("GATE_TOUCH zone=", zone, " panel=[", panel.position, " -> ", panel.end,
 		"] contacto=[", touch.position, " -> ", touch.end,
-		"] shape_node=", _shape_name(gm), " celda=", gm.world.gate_position)
+		"] shape_node=", _shape_name(gm), " celda=", gm.world.gate_position,
+		" umbral=", thr, " umbral_caminable=", thr_walkable)
 
 	_mark("dentro_del_panel." + zone, bool(
 		touch.position.x >= panel.position.x - 0.5
@@ -96,6 +121,7 @@ func _check_zone(gm) -> void:
 		and touch.end.y <= panel.end.y + 0.5))
 	_mark("mismo_ancho." + zone, bool(absf(touch.size.x - panel.size.x) <= 1.0))
 	_mark("centrada." + zone, bool(absf(touch.get_center().x - panel.get_center().x) <= 1.0))
+	_mark("umbral_caminable." + zone, thr_walkable)
 
 	# (0) Aparicion del bardo: abajo y centrado, al iniciar y al salir de una
 	# puerta. No debe caer sobre el area de contacto ni encima de un portal.
@@ -114,11 +140,11 @@ func _check_zone(gm) -> void:
 	print("GATE_TOUCH spawn=", sp, " portal_mas_cercano=", min_portal)
 	_mark("spawn_lejos_de_portales." + zone, bool(min_portal > CELL * 1.2))
 
-	# (c) a los lados del panel no debe viajar
+	# (c) a los lados del panel no debe viajar (pies SI sobre la linea del umbral)
 	for side in [-1.0, 1.0]:
 		var at := Vector2(
-			touch.get_center().x + side * (touch.size.x * 0.5 + SIDE_OFFSET),
-			touch.get_center().y)
+			thr.x + side * (touch.size.x * 0.5 + SIDE_OFFSET),
+			thr.y)
 		var cell := Vector2i(int(at.x / CELL), int(at.y / CELL))
 		var walkable: bool = gm.world.grid[cell.y][cell.x] != "W"
 		if not walkable:
@@ -129,12 +155,21 @@ func _check_zone(gm) -> void:
 		await get_tree().create_timer(0.9).timeout
 		_mark("no_viaja_lado." + zone, bool(gm.world.zone_name == prev))
 
-	# (d) sobre el panel si viaja
+	# (e)/(f) con los pies fuera de la franja del umbral no debe viajar
+	for off in [-OFF_BY, OFF_BY]:
+		var at2 := thr + Vector2(0.0, off)
+		var cell2 := Vector2i(int(at2.x / CELL), int(at2.y / CELL))
+		var walkable2: bool = gm.world.grid[cell2.y][cell2.x] != "W"
+		if not walkable2:
+			print("GATE_TOUCH vertical_caminable.", zone, "=false (se omite)")
+			continue
+		var prev3: String = gm.world.zone_name
+		_park(gm, at2)
+		await get_tree().create_timer(0.9).timeout
+		var label := "no_viaja_encima" if off < 0.0 else "no_viaja_debajo"
+		_mark(label + "." + zone, bool(gm.world.zone_name == prev3))
+
+	# (d) con los pies SOBRE el umbral si viaja
 	var prev2: String = gm.world.zone_name
-	_park(gm, touch.get_center())
-	var waited := 0.0
-	while gm.world.zone_name == prev2 and waited < 8.0:
-		await get_tree().create_timer(0.1).timeout
-		waited += 0.1
-	await get_tree().create_timer(1.4).timeout   # terminar el fundido
-	_mark("viaja_sobre_el_panel." + zone, bool(gm.world.zone_name != prev2))
+	_park(gm, thr)
+	_mark("viaja_sobre_el_umbral." + zone, await _wait_travel(gm, prev2))
