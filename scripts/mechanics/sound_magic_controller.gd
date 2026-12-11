@@ -37,6 +37,7 @@ var _score_sum := 0.0
 var last_result: Dictionary = {}
 var _max_abs_ms := 0.0   # mayor desvio (ms) entre todos los golpes puntuados
 var _preview_token := 0             # invalida previsualizaciones pendientes
+var _preview_seq := 0               # serie de preview: al reintentar, la anterior muere
 
 
 func _ready() -> void:
@@ -226,6 +227,11 @@ func _build_expected_times() -> void:
 
 func _preview_rhythm(data: SpellChallengeData) -> void:
 	_preview_token = data.get_instance_id()
+	_preview_seq += 1
+	var seq := _preview_seq
+	# Ronda 40: metrónomo al 60 % durante la escucha del ejemplo. Fire-and-forget:
+	# corre en paralelo al patrón y se apaga solo si la fase o la serie cambian.
+	_preview_metronome(data, seq)
 	var beat := 60.0 / data.bpm
 	input_evaluated.emit("Observa y ESCUCHA el patrón de la partitura...", true)
 	await get_tree().create_timer(beat).timeout
@@ -237,7 +243,7 @@ func _preview_rhythm(data: SpellChallengeData) -> void:
 		prev_beat = float(b)
 		if wait > 0.0:
 			await get_tree().create_timer(wait).timeout
-		if phase != Phase.PREVIEW:
+		if phase != Phase.PREVIEW or _preview_seq != seq:
 			return
 		pattern_demo.emit(slot)
 		note_player.play_tap_sound()
@@ -246,6 +252,20 @@ func _preview_rhythm(data: SpellChallengeData) -> void:
 	# del patron, para que el conteo (clock.start) arranque "a tiempo" y el
 	# primer click caiga sobre la rejilla de pulsos del ejemplo.
 	await get_tree().create_timer(float(data.beats_per_bar - data.rhythm_beats.max()) * beat).timeout
+
+
+## Metrónomo de la escucha del ejemplo (ronda 40): un click por negra de la
+## barra, con acento en la primera, al 60 % de volumen (pedido del usuario).
+## Corre en paralelo al patrón con los mismos timers (mismo frame de referencia,
+## sin deriva audible); muere solo si el reto se reinicia o se salta.
+func _preview_metronome(data: SpellChallengeData, seq: int) -> void:
+	var beat := 60.0 / data.bpm
+	await get_tree().create_timer(beat).timeout
+	for i in data.beats_per_bar:
+		if phase != Phase.PREVIEW or _preview_seq != seq:
+			return
+		clock.play_demo_click(i == 0)
+		await get_tree().create_timer(beat).timeout
 
 
 func _on_beat_tick(beat_number: int, is_count_in: bool) -> void:

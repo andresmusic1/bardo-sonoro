@@ -28,7 +28,7 @@ var wall_color := Color(0.23, 0.26, 0.4)
 var accent_color := Color(0.32, 0.35, 0.52)
 
 var _zone: ZoneData
-var _built: Array[Node] = []           # nodos generados (tilemap + muros)
+var _built: Array[Node] = []  # nodos generados (muros, puertas y NPCs)
 
 
 ## Carga completa de una zona: borra la anterior y reconstruye todo.
@@ -55,30 +55,25 @@ func load_zone(zone: ZoneData) -> void:
 
 	_add_background(zone)
 
-	var tilemap := TileMapLayer.new()
-	tilemap.name = "Tiles"
-	tilemap.tile_set = _make_tileset(zone)
-	add_child(tilemap)
-	_built.append(tilemap)
-
+	# Ronda 40: el anillo de muros ya NO se pinta como tiles — ese era el
+	# "marco" que delimitaba cada bosque sobre la ilustración. Los muros
+	# quedan solo como colisión (_add_wall) y la imagen del fondo se ve
+	# completa, sin límites visibles (pedido del usuario).
 	for y in zone.grid.size():
 		var row := zone.grid[y]
 		for x in row.length():
 			var cell_char: String = row[x]
-			var center := (Vector2(x, y) + Vector2(0.5, 0.5)) * float(CELL)
 			if cell_char == "W":
-				tilemap.set_cell(Vector2i(x, y), 0, Vector2i(1, 0))
 				_add_wall(Vector2i(x, y))
-			else:
-				# El suelo lo pone la imagen del bosque (Fondo); solo los
-				# muros se dibujan como tiles para que se vean las paredes.
-				if cell_char == "P":
-					spawn_point = center
-				elif cell_char == "X":
-					gate_position = center
-					_add_gate(center)
-				elif cell_char.is_valid_int() and int(cell_char) > 0:
-					portal_spawns[int(cell_char) - 1] = center
+				continue
+			var center := (Vector2(x, y) + Vector2(0.5, 0.5)) * float(CELL)
+			if cell_char == "P":
+				spawn_point = center
+			elif cell_char == "X":
+				gate_position = center
+				_add_gate(center)
+			elif cell_char.is_valid_int() and int(cell_char) > 0:
+				portal_spawns[int(cell_char) - 1] = center
 
 	_build_npcs(zone)
 
@@ -176,50 +171,6 @@ func _add_gate(center: Vector2) -> void:
 	)
 	add_child(gate)
 	_built.append(gate)
-
-
-## TileSet con un atlas de 2 tiles generados a medida (suelo y muro).
-func _make_tileset(zone: ZoneData) -> TileSet:
-	var ts := TileSet.new()
-	ts.tile_size = Vector2i(CELL, CELL)
-	var src := TileSetAtlasSource.new()
-	src.texture = _generate_atlas(zone)
-	# El atlas tiene un tile por celda: si la region se queda en el valor por
-	# defecto (16x16) Godot solo pinta un cuadradito chico centrado y el resto
-	# de la celda se ve el fondo, asi el muro no se ve donde realmente frena.
-	src.texture_region_size = Vector2i(CELL, CELL)
-	src.create_tile(Vector2i(0, 0))   # suelo
-	src.create_tile(Vector2i(1, 0))   # muro
-	ts.add_source(src, 0)
-	return ts
-
-
-## Dibuja pixel a pixel el atlas (suelo con moteado, muro con bisel).
-func _generate_atlas(zone: ZoneData) -> ImageTexture:
-	var img := Image.create(CELL * 2, CELL, false, Image.FORMAT_RGBA8)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 8675309   # deterministico: el mapa siempre se ve igual
-
-	# Tile 0: suelo con manchas sutiles.
-	for y in CELL:
-		for x in CELL:
-			var c := zone.floor_color
-			var n := rng.randf_range(-0.018, 0.018)
-			if rng.randf() < 0.06:
-				n -= 0.032
-			img.set_pixel(x, y, Color(c.r + n, c.g + n, c.b + n))
-
-	# Tile 1: muro con borde superior claro y sombra inferior.
-	for y in CELL:
-		for x in CELL:
-			var c := zone.wall_color
-			if y < 5:
-				c = zone.accent_color
-			elif y >= CELL - 6:
-				c = zone.wall_color.darkened(0.35)
-			var n := rng.randf_range(-0.012, 0.012)
-			img.set_pixel(CELL + x, y, Color(c.r + n, c.g + n, c.b + n))
-	return ImageTexture.create_from_image(img)
 
 
 ## Imagen del bosque como suelo de la zona. Se centra sobre el centro de la

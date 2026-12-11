@@ -442,3 +442,24 @@ Feedback del playtest: *"el sonido de interacción con el mago consejero está b
 - **Sprite del protagonista** (pendiente de verificación de la ronda anterior): 66×108 con filtro LINEAR y offset (0,-6) — `player_shot` confirma captura **nítida, sin pixelación**, personaje completo (cabeza/cuerpo/piernas) y buen parecido con la ilustración del usuario. HUD cuenta 0/19 hechizos visibles (20 retos − 1 oculto).
 - **Export** `export_windows/BardoSonoro42.exe` (**178 697 264 B**; copia en `C:\Users\Public\Documents\BardoSonoro42.exe`). **+8 857 888 B** vs la 41 = cartas de las 2 zonas, 8 WAV agudos y recursos nuevos. **SAVE_BUILD sigue en 30** (contenido aditivo: las partidas viejas siguen válidas).
 - **Pendiente**: confirmación del usuario de que los 4 ritmos calzan con sus partitures (la lectura de las imágenes 2 y 3 tuvo ambigüedades; los beats quedan en los `.tres` y son triviales de ajustar).
+
+## Ronda 40 — Metrónomo al 60 % en la escucha del ejemplo + fondo total sin marcos (2026-12-11)
+
+Pedidos textuales del usuario: «agregar el sonido del metrónomo pero al 60% durante la escucha del ejemplo de los minijuegos rítmicos» y «quita esos marcos que delimitan todos los bosques, queremos que la imagen de fondo sea total».
+
+### 1. Metrónomo al 60 % durante la escucha del ejemplo (retos RHYTHM)
+- `metronome_clock.gd`: nuevo método **`play_demo_click(accent)`** — reusa el par de clicks del reloj (acento Sol6 / débil Do6, sintetizados en memoria) con volumen `linear_to_db(0.6)` ≈ **−4,4 dB** = 60 % lineal (pedida del usuario).
+- `sound_magic_controller.gd`: nueva coroutine **`_preview_metronome(data, seq)`**, fire-and-forget lanzada desde `_preview_rhythm` — un click por negra de la barra con acento en la 1, en paralelo al patrón. Ambos corren desde el mismo frame de referencia (mismos `create_timer(beat)`), sin deriva audible.
+- **Serie `_preview_seq`** (entero monotónico): al reintentar o saltar, el metrónomo y el patrón viejos mueren. Antes solo la fase protegía contra esto, y con el mismo reto (reintentar) el token no cambiaba — el patrón viejo podía seguir sonando. El loop del patrón ahora también usa la serie (**corrige un bug preexistente de doble sonido al reintentar**).
+- El conteo y la grabación **no cambian**: sus clicks siguen a −10 dB (`click_volume_db`).
+- Verificación: `rhythm_flow` PASS (flujo completo preview→conteo→fallo→reintentar), sin SCRIPT ERROR en ningún smoke.
+
+### 2. Fondo total: fuera el anillo de muros pintado
+- `world_map.gd`: `load_zone` **ya no crea el TileMapLayer "Tiles"** ni pinta el anillo `"W"` como tiles — ese era el "marco" que se veía sobre la ilustración. Los muros quedan **solo como colisión** (`_add_wall`, sin cambio de comportamiento: el bardo sigue sin poder salir del bosque).
+- Borradas `_make_tileset` y `_generate_atlas` (quedan obsoletas; la historia vive en git, commit `517b261`).
+- El Sprite2D "Fondo" ya cubría el `world_size` completo: ahora la ilustración se ve **entera, sin bordes ni bisel** en ningún bosque.
+- Verificación visual: `player_shot` (run con ventana) + análisis — sin anillo de paredes en los cuatro bordes; la ilustración llega al margen.
+- **9 smokes en verde**: bosque56 63/63, bosque4 54/54, layout_check, gate_align (3 zonas), phase4, travel, rhythm_flow, phase5, map. Ningún test dependía del tileset de muros (grep previo).
+
+### Export
+- `export_windows/BardoSonoro43.exe` — **178 696 448 B** (−816 B vs la 42: código de tileset eliminado). Copia en `C:\Users\Public\Documents\BardoSonoro43.exe`. **SAVE_BUILD sigue en 30** (cambios solo de presentación/audio; partidas viejas válidas).

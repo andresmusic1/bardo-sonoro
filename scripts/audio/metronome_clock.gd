@@ -118,6 +118,15 @@ func _play_click(accent: bool) -> void:
 	_click_player.play()
 
 
+## Click del metrónomo para la escucha del ejemplo del patrón (ronda 40).
+## El usuario lo pidió al 60 % de volumen (lineal ≈ -4.4 dB): presente pero sin
+## tapar la partitura. Reusa el par de clicks del reloj (acento Sol6 / débil Do6).
+func play_demo_click(accent: bool) -> void:
+	_click_player.stream = _click_strong if accent else _click_soft
+	_click_player.volume_db = linear_to_db(0.6)
+	_click_player.play()
+
+
 ## Genera un click corto (senoide con envolvente exponencial) como WAV en memoria.
 func _build_click(freq_hz: float, duration_sec: float) -> AudioStreamWAV:
 	const SR := 44100
