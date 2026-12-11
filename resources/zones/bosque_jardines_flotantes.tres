@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="ZoneData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/zone_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/npcs/brisa.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+zone_name = "Bosque de los Jardines Flotantes"
+grid = Array[String]([
+"WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+"W.........................W",
+"W.............X...........W",
+"W.........................W",
+"W.........................W",
+"W......1..................W",
+"W.........................W",
+"W....................2....W",
+"W.........................W",
+"W.........................W",
+"W............3............W",
+"W.........................W",
+"W.........................W",
+"W.........................W",
+"WWWWWWWWWWWWWWWWWWWWWWWWWWW"
+])
+challenge_ids = Array[int]([19, 20, 16])
+hidden_challenge_ids = Array[int]([])
+timbre = "arpa"
+card = "res://assets/cards/bosque_6.png"
+gate_art_scale = 0.102
+gate_art_offset = Vector2(-14.3, -24.3)
+floor_color = Color(0.5, 0.58, 0.68, 1)
+wall_color = Color(0.46, 0.53, 0.67, 1)
+accent_color = Color(0.8, 0.74, 0.92, 1)
+npcs = {
+"8,3": ExtResource("2")
+}

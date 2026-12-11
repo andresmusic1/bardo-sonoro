@@ -239,7 +239,13 @@ func _on_challenge_started(data: SpellChallengeData) -> void:
 	keyboard.visible = not rhythm
 	if not rhythm:
 		var r := keyboard_range_for(data)
-		keyboard.set_range(r.x, r.y)
+		# Escalas con bemol (Fa mayor): rotular la tecla como Sib y no como
+		# La#, para que lo que ve el nino calce con la partitura.
+		var flats := false
+		for nota: String in data.target_notes:
+			if nota.contains("b"):
+				flats = true
+		keyboard.set_range(r.x, r.y, flats)
 	ambient.set_duck(true)
 	MusicPlayer.set_duck(true)
 

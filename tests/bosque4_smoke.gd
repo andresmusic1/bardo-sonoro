@@ -43,7 +43,7 @@ func _ready() -> void:
 	_mark("npc_uno", zone.npcs.size() == 1)
 
 	# --- Retos 11..14 (indices 10..13) ---
-	_mark("hay_14_retos", gm.challenges.size() == 14)
+	_mark("hay_20_retos", gm.challenges.size() == 20)
 	var tipos := {}
 	for i in range(10, 14):
 		var ch = gm.challenges[i]

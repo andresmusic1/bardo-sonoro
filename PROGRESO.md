@@ -425,3 +425,20 @@ Feedback del playtest: *"el sonido de interacción con el mago consejero está b
 - **Suite**: `--import` rc=0 + **14/14 en verde** — `bosque4_smoke 54/54`, `threshold_smoke 26/26`, `gate_touch_smoke 36/36`, `gate_align_smoke 64/64`, `phase4_smoke`, `phase5_smoke`, `phase7a_smoke`, `rhythm_flow`, `map_smoke`, `music_smoke`, `protas_smoke 5/5`, `sfx_freesound_smoke`, `travel_smoke`, `layout_check` (todas rc=0; el `get_playback_length` conocido de `music_smoke` sigue benigno).
 - **Export** `export_windows/BardoSonoro41.exe` (**169 839 376 B**; copia en `C:\Users\Public\Documents\BardoSonoro41.exe`). **+3 408 B** vs la 40 = sólo cambios de datos/guiones (sin assets nuevos). **SAVE_BUILD sigue en 30**.
 - **Pendiente**: specs específicas del usuario para los 4 minijuegos (BPM/patrones/tolerancias siguen provisionales).
+
+## Ronda 39 — Bosque del Santuario Espiral (Escala de La) y Bosque de los Jardines Flotantes (Escala de Fa)
+
+- **Dos zonas nuevas** (pedida del usuario: «incorporar Bosque 5 y Bosque 6… enseñar la Escala de A y de F respectivamente… los minijuegos rítmicos en el archivo adjunto… fondos en `resources/objetos`»):
+  - `resources/zones/bosque_santuario_espiral.tres` — **Bosque del Santuario Espiral** (carta `assets/cards/bosque_5.png`, timbre campana, NPC **Lumen**, portales 17/18/15).
+  - `resources/zones/bosque_jardines_flotantes.tres` — **Bosque de los Jardines Flotantes** (carta `assets/cards/bosque_6.png`, timbre arpa, NPC **Brisa**, portales 19/20/16).
+  - Grillas 15×27 igual que la zona 4, 3 portales por zona, dificultad idéntica al bosque anterior (max_errors 2, acierto 0.7).
+- **Seis retos nuevos** (registry 14 → **20**):
+  - `escala_la_mayor.tres` (SCALE): La4..La5, **tres sostenidos** (Do#, Fa#, Sol#) — requería hornear Sol#5/La5.
+  - `escala_fa_mayor.tres` (SCALE): Fa4..Fa5, **un bemol** — grafiado **Sib4** para calzar con la partitura.
+  - 4 RHYTHM transcritos de las 4 partitures del usuario: `ritmo_pulso_espiral` [0.5, 1, 2, 3, 3.5, 3.75], `ritmo_eco_entrecortado` [0, 0.5, 1, 1.5, 1.75, 2.5, 3.5], `ritmo_brisa_jardines` [0, 1, 1.5, 1.75, 2, 3, 3.5], `ritmo_silencio_nubes` [0, 0.5, 2, 2.25, 2.5, 3, 3.5, 3.75] (rejilla de semicorcheas, 4/4).
+- **Audio**: horneados **Sol#5 (MIDI 80) y La5 (MIDI 81) × 4 timbres = 8 WAV** nuevos (pico 0.500); `tools/bake_notes.py` ampliado a MIDI 60..81 (**88 archivos**).
+- **Teclado con bemoles**: `VirtualKeyboard.set_range(low, count, flats)` — en escalas con bemol (Fa mayor) la tecla del 10mo semitono se rotula **Sib** en vez de La# (`_label_for`); `game_main._on_challenge_started` detecta bemoles en `target_notes`. `SoundMagicController.register_note` compara ahora **por semitono** (`NoteData.to_midi`): Sib4 y La#4 cuentan como la misma nota.
+- **Tests**: nuevo `tests/bosque56_smoke.gd` **63/63** — grillas 15×27 y bordes, portales, cartas, timbres, NPCs, patrón jónico (T-T-S-T-T-T-S) de ambas escalas, beats exactos de los 4 ritmos, tecla Sib4 (y no La#4) en Fa mayor, cobertura de WAVs y carga de las dos zonas en el mundo. `bosque4_smoke` (54/54) y `phase5_smoke` actualizados a 20 retos. **Suite 15/15 en verde** (el `get_playback_length` conocido de `music_smoke` sigue benigno, rc=0).
+- **Sprite del protagonista** (pendiente de verificación de la ronda anterior): 66×108 con filtro LINEAR y offset (0,-6) — `player_shot` confirma captura **nítida, sin pixelación**, personaje completo (cabeza/cuerpo/piernas) y buen parecido con la ilustración del usuario. HUD cuenta 0/19 hechizos visibles (20 retos − 1 oculto).
+- **Export** `export_windows/BardoSonoro42.exe` (**178 697 264 B**; copia en `C:\Users\Public\Documents\BardoSonoro42.exe`). **+8 857 888 B** vs la 41 = cartas de las 2 zonas, 8 WAV agudos y recursos nuevos. **SAVE_BUILD sigue en 30** (contenido aditivo: las partidas viejas siguen válidas).
+- **Pendiente**: confirmación del usuario de que los 4 ritmos calzan con sus partitures (la lectura de las imágenes 2 y 3 tuvo ambigüedades; los beats quedan en los `.tres` y son triviales de ajustar).

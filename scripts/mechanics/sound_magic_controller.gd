@@ -110,7 +110,10 @@ func register_note(note_name: String) -> void:
 	if _sequence.is_empty():
 		return
 	var expected := _sequence[_note_index]
-	if note_name == expected:
+	# Comparacion por semitono: la tecla del bemol se rotula segun el reto
+	# (Sib4 en Fa mayor) pero la tecla fisica del teclado emite La#4; lo que
+	# debe coincidir es la nota, no su grafia.
+	if NoteData.to_midi(note_name) == NoteData.to_midi(expected):
 		_note_index += 1
 		_progress(_note_index)
 		if _note_index >= _sequence.size():

@@ -18,6 +18,7 @@ const KEY_MAP: Dictionary = {
 
 @export var note_player: NoteAudioPlayer
 @export var low_midi: int = 60      # Do4
+var prefer_flats := false  # en retos con bemoles (Fa mayor) rotula el 10mo semitono como Sib en vez de La#
 @export var key_count: int = 13     # 13 = una octava Do..Do
 
 var _buttons: Dictionary = {}       # nombre de nota -> Button
@@ -46,22 +47,33 @@ func _ready() -> void:
 ## Reajusta el rango visible segun el reto (p. ej. Sol4..Sol5 para la
 ## "Escala de Sol mayor"). GameMain lo llama al abrir cada reto para que
 ## nunca falte una nota.
-func set_range(low: int, count: int) -> void:
+func set_range(low: int, count: int, flats: bool = false) -> void:
 	count = clampi(count, 1, KEY_MAP.size())
-	if low == low_midi and count == key_count:
+	if low == low_midi and count == key_count and flats == prefer_flats:
 		return
 	low_midi = low
 	key_count = count
+	prefer_flats = flats
 	_buttons.clear()
 	for child in _row.get_children():
 		child.queue_free()
 	_build_keys()
 
 
+## Etiqueta de la tecla para un numero midi. En retos con bemol (Fa mayor)
+## el 10mo semitono se rotula Sib en vez de La#, para calzar con la
+## partitura. El controlador compara por semitono, asi que el nombre no
+## cambia la logica del reto.
+func _label_for(midi: int) -> String:
+	if prefer_flats and midi % 12 == 10:
+		return "Sib%d" % (int((midi + 1) / 12) - 1)
+	return NoteData.from_midi(midi)
+
+
 func _build_keys() -> void:
 	for i in key_count:
 		var midi := low_midi + i
-		var note_name := NoteData.from_midi(midi)
+		var note_name := _label_for(midi)
 		var btn := Button.new()
 		btn.name = note_name
 		btn.text = note_name
@@ -142,5 +154,5 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		var offset: Variant = KEY_MAP.get(event.physical_keycode)
 		if offset != null and int(offset) < key_count:
 			var midi := low_midi + int(offset)
-			_press(NoteData.from_midi(midi), midi)
+			_press(_label_for(midi), midi)
 			accept_event()

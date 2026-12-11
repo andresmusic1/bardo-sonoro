@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="ZoneData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/zone_data.gd" id="1"]
+[ext_resource type="Resource" path="res://resources/npcs/lumen.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+zone_name = "Bosque del Santuario Espiral"
+grid = Array[String]([
+"WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+"W.........................W",
+"W.........................W",
+"W.............X...........W",
+"W.........................W",
+"W.........................W",
+"W.........................W",
+"W...................2.....W",
+"W....1....................W",
+"W.........................W",
+"W............3............W",
+"W.........................W",
+"W.........................W",
+"W.........................W",
+"WWWWWWWWWWWWWWWWWWWWWWWWWWW"
+])
+challenge_ids = Array[int]([17, 18, 15])
+hidden_challenge_ids = Array[int]([])
+timbre = "campana"
+card = "res://assets/cards/bosque_5.png"
+gate_art_scale = 0.114
+gate_art_offset = Vector2(-0.8, -22.1)
+floor_color = Color(0.16, 0.12, 0.24, 1)
+wall_color = Color(0.34, 0.25, 0.48, 1)
+accent_color = Color(0.66, 0.5, 0.85, 1)
+npcs = {
+"19,3": ExtResource("2")
+}

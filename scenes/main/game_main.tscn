@@ -1,4 +1,4 @@
-[gd_scene load_steps=33 format=3]
+[gd_scene load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://scripts/main/game_main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/world/world_map.gd" id="2_world"]
@@ -32,14 +32,22 @@
 [ext_resource type="Resource" path="res://resources/challenges/escala_sol_mayor.tres" id="30_ch13"]
 [ext_resource type="Resource" path="res://resources/challenges/escala_mi_mayor.tres" id="31_ch14"]
 [ext_resource type="Resource" path="res://resources/zones/bosque_notas_danzantes.tres" id="32_z4"]
+[ext_resource type="Resource" path="res://resources/challenges/escala_la_mayor.tres" id="33_ch15"]
+[ext_resource type="Resource" path="res://resources/challenges/escala_fa_mayor.tres" id="34_ch16"]
+[ext_resource type="Resource" path="res://resources/challenges/ritmo_pulso_espiral.tres" id="35_ch17"]
+[ext_resource type="Resource" path="res://resources/challenges/ritmo_eco_entrecortado.tres" id="36_ch18"]
+[ext_resource type="Resource" path="res://resources/challenges/ritmo_brisa_jardines.tres" id="37_ch19"]
+[ext_resource type="Resource" path="res://resources/challenges/ritmo_silencio_nubes.tres" id="38_ch20"]
+[ext_resource type="Resource" path="res://resources/zones/bosque_santuario_espiral.tres" id="39_z5"]
+[ext_resource type="Resource" path="res://resources/zones/bosque_jardines_flotantes.tres" id="40_z6"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 11.0
 
 [node name="GameMain" type="Node2D"]
 script = ExtResource("1_main")
-zones = [ExtResource("16_z1"), ExtResource("17_z2"), ExtResource("20_z3"), ExtResource("32_z4")]
-challenges = [ExtResource("9_ch1"), ExtResource("10_ch2"), ExtResource("11_ch3"), ExtResource("12_ch4"), ExtResource("13_ch5"), ExtResource("14_ch6"), ExtResource("15_ch7"), ExtResource("19_ch8"), ExtResource("26_ch9"), ExtResource("27_ch10"), ExtResource("28_ch11"), ExtResource("29_ch12"), ExtResource("30_ch13"), ExtResource("31_ch14")]
+zones = [ExtResource("16_z1"), ExtResource("17_z2"), ExtResource("20_z3"), ExtResource("32_z4"), ExtResource("39_z5"), ExtResource("40_z6")]
+challenges = [ExtResource("9_ch1"), ExtResource("10_ch2"), ExtResource("11_ch3"), ExtResource("12_ch4"), ExtResource("13_ch5"), ExtResource("14_ch6"), ExtResource("15_ch7"), ExtResource("19_ch8"), ExtResource("26_ch9"), ExtResource("27_ch10"), ExtResource("28_ch11"), ExtResource("29_ch12"), ExtResource("30_ch13"), ExtResource("31_ch14"), ExtResource("33_ch15"), ExtResource("34_ch16"), ExtResource("35_ch17"), ExtResource("36_ch18"), ExtResource("37_ch19"), ExtResource("38_ch20")]
 
 [node name="Camera" type="Camera2D" parent="."]
 position_smoothing_enabled = true

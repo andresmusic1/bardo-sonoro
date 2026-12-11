@@ -122,7 +122,7 @@ func _test_npcs() -> void:
 	var notas_esperadas: Array[String] = ["Do4", "Mi4", "Sol4", "Do4", "Sol4", "Mi4", "Do4"]
 	_check(arpegio.target_notes == notas_esperadas, \
 		"Arpegio del Bosque: Do Mi Sol Do Sol Mi Do")
-	_check(game.challenges.size() == 14, "El registry de retos tiene 14 entradas")
+	_check(game.challenges.size() == 20, "El registry de retos tiene 20 entradas")
 
 	# Hint de corcheas en 2 renglones verbatim (dictado por el usuario).
 	var corcheas: SpellChallengeData = load("res://resources/challenges/ritmo_corcheas.tres")
