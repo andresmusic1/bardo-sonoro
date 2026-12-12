@@ -463,3 +463,22 @@ Pedidos textuales del usuario: «agregar el sonido del metrónomo pero al 60% du
 
 ### Export
 - `export_windows/BardoSonoro43.exe` — **178 696 448 B** (−816 B vs la 42: código de tileset eliminado). Copia en `C:\Users\Public\Documents\BardoSonoro43.exe`. **SAVE_BUILD sigue en 30** (cambios solo de presentación/audio; partidas viejas válidas).
+
+## Ronda 41 — Reubicación de minijuegos y del sabio en el Bosque de los Jardines Flotantes (Bosque 6) (2026-12-11)
+
+Pedido textual del usuario: «solo te falta ajustar las ubicaciones de los minijuegos y el sabio en "el bosque de los jardines flotantes"», siguiendo las flechas rojas marcadas en su captura de pantalla.
+
+### Movimientos en `resources/zones/bosque_jardines_flotantes.tres`
+- La captura correspondió al **Bosque 6** por anclaje geométrico: la cola de cada flecha cae justo sobre la celda donde está hoy el objeto (criterio: cola = origen, punta = destino).
+- **3 portales de minijuego** (dígitos de la grilla): minijuego 1 (7,5)→**(5,5)**; minijuego 2 (21,7)→**(5,9)**; minijuego 3 (13,10)→**(22,9)**.
+- **Sabio Brisa** (diccionario `npcs`): (8,3)→**(12,7)**.
+- `challenge_ids [19,20,16]` sin cambios (el dígito sigue definiendo `challenge_ids[número-1]`): «1» = ch19 `ritmo_brisa_jardines`, «2» = ch20 `ritmo_silencio_nubes`, «3» = ch16 `escala_fa_mayor`.
+- Puerta maestra X (14,2), muros y grilla 15×27 intactos; sin solapamientos.
+
+### Verificación
+- `bosque56_smoke` **63/63, fails 0** (rc=0) después de la edición.
+- **Inspección a nivel de bytes del exe**: `BardoSonoro44.exe` contiene la fila 9 nueva (`W....2...3...W`) y la clave del sabio `12,7`; la fila 7 antigua y la clave `8,3` desaparecieron (comparado con `BardoSonoro43.exe`). Queda confirmado que el export empaquetó el `.tres` editado — el tamaño idéntico (178 696 448 B) es coincidencia de la compresión del pck.
+- **Pendiente**: validación visual in-game de las 4 posiciones (la fila del minijuego 1 y la columna del minijuego 2 quedaron cerca del borde entre celdas).
+
+### Export
+- `export_windows/BardoSonoro44.exe` — **178 696 448 B**. Copia en `C:\Users\Public\Documents\BardoSonoro44.exe`. **SAVE_BUILD sigue en 30** (solo cambian coordenadas de celdas; las partidas guardadas siguen válidas).
