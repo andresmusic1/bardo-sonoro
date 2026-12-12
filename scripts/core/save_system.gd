@@ -7,6 +7,12 @@ extends RefCounted
 
 const SAVE_PATH := "user://partida.cfg"
 
+## Nivel pedagógico elegido en el menu inicial y progreso de los ritmos
+## procedurales. Vive en user://nivel.cfg, FUERA de partida.cfg: el guardado
+## de partida (SAVE_BUILD) no cambia de formato y las partidas antiguas no
+## se descartan.
+const NIVEL_PATH := "user://nivel.cfg"
+
 ## Sello de construccion: subirlo (11, 12, ...) cada vez que se entrega un
 ## build nuevo de playtest. Un guardado hecho con otro sello se DESCARTA al
 ## cargar: asi cada ronda de revision empieza con bosques limpios, sin
@@ -19,6 +25,9 @@ static var pending_load: Dictionary = {}
 ## Protas elegido en el titulo ("bardo", "prota_2", ...); GameMain lo consume
 ## cuando no hay guardado (partida nueva).
 static var selected_prota: String = "bardo"
+
+## Nivel pedagógico activo (iniciacion|basico|intermedio|avanzado).
+static var selected_nivel: String = "iniciacion"
 
 ## Si es false, save_game() NO escribe: los tests headless/GUI dejan de
 ## contaminar el guardado real del jugador (autoguardado al viajar de zona).
@@ -89,3 +98,48 @@ static func take_pending_load() -> Dictionary:
 	var data := pending_load
 	pending_load = {}
 	return data
+
+
+# ---------------------------------------------------------------- nivel
+
+## Nivel pedagógico activo (persistido en nivel.cfg).
+static func get_nivel() -> String:
+	var cfg := ConfigFile.new()
+	if cfg.load(NIVEL_PATH) == OK:
+		selected_nivel = String(cfg.get_value("nivel", "seleccion", "iniciacion"))
+	return selected_nivel
+
+
+static func set_nivel(nivel: String) -> void:
+	selected_nivel = nivel
+	var cfg := ConfigFile.new()
+	cfg.load(NIVEL_PATH)   # conserva el progreso de otros niveles
+	cfg.set_value("nivel", "seleccion", nivel)
+	cfg.save(NIVEL_PATH)
+
+
+## Claves de minijuegos procedurales resueltos en un nivel ("bosque_minijuego").
+static func get_progreso_procedural(nivel: String) -> Array:
+	var cfg := ConfigFile.new()
+	if cfg.load(NIVEL_PATH) == OK:
+		var v: Variant = cfg.get_value("progreso", nivel, [])
+		return v if v is Array else []
+	return []
+
+
+static func add_progreso_procedural(nivel: String, key: String) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(NIVEL_PATH)
+	var arr: Array = cfg.get_value("progreso", nivel, [])
+	if not arr.has(key):
+		arr.append(key)
+		cfg.set_value("progreso", nivel, arr)
+	cfg.save(NIVEL_PATH)
+
+
+static func clear_progreso() -> void:
+	if FileAccess.file_exists(NIVEL_PATH):
+		var dir := DirAccess.open("user://")
+		if dir != null:
+			dir.remove("nivel.cfg")
+	selected_nivel = "iniciacion"

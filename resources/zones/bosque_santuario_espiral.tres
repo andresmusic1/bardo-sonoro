@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 zone_name = "Bosque del Santuario Espiral"
+zone_names = {"iniciacion": "Santuario de las Parejas", "basico": "Santuario de los Contratiempos", "intermedio": "Santuario del Contratiempo", "avanzado": "Santuario de las Síncopas Complejas"}
 grid = Array[String]([
 "WWWWWWWWWWWWWWWWWWWWWWWWWWW",
 "W.........................W",

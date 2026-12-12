@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1")
 zone_name = "Bosque de los Jardines Flotantes"
+zone_names = {"iniciacion": "Jardines del Ritmo Sencillo", "basico": "Jardines de las Figuras Mixtas", "intermedio": "Jardines de la Precisión", "avanzado": "Jardines de la Maestría Rítmica"}
 grid = Array[String]([
 "WWWWWWWWWWWWWWWWWWWWWWWWWWW",
 "W.........................W",

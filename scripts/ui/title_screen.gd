@@ -81,6 +81,9 @@ func _build() -> void:
 	box.add_child(_spacer(14))
 	box.add_child(_make_protas_picker())
 
+	box.add_child(_spacer(10))
+	box.add_child(_make_nivel_picker())
+
 	box.add_child(_spacer(28))
 
 	_btn_new = _make_button("Nueva partida")
@@ -245,6 +248,47 @@ func _select_prota(i: int) -> void:
 			st.set_border_width_all(1)
 		b.add_theme_stylebox_override("normal", st)
 	SaveSystem.selected_prota = String(_protas[i]["id"])
+
+
+## Fila de niveles pedagógicos (iniciación/básico/intermedio/avanzado). El
+## elegido se persiste en nivel.cfg y cambia los nombres de los bosques.
+const NIVELES := [
+	["iniciacion", "Iniciación"],
+	["basico", "Básico"],
+	["intermedio", "Intermedio"],
+	["avanzado", "Avanzado"],
+]
+var _niveles_btns: Array[Button] = []
+
+
+func _make_nivel_picker() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "NivelRow"
+	row.add_theme_constant_override("separation", 8)
+	var lbl := Label.new()
+	lbl.text = "Nivel"
+	lbl.add_theme_color_override("font_color", Color(0.75, 0.9, 1.0))
+	lbl.add_theme_font_size_override("font_size", 16)
+	row.add_child(lbl)
+	var actual := SaveSystem.get_nivel()
+	for i in NIVELES.size():
+		var id: String = NIVELES[i][0]
+		var b := Button.new()
+		b.name = "Nivel_" + id
+		b.text = String(NIVELES[i][1])
+		b.toggle_mode = true
+		b.button_group = null
+		b.add_theme_font_size_override("font_size", 14)
+		b.pressed.connect(_select_nivel.bind(i))
+		_niveles_btns.append(b)
+		row.add_child(b)
+		if id == actual:
+			b.button_pressed = true
+	return row
+
+
+func _select_nivel(i: int) -> void:
+	SaveSystem.set_nivel(String(NIVELES[i][0]))
 
 
 ## Fondo: gradiente del valle + pentagrama con notas flotando.

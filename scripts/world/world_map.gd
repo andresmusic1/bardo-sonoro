@@ -43,6 +43,10 @@ func load_zone(zone: ZoneData) -> void:
 	gate_position = Vector2.INF
 	gate_touch_position = Vector2.INF
 	zone_name = zone.zone_name
+	# Nombre alternativo segun el nivel pedagógico elegido (la imagen no cambia).
+	var nivel := SaveSystem.get_nivel()
+	if zone.zone_names.has(nivel):
+		zone_name = String(zone.zone_names[nivel])
 	challenge_ids = zone.challenge_ids
 	grid = zone.grid
 	floor_color = zone.floor_color

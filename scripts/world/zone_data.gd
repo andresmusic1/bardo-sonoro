@@ -8,6 +8,10 @@ extends Resource
 ##   1..9 portal (el numero elige challenge_ids[numero-1])
 
 @export var zone_name: String = ""
+## Nombres alternativos por nivel pedagógico (clave: iniciacion|basico|
+## intermedio|avanzado). Sobrescriben zone_name al mostrar la zona; la imagen
+## de fondo (card) no cambia entre niveles.
+@export var zone_names: Dictionary = {}
 @export var grid: Array[String] = []
 @export var challenge_ids: Array[int] = []
 ## Retos secretos: sus portales solo aparecen cuando el jugador cumple la
