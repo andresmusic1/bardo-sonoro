@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 title = "Silencio entre nubes"
-hint = "Dos corcheas al despegar, un silencio de negra flotando entre nubes, semicorcheas, corcheas y dos semicorcheas al aterrizar."
+hint = "Par de corcheas al despegar, un silencio de negra flotando entre nubes, dos semicorcheas con una corchea, y una corchea con dos semicorcheas al aterrizar."
 challenge_type = 2
 root_note = "Do4"
 target_notes = Array[String]([])

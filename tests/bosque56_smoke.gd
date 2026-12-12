@@ -96,6 +96,16 @@ func _ready() -> void:
 		_mark("ritmo_" + ch.title.replace(" ", "_"), exacto)
 	_mark("ritmos_4_vistos", ritmos_vistos == 4)
 
+	# --- Ronda 43: la partitura ESCRITA respeta los 4 grupos del usuario ---
+	# ♫ (par de corcheas) · (silencio de negra) ♬♪ (grupo img3) ♪♬ (grupo img2)
+	var nube: SpellChallengeData = null
+	for ch in gm.challenges:
+		if ch.title == "Silencio entre nubes":
+			nube = ch
+	var nota_ok: bool = nube != null and SpellChallengeData.notation(
+		nube.rhythm_beats, int(nube.beats_per_bar), 2) == "♫ · ♬ ♪ ♪ ♬ | ♫ · ♬ ♪ ♪ ♬"
+	_mark("silencio_nubes_notacion", nota_ok)
+
 	# --- Teclado: rangos y bemoles ---
 	var r_la = gm.keyboard_range_for(gm.challenges[14])
 	_mark("la_rango", r_la.x == NoteData.to_midi("La4") and r_la.y == 13)

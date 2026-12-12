@@ -86,7 +86,9 @@ func validate() -> PackedStringArray:
 ## Notacion de un patron ritmico con separacion de compases, sobre la rejilla
 ## de SEMICORCHEAS (paso = 0.25 pulsos): emite ♬ (par de semicorcheas), ♫ (par
 ## de corcheas), ♩ (negra), ♪ (corchea) y · (silencio), uniendo haz de
-## corcheas/semicorcheas encadenadas. Extraida de SpellCastOverlay para que el
+## corcheas/semicorcheas encadenadas (las duplas de corcheas solo dentro del
+## mismo pulso; dos corcheas en pulsos distintos van como glifos sueltos).
+## Extraida de SpellCastOverlay para que el
 ## repertorio y el editor de patrones usen la MISMA notacion que la partitura
 ## del reto (regla de fidelidad de las rondas 22 y 38).
 static func notation(beats: Array[float], beats_per_bar: int, repeat: int) -> String:
@@ -123,8 +125,12 @@ static func notation(beats: Array[float], beats_per_bar: int, repeat: int) -> St
 					s += 2
 					ni += 2
 					continue
-				# Par de corcheas encadenadas -> ♫.
-				if dur == 2 and ni + 1 < notes.size() and notes[ni + 1]["start"] == s + 2 and notes[ni + 1]["dur"] == 2:
+				# Par de corcheas encadenadas -> ♫. Solo dentro del MISMO pulso:
+				# dos corcheas en pulsos distintos son grupos separados y cada grupo
+				# se escribe con sus propios glifos (ronda 43: "Silencio entre
+				# nubes" = ♫ · ♬♪ ♪♬, no una dupla que cruce el pulso 3-4).
+				if dur == 2 and ni + 1 < notes.size() and notes[ni + 1]["start"] == s + 2 \
+						and notes[ni + 1]["dur"] == 2 and int(s / spb) == int((s + 2) / spb):
 					parts.append("♫")
 					s += 4
 					ni += 2

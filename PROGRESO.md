@@ -496,3 +496,18 @@ Pedido textual del usuario: «solo te falta ajustar las ubicaciones de los minij
 - **Smokes nuevos**: `repertoire_smoke` (registro==escena 20/20, 2/20 despiertos con botón, notas≥1, taps≥1, notación, cierre) y `pattern_editor_smoke` (beats [0,1], notación "♩ ♩ ··", round-trip guardar/cargar, demo 2 taps a 100 BPM, borrado borra archivo, open/close) → **ambos PASS=true**.
 - **Suite completa**: 16/16 rc=0 sin SCRIPT ERROR nuevo (el `get_playback_length` de music_smoke sigue benigno). Import limpio. **SAVE_BUILD sigue en 30** (repertorio lee `resueltos`; el editor usa su propio archivo).
 - **Pendiente**: specs definitivas de los 4 minijuegos de la zona 4 (provisionales por decisión del usuario); publicar web en Netlify (después); verificar los 4 ritmos de la ronda 39 contra las partitures (el usuario re-adjuntará las imágenes).
+
+## Ronda 43 — Partitura escrita de «Silencio entre nubes»: verificación con las partitures del usuario (2026-12-12)
+
+Pedido textual del usuario: «ese ritmo se debe escribir, par de corcheas - silencio de negra - grupo de la imagen adjunta 3 - grupo de la imagen adjunta 2».
+
+- **Verificación de las partitures por análisis de píxeles** (el modelo no lee imágenes: perfiles de corridas horizontales/verticales + blobs sobre las 3 adjuntas):
+  - **IMG3** (241×171): 3 tallos; viga superior abarca los 3, viga inferior solo los tallos 1–2, sin huecos internos (vigas simples, grosor uniforme): **dos semicorcheas + una corchea** = [0, 0.25, 0.5].
+  - **IMG2** (400×298): viga superior abarca los 3, la inferior solo los tallos 2–3: **una corchea + dos semicorcheas** = [0, 0.5, 0.75].
+  - Ritmo completo pedido: ♫ [0, 0.5] · (pulso 2) [2, 2.25, 2.5] [3, 3.5, 3.75] = **[0, 0.5, 2, 2.25, 2.5, 3, 3.5, 3.75]** — **calza exacto** con los beats actuales de `ritmo_silencio_nubes.tres` (la ambigüedad señalada en la ronda 39 queda resuelta; los beats NO cambian). IMG1 (1323×444) es captura de UI del juego (bandas de texto), no partitura.
+- **Notación escrita corregida**: `SpellChallengeData.notation()` fundía la corchea del pulso 2.5 con la del 3.0 en un solo ♫ («♫ · ♬ ♫ ♬»), tapando los grupos del usuario. Nueva regla: **las duplas de corcheas solo se fusionan dentro del mismo pulso** → «♫ · ♬ ♪ ♪ ♬» = los 4 grupos pedidos. Impacto verificado en los 9 patrones rítmicos del registro: **solo `ritmo_silencio_nubes` cambia** (marchinga/corcheas/duelo/vuelo idénticos; las expectativas de phase4 3/3 y bosque4 intactas).
+- `ritmo_silencio_nubes.tres`: `hint` corregido para describir los grupos exactos («dos semicorcheas con una corchea… y una corchea con dos semicorcheas»).
+- `bosque56_smoke` +1 regresión (63 → **64/64**): la partitura escrita de «Silencio entre nubes» debe ser «♫ · ♬ ♪ ♪ ♬ | ♫ · ♬ ♪ ♪ ♬».
+- **Suite**: import limpio + **17/17 rc=0** (el `get_playback_length` benigno de music_smoke sigue). **SAVE_BUILD sigue en 30**.
+- **Export**: `export_windows/BardoSonoro.exe` regenerado con la corrección (versión 1.1.0), smoke del binario headless exit=0 sin SCRIPT ERROR.
+- **Pendiente**: los otros 3 ritmos de la ronda 39 (pulso_espiral, eco_entrecortado, brisa_jardines) siguen sin confirmación explícita del usuario — sus beats y notación no cambian con esta regla.
