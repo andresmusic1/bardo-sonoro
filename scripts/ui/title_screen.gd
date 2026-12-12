@@ -8,11 +8,13 @@ const GAME_SCENE := "res://scenes/main/game_main.tscn"
 
 var _btn_new: Button
 var _btn_continue: Button
+var _btn_iniciacion: Button
 var _title: Label
 var _protas: Array = []
 var _prota_sel: int = 0
 var _repertoire: RepertoireOverlay
 var _editor: PatternEditorOverlay
+var _iniciacion: IniciacionOverlay
 
 
 func _ready() -> void:
@@ -96,6 +98,12 @@ func _build() -> void:
 	)
 	box.add_child(_btn_continue)
 
+	# Modo iniciación (fase 8): practica libre de los minijuegos de ritmo,
+	# sin mundo y sin guardado.
+	_btn_iniciacion = _make_button("♪ Modo iniciación ♪")
+	_btn_iniciacion.pressed.connect(_open_iniciacion)
+	box.add_child(_btn_iniciacion)
+
 	# Herramientas de fase 7B: repertorio (canciones despiertas) y editor de
 	# patrones (rejilla 4/4, guardado en user://custom_patterns.cfg).
 	var tools := HBoxContainer.new()
@@ -150,6 +158,17 @@ func _open_editor() -> void:
 		_editor.name = "EditorPatrones"
 		add_child(_editor)
 	_editor.open()
+
+
+## Modo iniciación: rejilla de minijuegos de ritmo con el mismo sistema de
+## reto del mundo (SpellCastOverlay + SoundMagicController), sin guardado.
+func _open_iniciacion() -> void:
+	if _iniciacion == null:
+		_iniciacion = IniciacionOverlay.new()
+		_iniciacion.name = "Iniciacion"
+		add_child(_iniciacion)
+		_iniciacion.build(GameMain.challenge_registry())
+	_iniciacion.open()
 
 
 func _make_button(label: String) -> Button:

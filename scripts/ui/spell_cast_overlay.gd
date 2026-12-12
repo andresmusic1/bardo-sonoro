@@ -33,6 +33,8 @@ var _failure_bar: VBoxContainer   # panel de resultado tras ganar o perder
 var _extra_note_label: Label      # nota dorada extra (p. ej. apertura de la puerta oculta)
 var _btn_left: Button             # "Reintentar"/"Repetir reto"
 var _btn_right: Button            # "Salir"/"Volver al bosque"
+var _result_right_success: String = "Volver al bosque"
+var _result_right_fail: String = "Salir del reto"
 var _failure_label: Label
 var _challenge: SpellChallengeData
 var _controller: SoundMagicController
@@ -173,6 +175,13 @@ func set_next_label(text: String) -> void:
 		_next_btn.text = text
 
 
+## Textos del boton derecho del panel de resultado (el modo iniciación los
+## cambia a "Volver a la rejilla" / "Salir de la práctica").
+func set_result_labels(right_success: String, right_fail: String) -> void:
+	_result_right_success = right_success
+	_result_right_fail = right_fail
+
+
 ## Panel de decision tras TERMINAR un reto (fallo o victoria): el reto NO se
 ## cierra solo; el jugador ve su resultado y decide seguir o volver al mapa.
 func _build_failure_bar() -> void:
@@ -232,7 +241,7 @@ func _show_result(success: bool, text: String) -> void:
 	_failure_label.add_theme_color_override("font_color",
 		Color(1.0, 0.85, 0.4) if success else Color(1.0, 0.62, 0.55))
 	_btn_left.text = "↻ Repetir reto" if success else "↻ Reintentar"
-	_btn_right.text = "Volver al bosque" if success else "Salir del reto"
+	_btn_right.text = _result_right_success if success else _result_right_fail
 	_failure_bar.visible = true
 
 

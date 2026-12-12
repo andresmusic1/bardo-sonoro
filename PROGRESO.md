@@ -511,3 +511,16 @@ Pedido textual del usuario: «ese ritmo se debe escribir, par de corcheas - sile
 - **Suite**: import limpio + **17/17 rc=0** (el `get_playback_length` benigno de music_smoke sigue). **SAVE_BUILD sigue en 30**.
 - **Export**: `export_windows/BardoSonoro.exe` regenerado con la corrección (versión 1.1.0), smoke del binario headless exit=0 sin SCRIPT ERROR.
 - **Pendiente**: los otros 3 ritmos de la ronda 39 (pulso_espiral, eco_entrecortado, brisa_jardines) siguen sin confirmación explícita del usuario — sus beats y notación no cambian con esta regla.
+
+## Ronda 44 - Modo Iniciación: práctica libre de ritmos (fase 8) (2026-12-12)
+
+Pedido textual del usuario: «vamos a agregar modos en el juego, incorpora el modo iniciación, reutilizaremos todos los elementos que ya existen, pero por ahora solo agregaremos los minijuegos de ritmo, guíate por la imagen resources/objetos/iniciacion ritmos.png».
+
+- **Lectura del mockup** (1536×1024, píxeles y componentes conexos): banda de título, filas de glifos (4 por fila) y tarjetas oscuras → rejilla de tarjetas de ritmo.
+- **IniciacionOverlay** (scripts/ui/iniciacion_overlay.gd): overlay a pantalla completa con fondo oscuro, título «♪ Modo Iniciación ♪» y rejilla de 2 columnas con una tarjeta por reto RHYTHM del registro (título, notación vía SpellChallengeData.notation(), BPM y nº de golpes, «♪ Jugar»). Cada tarjeta lanza el **mismo sistema que el mundo** (SpellCastOverlay + SoundMagicController + MetronomeClock + NoteAudioPlayer instanciados en código y anclados a pantalla completa); sin mundo, sin teclado y **sin guardado** (es práctica).
+- **Controles**: ESPACIO golpea; ESC en pleno reto devuelve a la rejilla; ESC en la rejilla cierra el modo. El panel de resultado usa «Volver a la rejilla» / «Salir de la práctica» vía el nuevo SpellCastOverlay.set_result_labels() (el mundo conserva sus textos por defecto).
+- **Título**: botón «♪ Modo Iniciación ♪» → _open_iniciacion() (instanciación perezosa + build(GameMain.challenge_registry())).
+- **Dato de registro**: el registro global tiene **10** retos RHYTHM (incluido duelo_bardo_oscuro), así que la rejilla muestra 10 tarjetas; la primera es «Ritmo de corcheas alegres».
+- **Smoke** tests/iniciacion_smoke: rejilla 10/10, open/close con señal closed, partida completa al 100 % (panel y textos), vuelta a la rejilla, ESC interrumpe el reto (phase 0) y ESC cierra el modo → **PASS=true**.
+- **Suite completa**: import limpio + **18/18 rc=0** (el get_playback_length benigno de music_smoke sigue). **SAVE_BUILD sigue en 30** (el modo no escribe partida.cfg).
+- **Pendiente nuevo pedido del usuario**: ampliación rítmica (4 niveles × 6 bosques × 2 minijuegos = 48, motor procedural único + «RITMO RANDOM»; los minijuegos rítmicos actuales pasan a opcionales en blanco y negro en las esquinas de los mapas y el sabio de cada nivel menciona niveles extra ocultos). Diagnóstico y propuesta presentados; a la espera de confirmación del mapa de niveles.
