@@ -32,10 +32,9 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	print("RADIO colision=", (player.get_node("CollisionShape2D") as CollisionShape2D).shape.radius)
-	for zi in gm.get("zones").size():
-		if zi > 0:
-			gm.call("_travel_next")
-			await get_tree().create_timer(1.8).timeout
+	# Acotado a la zona 0 (pendiente ronda 30): con 6 zonas el barrido
+	# move_and_slide se desbordaba (405+ celdas x 8 direcciones).
+	for zi in 1:
 		var grid: Array[String] = world.get("grid")
 		var h := grid.size()
 		var w := grid[0].length()

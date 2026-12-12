@@ -1,6 +1,6 @@
 # Bardo Sonoro — estado del desarrollo
 
-_Última sesión: 2026-12-04_
+_Última sesión: 2026-12-12_
 
 ## Fases completadas y validadas (smokes en PASS=true)
 
@@ -136,6 +136,8 @@ Aviso benigno conocido: "3 ObjectDB instances were leaked at exit".
 - **NPCs:** `scripts/world/npc.gd` **conserva el bardo ASCII** por ahora. Es el siguiente candidato del pipeline (con `data.robe_color` como color protegido por NPC).
 - **Pendientes para la próxima ronda:** redibujar con `prep_sprite.py` (a) el bardo/narrador del bosque, (b) los glifos de nota que abren los minijuegos (hoy se dibujan proceduralmente en `ChallengePortal`), (c) las puertas (incluida la Puerta Oculta del Tempo dorada), (d) vegetación/elementos estáticos del bosque. Todos de un solo frame, anclados a `CELL := 48`.
 
+
+- **Suite**: 16/16 en verde (`suite rc=0`). Import limpio.
 
 ## Atajos del piano (recuerdo)
 
@@ -482,3 +484,15 @@ Pedido textual del usuario: «solo te falta ajustar las ubicaciones de los minij
 
 ### Export
 - `export_windows/BardoSonoro44.exe` — **178 696 448 B**. Copia en `C:\Users\Public\Documents\BardoSonoro44.exe`. **SAVE_BUILD sigue en 30** (solo cambian coordenadas de celdas; las partidas guardadas siguen válidas).
+
+## Ronda 42 — Fase 7B: repertorio + editor de patrones, verificación ronda 41, pulido y leak rastreado (12/12)
+
+- **Verificación visual de la ronda 41** (Jardines Flotantes): `map_shot` ampliado a las 6 zonas (modo ventana, 1280×720). Plantilla NCC de los medallones y del sabio sobre la captura: los 3 portales y Brisa quedan **centrados exactamente en las casillas previstas** (offset 0,0; NCC 0.53–0.61; el minijuego 3 baja a 0.42 por fondo claro, pero su mejor correlación está en la casilla objetivo y no en ninguna vecina). Pendiente "cerca del borde entre celdas" descartado.
+- **Leak "3 ObjectDB instances" rastreado** (pendiente viejo): **no es un overlay** — son `AudioStreamMP3` + su playback del `MusicPlayer` y el `AudioStreamGeneratorPlayback` del `NoteAudioPlayer`, retenidos por los autoloads hasta que el proceso termina (refcount 1 al salir). Benigno por diseño; documentado, no se persigue más.
+- **`block_probe`/`walk_probe` acotados a la zona 0** (pendiente ronda 30): con 6 zonas × ~340 celdas × 8 direcciones el barrido se desbordaba. Siguen disponibles como diagnóstico de una zona.
+- **Pulido**: título con outline oscuro (4 px) para darle carácter; ayuda del título 0.78/0.81/0.95 @14 px; `_hint` del reto 0.88/0.90/1.0; **respiración del bardo en idle** (escala 1 ±1.8 % con seno lento en `Player._breathe`): no toca colisión (el disco no cambia) ni el umbral de los pies (`Threshold` mide el origen). SparkBurst en portales ya existía (`game_main._on_challenge_solved`).
+- **Fase 7B — Repertorio del Bardo** (`scripts/ui/repertoire_overlay.gd`): filas de los 20 retos del registro; "despierto" = ids resueltos del guardado → **partida.cfg no gana campos** (SAVE_BUILD sigue 30). "Escuchar" suena progresión de notas (escala/intervalo) o percusión sobre la rejilla (ritmo) con un `NoteAudioPlayer` propio; muestra la notación del patrón. Entradas: botón del título y botón "Repertorio" del menú de pausa → `GameMain._open_repertoire` congela al jugador y lo cierra con ESC. `GameMain.challenge_registry()` (estático) replica el orden de las ext_resources de la escena; el smoke verifica que coincide.
+- **Fase 7B — Editor de patrones** (`scripts/ui/pattern_editor_overlay.gd`): rejilla de 16 semicorcheas (4/4), cursor ←/→, ESPACIO marca/borra, BPM 60–140, notación viva con `SpellChallengeData.notation()` (extraída de `SpellCastOverlay._pattern_text` — misma fuente que la partitura del reto; protegida por phase4 3/3 y bosque4 54/54), guardar/cargar/borrar en `user://custom_patterns.cfg` y demo de percusión. Entrada: botón del título. ConfigFile **no tiene enumeración de secciones** en 4.7 → contador en `meta/count`; al borrarse el último patrón, el archivo sale.
+- **Smokes nuevos**: `repertoire_smoke` (registro==escena 20/20, 2/20 despiertos con botón, notas≥1, taps≥1, notación, cierre) y `pattern_editor_smoke` (beats [0,1], notación "♩ ♩ ··", round-trip guardar/cargar, demo 2 taps a 100 BPM, borrado borra archivo, open/close) → **ambos PASS=true**.
+- **Suite completa**: 16/16 rc=0 sin SCRIPT ERROR nuevo (el `get_playback_length` de music_smoke sigue benigno). Import limpio. **SAVE_BUILD sigue en 30** (repertorio lee `resueltos`; el editor usa su propio archivo).
+- **Pendiente**: specs definitivas de los 4 minijuegos de la zona 4 (provisionales por decisión del usuario); publicar web en Netlify (después); verificar los 4 ritmos de la ronda 39 contra las partitures (el usuario re-adjuntará las imágenes).

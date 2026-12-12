@@ -6,11 +6,13 @@ extends Control
 
 signal save_requested
 signal quit_to_title
+signal repertoire_requested
 
 var _open := false
 var _btn_resume: Button
 var _btn_save: Button
 var _btn_quit: Button
+var _rep_btn: Button
 var _music_btn: Button
 var _sfx_btn: Button
 var _status: Label
@@ -58,6 +60,11 @@ func _ready() -> void:
 	_btn_quit = _make_button("Volver al titulo", "sin salir del juego")
 	box.add_child(_btn_quit)
 	_btn_quit.pressed.connect(quit_to_title.emit)
+
+	_rep_btn = _make_button("Repertorio", "canciones despiertas por hechizos resueltos")
+	_rep_btn.name = "BotonRepertorio"
+	box.add_child(_rep_btn)
+	_rep_btn.pressed.connect(repertoire_requested.emit)
 
 	_music_btn = _make_button("Música", "fondo musical en bucle (Soundtrack)")
 	_music_btn.text = "Música: " + ("ON" if MusicPlayer.enabled else "OFF")

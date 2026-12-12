@@ -9,7 +9,7 @@ func _ready() -> void:
 	var gm: Node = load("res://scenes/main/game_main.tscn").instantiate()
 	add_child(gm)
 	await get_tree().create_timer(2.5).timeout
-	for idx in 3:
+	for idx in gm.get("zones").size():
 		gm.call("_load_zone", idx)
 		await get_tree().create_timer(2.0).timeout
 		var world: WorldMap = gm.get_node("WorldMap") as WorldMap

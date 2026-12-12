@@ -1,3 +1,4 @@
+class_name GameMain
 extends Node2D
 ## Orquestador del juego: une el mapa top-down con el motor musical. Tocar un
 ## portal abre el overlay con su reto (jugador congelado); al resolver, el
@@ -26,6 +27,7 @@ extends Node2D
 @onready var ambient: AmbientPlayer = $Systems/AmbientPlayer
 
 var _solved: Dictionary = {}        # reto -> true (persiste entre zonas)
+var _repertoire: RepertoireOverlay  # fase 7B: se crea a la primera apertura
 var _active_portal: ChallengePortal
 var _portals: Array[ChallengePortal] = []   # portales creados en la zona actual
 var _rhythm_best: Dictionary = {}   # id reto -> {max_abs_ms, pct, rank} (mejor marca)
@@ -65,6 +67,7 @@ func _ready() -> void:
 	dialogue.finished.connect(_on_dialogue_finished)
 	pause.save_requested.connect(_on_menu_save)
 	pause.quit_to_title.connect(_on_quit_to_title)
+	pause.repertoire_requested.connect(_open_repertoire)
 
 	# Total de hechizos distintos repartidos en portales (uno puede repetirse
 	# en varias zonas; contar portales inflaria la meta y nunca se cerraria).
@@ -114,6 +117,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if victory.visible:
 		if event.is_action_pressed("ui_accept"):
 			victory.hide_victory()
+		return
+	if _repertoire != null and _repertoire.visible:
+		if event.is_action_pressed("ui_cancel"):
+			_repertoire.close()
 		return
 	if pause.is_open():
 		if event.is_action_pressed("ui_cancel"):
@@ -282,6 +289,65 @@ func _restart_current() -> void:
 func _on_flee() -> void:
 	if _active_portal != null:
 		_close_challenge()
+
+
+## Registro global de retos en orden de id (id 1 -> indice 0), igual que las
+## ext_resources de game_main.tscn. El titulo lo usa para el repertorio sin
+## instanciar el mundo; repertoire_smoke verifica que coincide con la escena.
+static func challenge_registry() -> Array[SpellChallengeData]:
+	var paths := [
+		"res://resources/challenges/escala_do_mayor.tres",
+		"res://resources/challenges/intervalo_5ta_justa.tres",
+		"res://resources/challenges/ritmo_corcheas.tres",
+		"res://resources/challenges/arpegio_do.tres",
+		"res://resources/challenges/escala_re_mayor.tres",
+		"res://resources/challenges/ritmo_marchinga.tres",
+		"res://resources/challenges/sube_y_baja.tres",
+		"res://resources/challenges/duelo_bardo_oscuro.tres",
+		"res://resources/challenges/ritmo_eterno.tres",
+		"res://resources/challenges/arpegio_do_sol.tres",
+		"res://resources/challenges/ritmo_contratiempo.tres",
+		"res://resources/challenges/ritmo_vuelo.tres",
+		"res://resources/challenges/escala_sol_mayor.tres",
+		"res://resources/challenges/escala_mi_mayor.tres",
+		"res://resources/challenges/escala_la_mayor.tres",
+		"res://resources/challenges/escala_fa_mayor.tres",
+		"res://resources/challenges/ritmo_pulso_espiral.tres",
+		"res://resources/challenges/ritmo_eco_entrecortado.tres",
+		"res://resources/challenges/ritmo_brisa_jardines.tres",
+		"res://resources/challenges/ritmo_silencio_nubes.tres",
+	]
+	var out: Array[SpellChallengeData] = []
+	for p in paths:
+		out.append(load(p) as SpellChallengeData)
+	return out
+
+
+## Ids 1-based de los retos resueltos (los que usa el guardado y el repertorio).
+func _solved_ids() -> Array[int]:
+	var ids: Array[int] = []
+	for i in challenges.size():
+		if _solved.has(challenges[i]):
+			ids.append(i + 1)
+	return ids
+
+
+## Repertorio desde el menu de pausa: congela al jugador mientras esta abierto.
+func _open_repertoire() -> void:
+	if _repertoire == null:
+		_repertoire = RepertoireOverlay.new()
+		_repertoire.name = "Repertorio"
+		get_node("UI").add_child(_repertoire)
+		_repertoire.closed.connect(_on_repertoire_closed)
+	if pause.is_open():
+		pause.close()
+	_repertoire.build(challenges, _solved_ids())
+	player.enabled = false
+	_repertoire.open()
+
+
+func _on_repertoire_closed() -> void:
+	player.enabled = true
 
 
 func _on_challenge_solved(_data: SpellChallengeData) -> void:

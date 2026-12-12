@@ -66,7 +66,7 @@ func _ready() -> void:
 	_title = _make_label("", 30)
 	_title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
 	_hint = _make_label("", 15)
-	_hint.add_theme_color_override("font_color", Color(0.75, 0.78, 0.92))
+	_hint.add_theme_color_override("font_color", Color(0.88, 0.90, 1.0))
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.custom_minimum_size = Vector2(720, 0)
 	_sequence_label = _make_label("", 20)
@@ -524,63 +524,5 @@ func _draw() -> void:
 ## coincide con los puntos de la partitura y con el ritmo real del reto,
 ## incluidas las semicorcheas (antes la rejilla de corcheas las colapsaba).
 func _pattern_text(data: SpellChallengeData) -> String:
-	var bars: Array[String] = []
 	var repeat := _controller.repeat_bars if _controller != null else 2
-	var spb := 4   # semicorcheas por pulso (rejilla de 16avas)
-	for bar in repeat:
-		var bpb := int(data.beats_per_bar)
-		var n_steps := bpb * spb
-		# Golpes en la rejilla de semicorcheas (paso = 0.25 pulsos).
-		var steps: Array[int] = []
-		for b in data.rhythm_beats:
-			var s := int(round(float(b) * spb))
-			if s >= 0 and s < n_steps:
-				steps.append(s)
-		steps.sort()
-		# Duracion de cada nota: hasta el siguiente golpe o el fin del pulso.
-		var notes: Array[Dictionary] = []
-		for i in steps.size():
-			var st := steps[i]
-			var next_s := n_steps
-			if i + 1 < steps.size():
-				next_s = steps[i + 1]
-			var beat_end := (int(st / spb) + 1) * spb
-			var note_dur := maxi(mini(next_s, beat_end) - st, 1)
-			notes.append({"start": st, "dur": note_dur})
-		var parts: Array[String] = []
-		var ni := 0
-		var s := 0
-		while s < n_steps:
-			if ni < notes.size() and notes[ni]["start"] == s:
-				var dur: int = notes[ni]["dur"]
-				# Par de semicorcheas encadenadas -> ♬.
-				if dur == 1 and ni + 1 < notes.size() and notes[ni + 1]["start"] == s + 1 and notes[ni + 1]["dur"] == 1:
-					parts.append("♬")
-					s += 2
-					ni += 2
-					continue
-				# Par de corcheas encadenadas -> ♫.
-				if dur == 2 and ni + 1 < notes.size() and notes[ni + 1]["start"] == s + 2 and notes[ni + 1]["dur"] == 2:
-					parts.append("♫")
-					s += 4
-					ni += 2
-					continue
-				# Nota suelta.
-				if dur == 1:
-					parts.append("♪")   # semicorchea aislada (sin glifo propio)
-				elif dur == 2:
-					parts.append("♪")
-				else:
-					parts.append("♩")
-				s += dur
-				ni += 1
-				continue
-			# Silencio: un punto por cada pulso de silencio.
-			var next_start := n_steps
-			if ni < notes.size():
-				next_start = notes[ni]["start"]
-			var run := next_start - s
-			parts.append("·".repeat(maxi(1, int(round(float(run) / spb)))))
-			s += run
-		bars.append(" ".join(parts))
-	return " | ".join(bars)
+	return SpellChallengeData.notation(data.rhythm_beats, int(data.beats_per_bar), repeat)

@@ -11,6 +11,8 @@ var _btn_continue: Button
 var _title: Label
 var _protas: Array = []
 var _prota_sel: int = 0
+var _repertoire: RepertoireOverlay
+var _editor: PatternEditorOverlay
 
 
 func _ready() -> void:
@@ -61,6 +63,8 @@ func _build() -> void:
 	_title.text = "♪ BARDO SONORO ♪"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_color_override("font_color", Color(0.95, 0.76, 0.31))
+	_title.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02))
+	_title.add_theme_constant_override("outline_size", 4)
 	_title.add_theme_font_size_override("font_size", 52)
 	box.add_child(_title)
 
@@ -92,6 +96,19 @@ func _build() -> void:
 	)
 	box.add_child(_btn_continue)
 
+	# Herramientas de fase 7B: repertorio (canciones despiertas) y editor de
+	# patrones (rejilla 4/4, guardado en user://custom_patterns.cfg).
+	var tools := HBoxContainer.new()
+	tools.name = "Herramientas"
+	tools.add_theme_constant_override("separation", 12)
+	var rep_btn := _make_button("Repertorio del bardo")
+	rep_btn.pressed.connect(_open_repertoire)
+	tools.add_child(rep_btn)
+	var ed_btn := _make_button("Editor de patrones")
+	ed_btn.pressed.connect(_open_editor)
+	tools.add_child(ed_btn)
+	box.add_child(tools)
+
 	box.add_child(_spacer(24))
 
 	var help := Label.new()
@@ -99,8 +116,8 @@ func _build() -> void:
 	help.text = "WASD/flechas: mover  ·  ESPACIO/ENTER: tocar y confirmar\n" + \
 		"ESC: menu y guardar  ·  resuelta toda la música, el valle despierta"
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help.add_theme_color_override("font_color", Color(0.55, 0.58, 0.7))
-	help.add_theme_font_size_override("font_size", 13)
+	help.add_theme_color_override("font_color", Color(0.78, 0.81, 0.95))
+	help.add_theme_font_size_override("font_size", 14)
 	box.add_child(help)
 
 	# Titulo con pulso suave.
@@ -115,6 +132,24 @@ func _refresh_continue() -> void:
 		_btn_continue.text = "Continuar (sin guardado)"
 	else:
 		_btn_continue.text = "Continuar"
+
+
+## Repertorio del titulo: registro global + ids resueltos del guardado.
+func _open_repertoire() -> void:
+	if _repertoire == null:
+		_repertoire = RepertoireOverlay.new()
+		_repertoire.name = "Repertorio"
+		add_child(_repertoire)
+	_repertoire.build(GameMain.challenge_registry(), SaveSystem.load_game().get("resueltos", []))
+	_repertoire.open()
+
+
+func _open_editor() -> void:
+	if _editor == null:
+		_editor = PatternEditorOverlay.new()
+		_editor.name = "EditorPatrones"
+		add_child(_editor)
+	_editor.open()
 
 
 func _make_button(label: String) -> Button:

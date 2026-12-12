@@ -77,6 +77,7 @@ var _last_usec := 0
 var dbg_dropped := 0     # medicion: frames que el buffer no alcanzo (micro-cortes)
 var dbg_generated := 0   # medicion: frames efectivamente emitidos por el sintetizador
 var dbg_notes_played := 0  # medicion: notas realmente reproducidas
+var dbg_taps_played := 0   # medicion: taps de percusion realmente reproducidos
 var _scheduled: Array[SceneTreeTimer] = []  # timers de secuencias activas
 var _prog_gen := 0  # generacion: invalida notas programadas antes de sonar
 var _timbre: String = DEFAULT_TIMBRE   # timbre activo de la sintesis
@@ -164,6 +165,7 @@ func play_tap_sound(volume_db: float = -6.0) -> void:
 	_tap_player.stream = _tap_stream
 	_tap_player.volume_db = volume_db
 	_tap_player.play()
+	dbg_taps_played += 1
 
 
 ## Pista auditiva: reproduce una secuencia de notas separadas por beat_sec.

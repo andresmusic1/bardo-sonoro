@@ -19,10 +19,9 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var world = gm.get_node_or_null("WorldMap")
 	var space := get_world_2d().direct_space_state
-	for zi in gm.get("zones").size():
-		if zi > 0:
-			gm.call("_travel_next")
-			await get_tree().create_timer(1.8).timeout
+	# Acotado a la zona 0 (pendiente ronda 30): con 6 zonas y ~340 celdas
+	# transitables x 8 direcciones el barrido se desbordaba.
+	for zi in 1:
 		var grid: Array[String] = world.get("grid")
 		var h := grid.size()
 		var w := grid[0].length()

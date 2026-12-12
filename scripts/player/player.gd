@@ -13,6 +13,7 @@ const STEP_INTERVAL := 0.42
 var enabled := true
 var facing := Vector2.DOWN
 var _step_timer := STEP_INTERVAL   # arranca lleno: el primer paso suena enseguida
+var _breath_t := 0.0               # fase de la respiracion sutil en idle
 
 var _sprite: AnimatedSprite2D
 
@@ -88,6 +89,7 @@ func _physics_process(delta: float) -> void:
 	if not enabled:
 		velocity = Vector2.ZERO
 		_set_anim("idle")
+		_breathe(delta)
 		return
 	var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	velocity = dir * SPEED
@@ -95,6 +97,8 @@ func _physics_process(delta: float) -> void:
 		facing = dir.normalized()
 		_sprite.flip_h = facing.x < 0.0
 		_set_anim("walk")
+		_sprite.scale = Vector2.ONE
+		_breath_t = 0.0
 		# Pasos muy suaves (-26 dB) mientras camina: se oye el bosque bajo
 		# la musica, no por encima.
 		_step_timer += delta
@@ -103,6 +107,7 @@ func _physics_process(delta: float) -> void:
 			Sfx.step()
 	else:
 		_set_anim("idle")
+		_breathe(delta)
 		_step_timer = STEP_INTERVAL   # al volver a andar, el paso no espera
 	move_and_slide()
 
@@ -112,6 +117,14 @@ func _set_anim(anim: String) -> void:
 	if _sprite.animation != anim:
 		_sprite.animation = anim
 		_sprite.play()
+
+
+## Respiración sutil en idle: escala 1.0 ±1.8 % con seno lento. No toca la
+## colisión (el disco del CharacterBody2D no cambia) ni el umbral de los pies
+## (Threshold mide el origen del sprite, no su dibujado ampliado).
+func _breathe(delta: float) -> void:
+	_breath_t += delta
+	_sprite.scale = Vector2.ONE * (1.0 + 0.018 * sin(_breath_t * 2.4))
 
 
 func _draw() -> void:

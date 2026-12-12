@@ -30,7 +30,7 @@ Nota benigna conocida: "3 ObjectDB instances were leaked at exit".
 - GDScript con **tabuladores** para indentar.
 - NO cambiar firmas de señales públicas ni nombres de clases `class_name` existentes.
 - En headless no hay audio device: cualquier reproducción debe poder ejecutarse sin crashear.
-- Autoloads: `SaveSystem` (guardado en `user://partida.cfg`).
+- Autoloads: `MusicPlayer` y `Sfx`. `SaveSystem` es una clase estática (`class_name`), no autoload (guardado en `user://partida.cfg`).
 - Estructura: `scripts/{core,audio,world,mechanics,player,ui,main}`, `scenes/`, `resources/{zones,challenges,npcs}`, `tests/` (escenas `.tscn` + `.gd` que imprimen `SMOKE ... PASS=true`).
 - El audio de notas es sintetizado en `scripts/audio/note_audio_player.gd` (`NoteAudioPlayer`, armonicos + envolvente; `prefer_sample_files=false` por defecto).
 - Antes de dar una tarea por terminada: `--import` limpio + TODOS los smokes (incluido el nuevo) en PASS=true.
