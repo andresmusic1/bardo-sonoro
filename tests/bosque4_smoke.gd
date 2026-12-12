@@ -37,7 +37,8 @@ func _ready() -> void:
 	for d in ["1", "2", "3", "4"]:
 		_mark("grid_tiene_" + d, joined.contains(d))
 	_mark("challenge_ids_4", zone.challenge_ids.size() == 4)
-	_mark("challenge_ids_11", zone.challenge_ids.size() == 4 and zone.challenge_ids[0] == 11)
+	_mark("challenge_ids_proc", zone.challenge_ids.size() == 4 and zone.challenge_ids[0] == 0
+		and zone.procedural_keys == [0, 1])
 	_mark("challenge_ids_14", zone.challenge_ids.size() == 4 and zone.challenge_ids[3] == 14)
 	_mark("timbre_arpa", zone.timbre == "arpa")
 	_mark("npc_uno", zone.npcs.size() == 1)
@@ -110,7 +111,7 @@ func _ready() -> void:
 	# --- Carga la zona 4 en el mundo ---
 	gm._load_zone(3)
 	await get_tree().process_frame
-	_mark("mundo_zona4", gm.world.zone_name == ZONE_NAME)
+	_mark("mundo_zona4", gm._zone_index == 3)
 	_mark("cuatro_portales", gm._portals.size() == 4)
 	_mark("spawn_valido", gm.world.spawn_point != Vector2.INF and gm.world.spawn_point.y > 0.0)
 	_mark("puerta_base_y", is_finite(gm.world.gate_base_y) and gm.world.gate_base_y > 0.0)

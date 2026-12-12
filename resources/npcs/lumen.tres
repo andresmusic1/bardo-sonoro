@@ -7,6 +7,7 @@ script = ExtResource("1")
 display_name = "Lumen"
 lines = Array[String]([
 "Tras esta puerta en espiral duerme la Escala de La mayor: tres sostenidos, Do#, Fa# y Sol#, la vuelven vitral de luz.",
-"Subela peldaño a peldaño, sin prisa, y el santuario recordara su nombre. Los cristales te escuchan."
+"Subela peldaño a peldaño, sin prisa, y el santuario recordara su nombre. Los cristales te escuchan.",
+"El santuario guarda un espejo por nivel: elige tu nivel y verás el bosque con su ritmo propio."
 ])
 robe_color = Color(0.72, 0.55, 0.28, 1)

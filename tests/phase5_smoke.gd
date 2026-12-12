@@ -101,24 +101,29 @@ func _test_npcs() -> void:
 		and String(sabio.texture.resource_path).ends_with("sabio_guia.png"), \
 		"NPC usa la ilustracion del Sabio")
 
-	# Dialogos verbatim dictados por el usuario (uno por bosque).
+	# Dialogos verbatim dictados por el usuario (linea 0) + linea de sabio
+	# sobre los niveles extra ocultos (linea 1, ronda 45).
 	var lira: NpcData = load("res://resources/npcs/maestra_lira.tres")
 	var susurra: NpcData = load("res://resources/npcs/susurra.tres")
 	var tamborino: NpcData = load("res://resources/npcs/tamborino.tres")
-	_check(lira.lines.size() == 1 \
-		and lira.lines[0] == "Cuando llegó el Silencio Gris, el corazón del ritmo dejó de latir.", \
-		"Lira dice la linea verbatim del Bosque 1")
-	_check(susurra.lines.size() == 1 \
-		and susurra.lines[0] == "Las melodías empezaron a olvidarse y los pájaros dejaron de cantar.", \
-		"Susurra dice la linea verbatim del Bosque 2")
-	_check(tamborino.lines.size() == 1 \
-		and tamborino.lines[0] == "Las escalas se rompieron y las notas ya no encontraban su camino.", \
-		"Tamborino dice la linea verbatim del Bosque 3")
+	_check(lira.lines.size() == 2 \
+		and lira.lines[0] == "Cuando llegó el Silencio Gris, el corazón del ritmo dejó de latir." \
+		and lira.lines[1].contains("nivel"), \
+		"Lira: verbatim del Bosque 1 + linea de niveles")
+	_check(susurra.lines.size() == 2 \
+		and susurra.lines[0] == "Las melodías empezaron a olvidarse y los pájaros dejaron de cantar." \
+		and susurra.lines[1].contains("nivel"), \
+		"Susurra: verbatim del Bosque 2 + linea de niveles")
+	_check(tamborino.lines.size() == 2 \
+		and tamborino.lines[0] == "Las escalas se rompieron y las notas ya no encontraban su camino." \
+		and tamborino.lines[1].contains("nivel"), \
+		"Tamborino: verbatim del Bosque 3 + linea de niveles")
 
-	# Reto melodico propio del Bosque Susurrante (no comparte con el Valle).
+	# Reto melodico propio del Bosque Susurrante (no comparte con el Valle);
+	# ronda 45: los ritmos de la zona viven como bonus del bosque 6.
 	var bosque: ZoneData = load("res://resources/zones/bosque_susurrante.tres")
 	var arpegio: SpellChallengeData = load("res://resources/challenges/arpegio_do_sol.tres")
-	_check(bosque.challenge_ids == [8, 10, 6, 9], "Bosque Susurrante usa el arpegio propio (id 10)")
+	_check(bosque.challenge_ids == [10, 0, 0], "Bosque Susurrante: arpegio propio (id 10) + 2 slots procedurales")
 	var notas_esperadas: Array[String] = ["Do4", "Mi4", "Sol4", "Do4", "Sol4", "Mi4", "Do4"]
 	_check(arpegio.target_notes == notas_esperadas, \
 		"Arpegio del Bosque: Do Mi Sol Do Sol Mi Do")

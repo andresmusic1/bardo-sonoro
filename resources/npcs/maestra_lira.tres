@@ -5,5 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Maestra Lira"
-lines = Array[String](["Cuando llegó el Silencio Gris, el corazón del ritmo dejó de latir."])
+lines = Array[String](["Cuando llegó el Silencio Gris, el corazón del ritmo dejó de latir.",
+"Este valle guarda otros rostros según el nivel: elige tu nivel al inicio y sus ritmos te esperan."
+])
 robe_color = Color(0.3, 0.5, 0.35, 1)

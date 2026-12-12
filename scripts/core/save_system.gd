@@ -128,6 +128,8 @@ static func get_progreso_procedural(nivel: String) -> Array:
 
 
 static func add_progreso_procedural(nivel: String, key: String) -> void:
+	if not enabled:
+		return   # tests headless/GUI: no contaminan el nivel.cfg real
 	var cfg := ConfigFile.new()
 	cfg.load(NIVEL_PATH)
 	var arr: Array = cfg.get_value("progreso", nivel, [])

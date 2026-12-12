@@ -5,5 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Susurra"
-lines = Array[String](["Las melodías empezaron a olvidarse y los pájaros dejaron de cantar."])
+lines = Array[String](["Las melodías empezaron a olvidarse y los pájaros dejaron de cantar.",
+"El bosque susurra un nombre distinto para cada nivel; los ritmos que oirás dependerán del que elijas."
+])
 robe_color = Color(0.4, 0.55, 0.45, 1)

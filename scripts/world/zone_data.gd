@@ -14,6 +14,15 @@ extends Resource
 @export var zone_names: Dictionary = {}
 @export var grid: Array[String] = []
 @export var challenge_ids: Array[int] = []
+## Claves de portal (0-based, indice dentro de challenge_ids) que son slots de
+## ritmo PROCEDURAL: en vez de un .tres, game_main genera el patron con
+## RhythmEngine usando la config (nivel, bosque=indice de zona+1, minijuego).
+## El challenge_ids en esa posicion es un marcador ignorado.
+@export var procedural_keys: Array[int] = []
+## Celda (indice 0-based de portal) que abre la galeria BONUS de ritmos del
+## bosque 6 (los 10 ritmos clasicos). -1 = sin galeria. Oculta tras el Tempo
+## Perfecto procedural; no cuenta para la victoria.
+@export var bonus_portal_cell: int = -1
 ## Retos secretos: sus portales solo aparecen cuando el jugador cumple la
 ## condicion maestra (hoy: todos los ritmos con desvio maximo <= 20 ms).
 ## No cuentan para la meta total de hechizos.

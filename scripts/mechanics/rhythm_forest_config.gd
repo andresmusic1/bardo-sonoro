@@ -46,3 +46,11 @@ static func load_all() -> Array[RhythmForestConfig]:
 			for m in range(1, 3):
 				out.append(load("res://resources/rhythm/%s_b%d_m%d.tres" % [nivel, b, m]))
 	return out
+
+
+## Busca la config de un minijuego concreto (NULL si no existe).
+static func find(nivel: String, bosque: int, minijuego: int) -> RhythmForestConfig:
+	var path := "res://resources/rhythm/%s_b%d_m%d.tres" % [nivel, bosque, minijuego]
+	if not ResourceLoader.exists(path):
+		return null
+	return load(path) as RhythmForestConfig

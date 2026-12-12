@@ -5,5 +5,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Tamborino"
-lines = Array[String](["Las escalas se rompieron y las notas ya no encontraban su camino."])
+lines = Array[String](["Las escalas se rompieron y las notas ya no encontraban su camino.",
+"Bajo estas ruinas duermen cuatro niveles de ritmo; el que elijas despertará los suyos."
+])
 robe_color = Color(0.7, 0.35, 0.25, 1)

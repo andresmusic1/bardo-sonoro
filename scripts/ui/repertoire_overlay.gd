@@ -7,6 +7,7 @@ extends Control
 ## partida.cfg NO gana campos nuevos.
 
 signal closed
+signal play_requested(data: SpellChallengeData)   # galeria bonus: ritmo elegido
 
 const NOTE_BEAT_SEC := 0.45
 
@@ -14,6 +15,7 @@ var _challenges: Array[SpellChallengeData] = []
 var _solved_ids: Array[int] = []
 var _rows_box: VBoxContainer
 var _count_label: Label
+var _title_label: Label
 var _detail_label: Label
 var _audio: NoteAudioPlayer
 
@@ -40,6 +42,7 @@ func _ready() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_color_override("font_color", Color(0.95, 0.76, 0.31))
 	title.add_theme_font_size_override("font_size", 30)
+	_title_label = title
 	box.add_child(title)
 
 	_count_label = Label.new()
@@ -83,14 +86,23 @@ func _ready() -> void:
 
 
 ## Llena las filas. `solved_ids` son ids 1-based del guardado (mismo orden que
-## el registro: id 1 -> indice 0).
-func build(challenges: Array[SpellChallengeData], solved_ids: Array[int]) -> void:
+## el registro: id 1 -> indice 0). Si `bonus_ids` NO esta vacio, es la galeria
+## del Bosque de los Ecos: solo se listan esos ids y cada fila de ritmo gana un
+## boton «Jugar» que emite play_requested (bonus: no cuenta para la victoria).
+func build(challenges: Array[SpellChallengeData], solved_ids: Array[int], bonus_ids: Array[int] = []) -> void:
 	_challenges = challenges
 	_solved_ids = solved_ids
+	var bonus := not bonus_ids.is_empty()
+	if _title_label != null:
+		_title_label.text = "♪ Bosque de los Ecos ♪" if bonus else "♪ Repertorio del Bardo ♪"
 	for c in _rows_box.get_children():
 		c.queue_free()
 	var unlocked := 0
+	var shown := 0
 	for i in challenges.size():
+		if bonus and not bonus_ids.has(i + 1):
+			continue
+		shown += 1
 		var data := challenges[i]
 		var is_unlocked := solved_ids.has(i + 1)
 		if is_unlocked:
@@ -126,10 +138,20 @@ func build(challenges: Array[SpellChallengeData], solved_ids: Array[int]) -> voi
 			listen.pressed.connect(_listen.bind(i))
 			row.add_child(listen)
 
+		if bonus:
+			var jugar := Button.new()
+			jugar.name = "Jugar_%d" % (i + 1)
+			jugar.text = "Jugar"
+			jugar.pressed.connect(func() -> void: play_requested.emit(data))
+			row.add_child(jugar)
+
 		_rows_box.add_child(row)
 
-	_count_label.text = "%d de %d hechizos despiertos — cada hechizo resuelto despierta una cancion del repertorio" % [
-		unlocked, challenges.size()]
+	if bonus:
+		_count_label.text = "%d ritmos antigos — bonus opcionales del bosque: no cuentan para la victoria" % shown
+	else:
+		_count_label.text = "%d de %d hechizos despiertos — cada hechizo resuelto despierta una cancion del repertorio" % [
+			unlocked, challenges.size()]
 	_detail_label.text = ""
 
 

@@ -134,15 +134,15 @@ func _ready() -> void:
 	# --- Carga de zonas en el mundo ---
 	gm._load_zone(4)
 	await get_tree().process_frame
-	_mark("mundo_z5", gm.world.zone_name == "Bosque del Santuario Espiral")
+	_mark("mundo_z5", gm._zone_index == 4)
 	_mark("z5_portales", gm._portals.size() == 3)
 	_mark("z5_spawn", gm.world.spawn_point != Vector2.INF and gm.world.spawn_point.y > 0.0)
 	_mark("z5_gate", is_finite(gm.world.gate_base_y) and gm.world.gate_base_y > 0.0)
 	_mark("z5_timbre_audio", gm.audio.get_timbre() == "campana")
 	gm._load_zone(5)
 	await get_tree().process_frame
-	_mark("mundo_z6", gm.world.zone_name == "Bosque de los Jardines Flotantes")
-	_mark("z6_portales", gm._portals.size() == 3)
+	_mark("mundo_z6", gm._zone_index == 5)
+	_mark("z6_portales", gm._portals.size() == 4)   # 2 proc + 1 melodico + galeria bonus
 	_mark("z6_spawn", gm.world.spawn_point != Vector2.INF and gm.world.spawn_point.y > 0.0)
 	_mark("z6_gate", is_finite(gm.world.gate_base_y) and gm.world.gate_base_y > 0.0)
 	_mark("z6_timbre_audio", gm.audio.get_timbre() == "arpa")

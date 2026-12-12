@@ -35,10 +35,11 @@ func _ready() -> void:
 	gm.overlay.next_pressed.emit()   # cerrar el reto: el bardo vuelve al bosque
 	await get_tree().physics_frame
 
-	# 2) Viajar por la puerta dorada.
+	# 2) Viajar por la puerta dorada. (El nombre de zona cambia segun el nivel
+	# elegido; la identidad se comprueba por indice: 0=Valle, 1=Ruinas.)
 	gm.player.position = _gate_stand(gm)
 	w = 0.0
-	while gm.world.zone_name == "Valle Adormecido" and w < 6.0:
+	while gm._zone_index == 0 and w < 6.0:
 		await get_tree().physics_frame
 		await get_tree().create_timer(0.05).timeout
 		w += 0.05
@@ -48,17 +49,17 @@ func _ready() -> void:
 
 	# 3) Seguir el ciclo Ruinas -> Bosque -> Valle: el reto 1 sigue resuelto.
 	var guard := 0.0
-	while gm.world.zone_name != "Valle Adormecido" and guard < 20.0:
-		var prev: String = gm.world.zone_name
+	while gm._zone_index != 0 and guard < 20.0:
+		var prev: int = gm._zone_index
 		gm.player.position = _gate_stand(gm)
-		while gm.world.zone_name == prev and guard < 20.0:
+		while gm._zone_index == prev and guard < 20.0:
 			await get_tree().create_timer(0.1).timeout
 			guard += 0.1
 		await get_tree().create_timer(1.2).timeout   # terminar el fundido
 	var p1 = gm.get_node_or_null("WorldMap/Portal_1")
 	print("SMOKE zone_back=", gm.world.zone_name)
 	print("SMOKE portals_in_valle=", gm.get_node_or_null("WorldMap/Portal_2") != null)
-	var pass_base: bool = gm.world.zone_name == "Valle Adormecido" and p1 != null and p1.activated
+	var pass_base: bool = gm._zone_index == 0 and p1 != null and p1.activated
 
 	# R26: la puerta de viaje de Ruinas del Sol debe calzar sobre la puerta
 	# DIBUJADA en la carta de fondo (bosque_3.png, 1536x1024). Medidas con
@@ -99,7 +100,7 @@ func _ready() -> void:
 		and body.position.x >= open.position.x - 8.0
 		and body.end.x <= open.end.x + 8.0
 		and body.position.y >= open.position.y - 14.0)
-	var door_ok: bool = gm.world.zone_name == "Ruinas del Sol" and art_ok and landing_ok and body_ok
+	var door_ok: bool = gm._zone_index == 1 and art_ok and landing_ok and body_ok
 	print("SMOKE gate_on_door=", door_ok, " zone=", gm.world.zone_name,
 		" celda px=", gate_px, " dibujo px=", art_px,
 		" cuerpo px=", body, " silueta=", open,

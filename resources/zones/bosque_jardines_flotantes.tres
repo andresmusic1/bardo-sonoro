@@ -7,8 +7,7 @@
 script = ExtResource("1")
 zone_name = "Bosque de los Jardines Flotantes"
 zone_names = {"iniciacion": "Jardines del Ritmo Sencillo", "basico": "Jardines de las Figuras Mixtas", "intermedio": "Jardines de la Precisión", "avanzado": "Jardines de la Maestría Rítmica"}
-grid = Array[String]([
-"WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+grid = Array[String](["WWWWWWWWWWWWWWWWWWWWWWWWWWW",
 "W.........................W",
 "W.............X...........W",
 "W.........................W",
@@ -20,12 +19,14 @@ grid = Array[String]([
 "W....2................3...W",
 "W.........................W",
 "W.........................W",
-"W.........................W",
+"W...................4.....W",
 "W.........................W",
 "WWWWWWWWWWWWWWWWWWWWWWWWWWW"
 ])
-challenge_ids = Array[int]([19, 20, 16])
+challenge_ids = Array[int]([0, 0, 16])
+procedural_keys = Array[int]([0, 1])
 hidden_challenge_ids = Array[int]([])
+bonus_portal_cell = 3
 timbre = "arpa"
 card = "res://assets/cards/bosque_6.png"
 gate_art_scale = 0.102

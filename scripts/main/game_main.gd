@@ -26,18 +26,36 @@ extends Node2D
 @onready var pause: PauseMenu = $UI/PauseMenu
 @onready var ambient: AmbientPlayer = $Systems/AmbientPlayer
 
-var _solved: Dictionary = {}        # reto -> true (persiste entre zonas)
+var _solved: Dictionary = {}        # reto melódico -> true (persiste entre zonas)
+## Minijuegos procedurales resueltos, clave "bosque_minijuego" (persiste en
+## nivel.cfg por nivel; no toca el formato de partida.cfg).
+var _solved_proc: Dictionary = {}
+## Marca de cada ritmo procedural resuelto: proc_key -> desvio maximo en ms
+## (runtime; el "Tempo Perfecto" abre el Bosque de los Ecos).
+var _proc_best: Dictionary = {}
+## Config de cada slot procedural: proc_key -> RhythmForestConfig. El boton
+## «RITMO RANDOM» regenera el patron activo con la misma config.
+var _proc_cfgs: Dictionary = {}
+## Minijuego bonus en curso (Bosque de los Ecos): no cuenta para la victoria.
+var _bonus_active := false
+var _pending_bonus: SpellChallengeData = null   # ritmo que arranca al cerrar la galeria
 var _repertoire: RepertoireOverlay  # fase 7B: se crea a la primera apertura
 var _active_portal: ChallengePortal
 var _portals: Array[ChallengePortal] = []   # portales creados en la zona actual
 var _rhythm_best: Dictionary = {}   # id reto -> {max_abs_ms, pct, rank} (mejor marca)
 var _door_announced := false
 var _door_note := ""
-const MASTER_RHYTHM_IDS := [3, 6, 8]   # corcheas, marcha, duelo del bardo
-const PERFECTO_MS := 50.0              # desvio maximo por golpe que abre la puerta secreta
+const PERFECTO_MS := 50.0              # desvio maximo por golpe para "Tempo Perfecto"
+## Los 10 ritmos clasicos del registro (ids) que viven como bonus opcionales
+## del Bosque de los Ecos (bosque 6): no cuentan para la victoria.
+const RHYTHM_BONUS_IDS := [3, 6, 8, 9, 11, 12, 17, 18, 19, 20]
+## Ritmos procedurales con tempo perfecto que abren el Bosque de los Ecos.
+const PROC_DOOR_NEED := 6
 var _zone_index := 0
 var _traveling := false
-var _total_portals := 0         # hechizos UNICOS repartidos por el mundo
+var _melodic_total := 0       # hechizos melódicos UNICOS del mundo (meta)
+var _proc_total := 0          # slots de ritmo procedural del nivel (meta)
+var _nivel := "iniciacion"    # nivel pedagógico activo (de nivel.cfg)
 var _victory_shown := false
 
 
@@ -58,6 +76,7 @@ func _ready() -> void:
 	overlay.restart_pressed.connect(_restart_current)
 	overlay.next_pressed.connect(_on_flee)
 	overlay.tap_pressed.connect(controller.register_tap)
+	overlay.random_requested.connect(_on_random_rhythm)
 	controller.challenge_started.connect(_on_challenge_started)
 	controller.challenge_solved.connect(_on_challenge_solved)
 	controller.challenge_failed.connect(_on_challenge_failed)
@@ -69,15 +88,27 @@ func _ready() -> void:
 	pause.quit_to_title.connect(_on_quit_to_title)
 	pause.repertoire_requested.connect(_open_repertoire)
 
-	# Total de hechizos distintos repartidos en portales (uno puede repetirse
-	# en varias zonas; contar portales inflaria la meta y nunca se cerraria).
-	var unique := {}
+	# Meta doble: hechizos melódicos únicos (los .tres no procedurales, sin
+	# secretos) + slots de ritmo procedural del nivel (2 por bosque). Los slots
+	# procedurales ignoran su challenge_ids (marcador) y no cuentan como
+	# melódicos; los bonus ocultos tampoco.
+	_nivel = SaveSystem.get_nivel()
+	_solved_proc.clear()
+	for k in SaveSystem.get_progreso_procedural(_nivel):
+		_solved_proc[String(k)] = true
+	var melodic_unique := {}
+	var proc_count := 0
 	for z in zones:
-		for id in z.challenge_ids:
-			if z.hidden_challenge_ids.has(id):
-				continue   # el portal secreto no cuenta para la meta
-			unique[id] = true
-	_total_portals = unique.size()
+		proc_count += z.procedural_keys.size()
+		for i in z.challenge_ids.size():
+			if z.procedural_keys.has(i):
+				continue
+			var mid: int = z.challenge_ids[i]
+			if z.hidden_challenge_ids.has(mid):
+				continue
+			melodic_unique[mid] = true
+	_melodic_total = melodic_unique.size()
+	_proc_total = proc_count
 
 	minimap.setup(world, player)
 
@@ -106,9 +137,9 @@ func _ready() -> void:
 							"pct": int(e["pct"]),
 							"rank": String(e["rank"]),
 						}
-		if _tempo_perfecto():
+		if _proc_perfectos() >= PROC_DOOR_NEED:
 			_door_announced = true
-			_door_note = "✦ La Puerta Oculta del Tempo espera en el Bosque Susurrante."
+			_door_note = "✦ El Bosque de los Ecos espera en los Jardines Flotantes."
 	_load_zone(start_zone)
 	MusicPlayer.play_music()
 
@@ -160,7 +191,9 @@ func _load_zone(index: int) -> void:
 	player.velocity = Vector2.ZERO
 	player.enabled = true
 
-	# Un portal por cada casilla 1..9 de la cuadrícula; el numero elige el reto.
+	# Un portal por cada casilla 1..9 de la cuadrícula. Las claves marcadas en
+	# procedural_keys son slots de ritmo PROCEDURAL: se genera el patrón con
+	# RhythmEngine (config del nivel/bosque/minijuego) en vez de un .tres.
 	for p in _portals:
 		# liberacion inmediata: si fuera queue_free, el nombre "Portal_N" seguiria
 		# ocupado y los portales nuevos quedarian como nodos anonimos @Area2D@N.
@@ -169,24 +202,48 @@ func _load_zone(index: int) -> void:
 	_portals.clear()
 	for key in world.portal_spawns:
 		var portal_number := int(key) + 1
-		var challenge_id := 1
-		if int(key) < zone.challenge_ids.size():
-			challenge_id = zone.challenge_ids[int(key)]
-		if challenge_id < 1 or challenge_id > challenges.size():
-			push_warning("El portal %d de '%s' pide el reto %d y hay %d." % [portal_number, zone.zone_name, challenge_id, challenges.size()])
-			continue
 		var portal := ChallengePortal.new()
 		portal.name = "Portal_%d" % portal_number
-		portal.challenge = challenges[challenge_id - 1]
 		portal.position = world.portal_spawns[key]
-		if _solved.has(portal.challenge):
-			portal.activate()
-		if zone.hidden_challenge_ids.has(challenge_id):
-			# Puerta oculta: invisible e inofensiva hasta dominar el tempo.
+		if int(key) == zone.bonus_portal_cell:
+			# Bosque de los Ecos: los 10 ritmos clasicos como galeria bonus B&W,
+			# oculta hasta PROC_DOOR_NEED ritmos procedurales en Tempo Perfecto.
+			portal.bonus_gallery = true
+			portal.monochrome = true
+			portal.proc_key = "bonus"
 			portal.master_door = true
-			if not _tempo_perfecto():
+			portal.challenge = challenges[RHYTHM_BONUS_IDS[0] - 1]
+			if _proc_perfectos() < PROC_DOOR_NEED:
 				portal.locked_hidden = true
 				portal.visible = false
+		elif zone.procedural_keys.has(int(key)):
+			# Slot procedural: ordinal 1..2 dentro del bosque (= indice de zona+1).
+			var ordinal := zone.procedural_keys.find(int(key)) + 1
+			var cfg := RhythmForestConfig.find(_nivel, _zone_index + 1, ordinal)
+			if cfg == null:
+				push_warning("Falta la config %s_b%d_m%d de '%s'." % [_nivel, _zone_index + 1, ordinal, zone.zone_name])
+				continue
+			portal.challenge = RhythmEngine.new(cfg).build_challenge()
+			portal.proc_key = "%d_%d" % [_zone_index + 1, ordinal]
+			_proc_cfgs[portal.proc_key] = cfg
+			if _solved_proc.has(portal.proc_key):
+				portal.activate()
+		else:
+			var challenge_id := 1
+			if int(key) < zone.challenge_ids.size():
+				challenge_id = zone.challenge_ids[int(key)]
+			if challenge_id < 1 or challenge_id > challenges.size():
+				push_warning("El portal %d de '%s' pide el reto %d y hay %d." % [portal_number, zone.zone_name, challenge_id, challenges.size()])
+				continue
+			portal.challenge = challenges[challenge_id - 1]
+			if _solved.has(portal.challenge):
+				portal.activate()
+			if zone.hidden_challenge_ids.has(challenge_id):
+				# Puerta oculta clasica: invisible e inofensiva hasta el Tempo Perfecto.
+				portal.master_door = true
+				if _proc_perfectos() < PROC_DOOR_NEED:
+					portal.locked_hidden = true
+					portal.visible = false
 		portal.entered.connect(_open_challenge)
 		world.add_child(portal)
 		_portals.append(portal)
@@ -225,15 +282,63 @@ func _travel_next() -> void:
 func _open_challenge(portal: ChallengePortal) -> void:
 	if _active_portal != null or _traveling or not player.enabled:
 		return
+	if portal.bonus_gallery:
+		_open_bonus_gallery()
+		return
 	if portal.challenge == null:
 		return
 	_active_portal = portal
+	overlay.set_random_visible(portal.proc_key != "")   # solo slots procedurales
 	overlay.show_extra_note("")   # limpia avisos del reto anterior
 	Sfx.door()   # la puerta del reto se abre al entrar al portal
 
 	player.enabled = false
 	overlay.visible = true
 	controller.start_challenge(portal.challenge)
+
+
+## Galeria del Bosque de los Ecos: los 10 ritmos clasicos como bonus opcionales
+## del bosque 6 (ilustracion B&W). No cuenta para la victoria.
+func _open_bonus_gallery() -> void:
+	player.enabled = false
+	Sfx.door()
+	if _repertoire == null:
+		_repertoire = RepertoireOverlay.new()
+		_repertoire.name = "Repertorio"
+		get_node("UI").add_child(_repertoire)
+		_repertoire.closed.connect(_on_repertoire_closed)
+		_repertoire.play_requested.connect(_play_bonus)
+	_repertoire.build(challenges, _solved_ids(), RHYTHM_BONUS_IDS)
+	_repertoire.open()
+
+
+## El jugador eligio un ritmo bonus: se cierra la galeria y arranca (sin contar).
+func _play_bonus(data: SpellChallengeData) -> void:
+	_pending_bonus = data
+	if _repertoire != null:
+		_repertoire.close()
+
+
+func _start_bonus(data: SpellChallengeData) -> void:
+	_bonus_active = true
+	overlay.show_extra_note("")
+	Sfx.door()
+	player.enabled = false
+	overlay.visible = true
+	controller.start_challenge(data)
+
+
+## «RITMO RANDOM»: regenera el slot procedural activo con un patron nuevo de la
+## MISMA config (nivel/bosque/minijuego) y reinicia demo + conteo.
+func _on_random_rhythm() -> void:
+	if _active_portal == null or _active_portal.proc_key == "":
+		return
+	var cfg: RhythmForestConfig = _proc_cfgs.get(_active_portal.proc_key)
+	if cfg == null:
+		return
+	var data := RhythmEngine.new(cfg).build_challenge()
+	_active_portal.challenge = data
+	controller.start_challenge(data)
 
 
 ## Muestra el piano solo en retos de notas (en ritmo estorbaría y choca con WASD)
@@ -348,14 +453,30 @@ func _open_repertoire() -> void:
 
 func _on_repertoire_closed() -> void:
 	player.enabled = true
+	if _pending_bonus != null:
+		var data := _pending_bonus
+		_pending_bonus = null
+		_start_bonus(data)
 
 
 func _on_challenge_solved(_data: SpellChallengeData) -> void:
+	if _bonus_active:
+		# Bonus del Bosque de los Ecos: se juega y se sale; no cuenta para la
+		# victoria ni despierta portales del mundo.
+		_record_rhythm_best(_data)
+		return
 	if _active_portal == null:
 		return
 	_active_portal.activate()
-	_solved[_active_portal.challenge] = true
-	_record_rhythm_best(_data)
+	if _active_portal.proc_key != "":
+		# Slot procedural: se rastrea por clave estable (bosque_minijuego) en
+		# nivel.cfg, no por objeto (el patrón se regenera en cada carga).
+		_solved_proc[_active_portal.proc_key] = true
+		SaveSystem.add_progreso_procedural(_nivel, _active_portal.proc_key)
+		_record_proc_best(_active_portal.proc_key)
+	else:
+		_solved[_active_portal.challenge] = true
+		_record_rhythm_best(_data)
 	SparkBurst.burst(world, _active_portal.position)
 	_update_hud()
 	_save_game()
@@ -440,23 +561,26 @@ func _close_challenge() -> void:
 	# Devolver el instrumento de la zona por si el reto pidio uno propio.
 	audio.set_timbre(zones[_zone_index].timbre)
 	_active_portal = null
-	if _solved.size() >= _total_portals and not _victory_shown:
+	_bonus_active = false
+	if _solved.size() >= _melodic_total and _solved_proc.size() >= _proc_total \
+			and not _victory_shown:
 		_victory_shown = true
 		Sfx.success()
 		victory.show_victory()
 
 
-## ¿Todos los retos ritmicos maestros resueltos con desvio <= PERFECTO_MS?
-func _tempo_perfecto() -> bool:
-	for id in MASTER_RHYTHM_IDS:
-		var st: Dictionary = _rhythm_best.get(id, {})
-		if st.is_empty() or float(st.get("max_abs_ms", 9999.0)) > PERFECTO_MS:
-			return false
-	return true
+## ¿Cuantos ritmos procedurales se resolvieron con desvio <= PERFECTO_MS?
+func _proc_perfectos() -> int:
+	var n := 0
+	for k in _proc_best:
+		if float(_proc_best[k]) <= PERFECTO_MS:
+			n += 1
+	return n
 
 
-## Guarda la mejor marca de un reto ritmico y abre la Puerta Oculta si es la
-## marca que faltaba para el "Tempo Perfecto" en todos los ritmos.
+## Guarda la mejor marca de un ritmo classico del registro (bonus o nada).
+## La puerta del Bosque de los Ecos la abre el Tempo Perfecto PROCEDURAL
+## (_record_proc_best), no estos ritmos.
 func _record_rhythm_best(data: SpellChallengeData) -> void:
 	if data.challenge_type != SpellChallengeData.ChallengeType.RHYTHM:
 		return
@@ -465,14 +589,22 @@ func _record_rhythm_best(data: SpellChallengeData) -> void:
 		return
 	var res: Dictionary = controller.last_result
 	var ms := float(res.get("max_abs_ms", 9999.0))
-	var was_open := _tempo_perfecto()
 	if not _rhythm_best.has(cid) or ms < float(_rhythm_best[cid].get("max_abs_ms", 9999.0)):
 		_rhythm_best[cid] = {
 			"max_abs_ms": ms,
 			"pct": int(res.get("accuracy_pct", 0)),
 			"rank": String(res.get("rank", "")),
 		}
-	if not was_open and _tempo_perfecto() and not _door_announced:
+
+
+## Guarda la mejor marca de un slot procedural y abre el Bosque de los Ecos
+## cuando PROC_DOOR_NEED de ellos brillan con Tempo Perfecto.
+func _record_proc_best(key: String) -> void:
+	var res: Dictionary = controller.last_result
+	var ms := float(res.get("max_abs_ms", 9999.0))
+	if not _proc_best.has(key) or ms < float(_proc_best[key]):
+		_proc_best[key] = ms
+	if not _door_announced and _proc_perfectos() >= PROC_DOOR_NEED:
 		_door_announced = true
 		_open_tempo_door()
 
@@ -482,11 +614,12 @@ func _open_tempo_door() -> void:
 		if p.master_door and p.locked_hidden:
 			p.reveal_door()
 			SparkBurst.burst(world, p.position)
-	_door_note = "✦ ¡La Puerta Oculta del Tempo se ha abierto en el Bosque Susurrante!"
+	_door_note = "✦ ¡El Bosque de los Ecos se ha abierto en los Jardines Flotantes!"
 	overlay.show_extra_note(_door_note)
 
 
 func _update_hud() -> void:
-	hud.text = "%s — hechizos dominados %d/%d\nWASD mover · portal = reto · Espacio marcar · ENTER continuar · ESC menu" % [world.zone_name, _solved.size(), _total_portals]
+	hud.text = "%s — hechizos dominados %d/%d\nWASD mover · portal = reto · Espacio marcar · ENTER continuar · ESC menu" % [
+		world.zone_name, _solved.size() + _solved_proc.size(), _melodic_total + _proc_total]
 	if _door_note != "":
 		hud.text += "\n" + _door_note

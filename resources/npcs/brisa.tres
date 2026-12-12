@@ -7,6 +7,7 @@ script = ExtResource("1")
 display_name = "Brisa"
 lines = Array[String]([
 "Los jardines flotantes cantan la Escala de Fa mayor: un solo bemol, el Sib, le basta al cielo para sonar entero.",
-"Camina los peldaños de nube como quien flota; el Sib no pica, es seda. Yo afino la brisa por ti."
+"Camina los peldaños de nube como quien flota; el Sib no pica, es seda. Yo afino la brisa por ti.",
+"Los jardines son el hogar de los viejos ritmos: quien domine seis con tempo perfecto abrirá su bosque de ecos."
 ])
 robe_color = Color(0.42, 0.66, 0.76, 1)

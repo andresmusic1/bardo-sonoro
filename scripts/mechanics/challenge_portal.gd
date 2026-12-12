@@ -19,6 +19,9 @@ signal entered(portal: ChallengePortal)
 var proc_key: String = ""
 ## Ilustración en blanco y negro (bonus del bosque 6).
 var monochrome: bool = false
+## El portal abre la galeria BONUS de ritmos clasicos (no un reto unico):
+## game_main intercepta y abre el repertorio filtrado a los ritmos.
+var bonus_gallery: bool = false
 
 var activated := false
 var master_door := false    # puerta oculta del Tempo Perfecto (dorado, blanceta)

@@ -9,6 +9,7 @@ signal preview_pressed
 signal restart_pressed
 signal next_pressed
 signal tap_pressed
+signal random_requested   # «RITMO RANDOM»: regenera el patron del slot procedural
 
 @export var next_label_text: String = "Siguiente"  # en el mapa se usa como "Atras"
 
@@ -29,6 +30,7 @@ var _score_caption: Label
 var _beat_dots: Array[Panel] = []
 var _dots_row: HBoxContainer
 var _next_btn: Button
+var _random_btn: Button           # «RITMO RANDOM» (solo slots procedurales)
 var _failure_bar: VBoxContainer   # panel de resultado tras ganar o perder
 var _extra_note_label: Label      # nota dorada extra (p. ej. apertura de la puerta oculta)
 var _btn_left: Button             # "Reintentar"/"Repetir reto"
@@ -165,7 +167,21 @@ func _build_buttons() -> void:
 		if spec[1] == next_pressed:
 			_next_btn = btn
 		bar.add_child(btn)
+	_random_btn = Button.new()
+	_random_btn.name = "RitmoRandom"
+	_random_btn.text = "RITMO RANDOM"
+	_random_btn.focus_mode = Control.FOCUS_NONE
+	_random_btn.visible = false   # solo se muestra en slots procedurales
+	_random_btn.pressed.connect(random_requested.emit)
+	bar.add_child(_random_btn)
 	add_child(bar)
+
+
+## Muestra/oculta «RITMO RANDOM»: solo en slots de ritmo procedural (el jugador
+## puede pedir un patron nuevo de la misma config sin salir del reto).
+func set_random_visible(show: bool) -> void:
+	if _random_btn != null:
+		_random_btn.visible = show
 
 
 ## Cambia el texto del boton de avance (p. ej. "Atras" desde el mapa).
