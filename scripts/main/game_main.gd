@@ -51,6 +51,18 @@ const PERFECTO_MS := 50.0              # desvio maximo por golpe para "Tempo Per
 const RHYTHM_BONUS_IDS := [3, 6, 8, 9, 11, 12, 17, 18, 19, 20]
 ## Ritmos procedurales con tempo perfecto que abren el Bosque de los Ecos.
 const PROC_DOOR_NEED := 6
+## Nombre didáctico de cada figura rítmica (clave de peso en RhythmForestConfig).
+const FIGURE_NAMES := {
+	"negra": "negra",
+	"blanca": "blanca",
+	"corchea": "corchea",
+	"corchea_pareja": "pareja de corcheas",
+	"semicorchea": "semicorchea",
+	"semicorchea_pareja": "pareja de semicorcheas",
+	"sil_negra": "silencio de negra",
+	"sil_corchea": "silencios de corchea",
+	"sil_semicorchea": "silencios de semicorchea",
+}
 var _zone_index := 0
 var _traveling := false
 var _melodic_total := 0       # hechizos melódicos UNICOS del mundo (meta)
@@ -618,8 +630,38 @@ func _open_tempo_door() -> void:
 	overlay.show_extra_note(_door_note)
 
 
+## Descripción breve de las figuras que se practican en el bosque actual:
+## unión de las figuras con peso > 0 en sus dos configs procedurales del nivel.
+## Se deriva de los .tres (fuente única de verdad): si cambian los pesos, la
+## descripción cambia sola.
+func _zone_figures_text() -> String:
+	var seen: Array[String] = []
+	for ordinal in [1, 2]:
+		var cfg: RhythmForestConfig = _proc_cfgs.get("%d_%d" % [_zone_index + 1, ordinal])
+		if cfg == null:
+			continue
+		for figure: String in cfg.weights:
+			if float(cfg.weights[figure]) > 0.0 and not seen.has(figure):
+				seen.append(figure)
+	var names: Array[String] = []
+	for figure in ["negra", "blanca", "corchea", "corchea_pareja", "semicorchea",
+			"semicorchea_pareja", "sil_negra", "sil_corchea", "sil_semicorchea"]:
+		if seen.has(figure) and FIGURE_NAMES.has(figure):
+			names.append(String(FIGURE_NAMES[figure]))
+	if names.is_empty():
+		return ""
+	return "Figuras del bosque: " + ", ".join(names)
+
+
 func _update_hud() -> void:
-	hud.text = "%s — hechizos dominados %d/%d\nWASD mover · portal = reto · Espacio marcar · ENTER continuar · ESC menu" % [
-		world.zone_name, _solved.size() + _solved_proc.size(), _melodic_total + _proc_total]
+	var lines: Array[String] = [
+		"%s — hechizos dominados %d/%d" % [
+			world.zone_name, _solved.size() + _solved_proc.size(), _melodic_total + _proc_total],
+	]
+	var figures := _zone_figures_text()
+	if figures != "":
+		lines.append(figures)
+	lines.append("WASD mover · portal = reto · Espacio marcar · ENTER continuar · ESC menu")
+	hud.text = "\n".join(lines)
 	if _door_note != "":
 		hud.text += "\n" + _door_note

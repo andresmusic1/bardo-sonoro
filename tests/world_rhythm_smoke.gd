@@ -23,6 +23,10 @@ func _ready() -> void:
 
 	_mark("meta_melodica_10", gm._melodic_total == 10)
 	_mark("meta_proc_12", gm._proc_total == 12)
+	# El HUD describe las figuras del bosque actual (derivadas de los pesos).
+	gm._update_hud()
+	_mark("hud_figuras", gm.hud.text.contains("Figuras del bosque"))
+	_mark("hud_figuras_negra", gm.hud.text.contains("negra"))
 
 	# Cada zona: exactamente 2 portales procedurales con reto generado valido.
 	for i in 6:

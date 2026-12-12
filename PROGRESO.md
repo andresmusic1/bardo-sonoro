@@ -546,3 +546,8 @@ Pedido: «todo» — completar la ampliación: 4 niveles × 6 bosques × 2 minij
 - **UI**: SpellCastOverlay gana señal random_requested + botón «RITMO RANDOM» (solo slots procedurales); RepertoireOverlay gana señal play_requested y modo galería (build con bonus_ids por defecto compatible con el repertorio de pausa).
 - **Sabios**: los 6 NPC añaden una segunda línea mencionando los niveles extra ocultos (phase5 actualizado: verbatim en línea 0 + línea de niveles en línea 1).
 - **Smokes**: travel/bosque4/bosque56/phase5 adaptados a índices de zona e ids nuevos; phase4 reescrito (meta doble, fallo/reintento sobre slot procedural, resolución en tiempo real 8/8 taps, victoria 22/22, galería revelada con 6 perfectos — requería rearm() explícito del ThresholdTrigger tras «Salir del reto»); nuevo world_rhythm_smoke (2 slots por zona con reto válido, meta, galería oculta→revelada, victoria). Suite completa: 20/20 VERDE (world_rhythm 58/58, bosque56 64/64, gate_touch 36/36 tras mover la celda 5 de Ruinas lejos del spawn, phase4 reescrito PASS, music_smoke PASS con el ERROR benigno conocido).
+
+## Ronda 45 (complemento) - Descripción de figuras en el HUD (2026-12-12)
+
+Pedido del usuario: los 24 nombres de bosque se mantienen tal cual y se añade una pequeña descripción de las figuras rítmicas que se practican en cada bosque. Implementación: game_main._zone_figures_text() deriva la descripción de los PESOS de las dos configs procedurales del bosque actual (fuente única de verdad: si cambian los .tres, la descripción cambia sola) y el HUD la muestra como línea propia al entrar a la zona. world_rhythm_smoke gana dos marcas (60/60); map y phase4 siguen PASS.
+
