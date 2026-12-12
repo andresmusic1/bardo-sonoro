@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="RhythmForestConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mechanics/rhythm_forest_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nivel = "basico"
+bosque = 5
+minijuego = 1
+title = "Figuras en posiciones"
+hint = "Los ataques se mueven dentro del compás, antes y después del pulso."
+bpm_min = 75
+bpm_max = 95
+count_in_beats = 4
+repeat_bars = 2
+tolerance_ms = 120.0
+acceptable_ms = 200.0
+required_accuracy = 0.65
+weights = {"negra": 2.0, "corchea": 2.0, "corchea_pareja": 2.0, "sil_corchea": 3.0, "blanca": 1.0}
+syncopation = 0.20
+density_min = 4
+density_max = 6
+max_semiquaver_run = 3

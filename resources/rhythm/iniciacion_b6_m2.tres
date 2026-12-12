@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="RhythmForestConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mechanics/rhythm_forest_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nivel = "iniciacion"
+bosque = 6
+minijuego = 2
+title = "Caminata rítmica"
+hint = "Parejas de corcheas y silencios caminando por el compás."
+bpm_min = 65
+bpm_max = 85
+count_in_beats = 4
+repeat_bars = 2
+tolerance_ms = 130.0
+acceptable_ms = 220.0
+required_accuracy = 0.60
+weights = {"negra": 4.0, "blanca": 1.0, "corchea_pareja": 1.0, "sil_negra": 2.0}
+syncopation = 0.15
+density_min = 4
+density_max = 5
+max_semiquaver_run = 3

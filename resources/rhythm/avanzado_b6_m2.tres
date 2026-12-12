@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="RhythmForestConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mechanics/rhythm_forest_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nivel = "avanzado"
+bosque = 6
+minijuego = 2
+title = "Maestría"
+hint = "El nivel entero: semicorcheas, corcheas y silencios sin límite."
+bpm_min = 95
+bpm_max = 125
+count_in_beats = 4
+repeat_bars = 2
+tolerance_ms = 80.0
+acceptable_ms = 150.0
+required_accuracy = 0.75
+weights = {"semicorchea_pareja": 5.0, "corchea": 3.0, "sil_semicorchea": 2.0, "sil_corchea": 2.0, "negra": 1.0}
+syncopation = 0.50
+density_min = 6
+density_max = 10
+max_semiquaver_run = 3

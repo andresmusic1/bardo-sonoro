@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="RhythmForestConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mechanics/rhythm_forest_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+nivel = "intermedio"
+bosque = 5
+minijuego = 2
+title = "Molino"
+hint = "Parejas de semicorcheas girando con corcheas."
+bpm_min = 85
+bpm_max = 110
+count_in_beats = 4
+repeat_bars = 2
+tolerance_ms = 100.0
+acceptable_ms = 180.0
+required_accuracy = 0.70
+weights = {"semicorchea_pareja": 4.0, "corchea": 2.0, "sil_corchea": 5.0, "negra": 1.0}
+syncopation = 0.40
+density_min = 5
+density_max = 7
+max_semiquaver_run = 3
