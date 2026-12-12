@@ -14,6 +14,11 @@ extends ThresholdTrigger
 signal entered(portal: ChallengePortal)
 
 @export var challenge: SpellChallengeData
+## Clave estable del slot procedural ("bosque_minijuego"); "" en melódicos y
+## bonus. La usa game_main para rastrear lo resuelto por nivel.
+var proc_key: String = ""
+## Ilustración en blanco y negro (bonus del bosque 6).
+var monochrome: bool = false
 
 var activated := false
 var master_door := false    # puerta oculta del Tempo Perfecto (dorado, blanceta)
@@ -52,7 +57,8 @@ func _ready() -> void:
 	var art := Sprite2D.new()
 	art.name = "PortalArt"
 	if challenge != null and challenge.challenge_type == SpellChallengeData.ChallengeType.RHYTHM:
-		art.texture = load("res://assets/cards/minijuego_ritmos.png")
+		art.texture = load("res://assets/cards/minijuego_ritmos_bn.png") if monochrome \
+			else load("res://assets/cards/minijuego_ritmos.png")
 	else:
 		art.texture = load("res://assets/cards/minijuego_escala.png")
 	art.scale = Vector2(0.0766, 0.0766)  # 1254 px de alto -> 96 px
