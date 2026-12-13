@@ -11,8 +11,6 @@ var _btn_continue: Button
 var _title: Label
 var _protas: Array = []
 var _prota_sel: int = 0
-var _repertoire: RepertoireOverlay
-var _editor: PatternEditorOverlay
 
 
 func _ready() -> void:
@@ -100,18 +98,6 @@ func _build() -> void:
 	box.add_child(_btn_continue)
 
 
-	# Herramientas de fase 7B: repertorio (canciones despiertas) y editor de
-	# patrones (rejilla 4/4, guardado en user://custom_patterns.cfg).
-	var tools := HBoxContainer.new()
-	tools.name = "Herramientas"
-	tools.add_theme_constant_override("separation", 12)
-	var rep_btn := _make_button("Repertorio del bardo")
-	rep_btn.pressed.connect(_open_repertoire)
-	tools.add_child(rep_btn)
-	var ed_btn := _make_button("Editor de patrones")
-	ed_btn.pressed.connect(_open_editor)
-	tools.add_child(ed_btn)
-	box.add_child(tools)
 
 	box.add_child(_spacer(24))
 
@@ -138,22 +124,6 @@ func _refresh_continue() -> void:
 		_btn_continue.text = "Continuar"
 
 
-## Repertorio del titulo: registro global + ids resueltos del guardado.
-func _open_repertoire() -> void:
-	if _repertoire == null:
-		_repertoire = RepertoireOverlay.new()
-		_repertoire.name = "Repertorio"
-		add_child(_repertoire)
-	_repertoire.build(GameMain.challenge_registry(), SaveSystem.load_game().get("resueltos", []))
-	_repertoire.open()
-
-
-func _open_editor() -> void:
-	if _editor == null:
-		_editor = PatternEditorOverlay.new()
-		_editor.name = "EditorPatrones"
-		add_child(_editor)
-	_editor.open()
 
 
 

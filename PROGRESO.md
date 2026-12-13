@@ -607,3 +607,12 @@ Dos pedidos del usuario:
 
 - **Tests**: suite completa 18/18 smokes PASS.
 - **Export**: `export_windows/BardoSonoro46.exe` — 180 582 504 B. Copia en `C:\Users\Public\Documents\BardoSonoro46.exe`. SAVE_BUILD sigue en 30.
+
+## Ronda 49 — Fuera «Repertorio del bardo» y «Editor de patrones» del título (2026-12-13)
+
+Pedido del usuario: eliminar del título los botones «Repertorio del bardo» y «Editor de patrones».
+
+- **title_screen.gd**: fuera la fila de herramientas (ambos botones), sus handlers `_open_repertoire`/`_open_editor` y las vars `_repertoire`/`_editor` (sin uso). Las clases `RepertoireOverlay` y `PatternEditorOverlay` se mantienen (las cubren `repertoire_smoke` y `pattern_editor_smoke`). El título queda: protas, Nivel, Nueva partida, Continuar y la ayuda de controles.
+
+- **Tests**: suite completa 18/18 smokes PASS.
+- **Export**: `export_windows/BardoSonoro47.exe` — 180 581 672 B. Copia en `C:\Users\Public\Documents\BardoSonoro47.exe`. SAVE_BUILD sigue en 30.
