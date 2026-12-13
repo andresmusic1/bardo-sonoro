@@ -294,9 +294,9 @@ func _on_challenge_started(data: SpellChallengeData) -> void:
 	_hint.text = data.hint
 	match data.challenge_type:
 		SpellChallengeData.ChallengeType.RHYTHM:
-			# Instrucción ESCRITA: muestra el patrón repetido (se toca 2 veces)
-			# + BPM. La banda de figuras de _draw complementa visualmente.
-			_sequence_label.text = "Patrón: %s  ·  %d BPM" % [_pattern_text(data), int(data.bpm)]
+			# Figuras rítmicas quitadas (pedido del usuario): solo el tempo.
+			# La explicación del minijuego vive en el hint (_hint).
+			_sequence_label.text = "%d BPM" % int(data.bpm)
 		_:
 			_sequence_label.text = "Secuencia: %s" % " → ".join(data.required_note_sequence())
 	_build_dots(data.beats_per_bar)
@@ -458,65 +458,14 @@ func _draw() -> void:
 			draw_string(font, Vector2(beat_x.call(float(b)) + 6.0, mid_y + 36.0), str(b + 1),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.6, 0.64, 0.82))
 
-	# Marcas del patron (los huecos que hay que golpear) y sus duraciones
-	# sonoras reales (paralelas; el motor las emite desde los eventos).
+	# Marcas del patron (los huecos que hay que golpear).
 	var positions := PackedFloat64Array()
-	var durs := PackedFloat64Array()
 	if _controller != null:
 		positions = _controller.expected_beat_positions()
-		durs = _controller.expected_beat_durations()
 	var now_msec := Time.get_ticks_msec()
 	var label_notes: Array[String] = []
 	if _challenge.target_notes.size() == _challenge.rhythm_beats.size():
 		label_notes = _challenge.target_notes
-	# Banda de figuras SUPERIOR (parte alta del reto): cada figura alineada
-	# sobre su marca del pentagrama. Los grupos del mismo pulso que suman 1.0
-	# se unen con viga simple (corchea+par de semicorcheas, par+corchea...);
-	# par PURO de semicorcheas, doble viga. Negra/blanca: cabeza sola. Sin
-	# duraciones (clasicos con silencios): solo cabezas.
-	if positions.size() > 0:
-		var band_base := rect.position.y - 60.0
-		var fig_col := Color(0.85, 0.88, 0.96, 0.95)
-		var beam_col := Color(0.62, 0.68, 0.92, 0.9)
-		for bar_start in [0.0, float(_challenge.beats_per_bar), float(2 * _challenge.beats_per_bar)]:
-			if bar_start < total_beats:
-				draw_line(Vector2(beat_x.call(bar_start), band_base - 38.0),
-					Vector2(beat_x.call(bar_start), band_base + 9.0),
-					Color(0.42, 0.46, 0.65, 0.8), 1.5)
-		for i in positions.size():
-			var x: float = beat_x.call(positions[i])
-			var rot := -0.35
-			var dval := -1.0
-			if durs.size() == positions.size():
-				dval = float(durs[i])
-			if dval >= 1.99:
-				# Blanca: cabeza HUECA (notación real).
-				draw_polyline(_note_head_points(x, band_base, rot), fig_col, 2.0)
-			else:
-				draw_colored_polygon(_note_head_points(x, band_base, rot), fig_col)
-			if dval >= 0.0 and dval < 0.99:
-				# Plica desde el borde derecho de la cabeza (figuras < 1 pulso).
-				var sx: float = x + 7.5 * cos(rot)
-				draw_line(Vector2(sx, band_base - 2.0), Vector2(sx, band_base - 34.0), fig_col, 2.5)
-		if durs.size() == positions.size():
-			for g: Dictionary in SpellChallengeData.beam_groups(positions, durs):
-				var bi: int = g["bi"]
-				var bj: int = g["bj"]
-				var sum: float = g["sum"]
-				var x0: float = beat_x.call(positions[bi]) - 7.0
-				var x1: float = beat_x.call(positions[bj - 1]) + 7.0
-				if absf(sum - 1.0) < 0.01:
-					# Grupo que cierra 1 pulso: viga simple que los une.
-					draw_line(Vector2(x0, band_base - 34.0), Vector2(x1, band_base - 34.0), beam_col, 3.5)
-				elif absf(sum - 0.5) < 0.01:
-					var only_six := true
-					for k in range(bi, bj):
-						if absf(durs[k] - 0.25) > 0.01:
-							only_six = false
-					if only_six:
-						# Par puro de semicorcheas: doble viga.
-						draw_line(Vector2(x0, band_base - 34.0), Vector2(x1, band_base - 34.0), beam_col, 3.5)
-						draw_line(Vector2(x0, band_base - 28.0), Vector2(x1, band_base - 28.0), beam_col, 3.5)
 	for i in positions.size():
 		var pos := Vector2(beat_x.call(positions[i]), mid_y)
 		var result := String(_slot_results.get(i, ""))

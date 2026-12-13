@@ -587,3 +587,14 @@ Pedido del usuario (aclarado con preguntas): en la parte superior de los minijue
 - **Pentagrama de marcas**: vigas quitadas (solo marcas + cursor). Instrucción ESCRITA restaurada ("Patrón: … · BPM": muestra el patrón repetido, aclara que se toca 2 veces). Cabezas de figura = elipses inclinadas como notación real (plica desde el borde derecho; blanca = cabeza hueca).
 - **Clásicos**: 5 archivos ganaron `rhythm_durs` exactas (compás tilesado: duelo_bardo_oscuro, brisa_jardines, corcheas, eterno, marchinga); los 5 con silencios se muestran solo con cabezas (conservador).
 - **Tests**: rhythm_engine_smoke +2 marcas (durs paralelas, valores válidos, suma ≤ 4); world_rhythm_smoke +3 marcas de beam_groups (63/63); phase4/world_rhythm blindados contra el nivel.cfg del jugador. Suite completa: VERDE.
+
+## Ronda 47 — Se quitan las figuras rítmicas de los minijuegos (2026-12-13)
+
+Pedido del usuario: quitar las figuras rítmicas (negras, corcheas, etc., hechas con caracteres especiales) de todos los minijuegos de ritmo de todos los bosques, conservando la explicación de cada minijuego.
+
+- **spell_cast_overlay.gd** (overlay único que usan todos los ritmos, procedurales y del bonus): se eliminan las DOS representaciones de figuras:
+  - Texto «Patrón: ♬ ♪ ♩ ♫ ·» (glifos Unicode) → queda solo «%d BPM».
+  - Banda de figuras dibujada encima del pentagrama (cabezas elípticas + vigas por pulso, añadida en la Ronda 46) → fuera por completo; junto con ella sobran las duraciones `durs` del dibujado.
+- **Se conserva**: el hint (la explicación del minijuego), el pentagrama de marcas con cursor y juicio verde/amarillo/rojo (la mecánica de toque) y los puntos del compás. La notación escrita sigue viva en repertorio/editor/iniciación (`notation()` y `beam_groups()` intactos).
+- **Tests**: suite completa 18/18 smokes PASS (world_rhythm_smoke, rhythm_engine_smoke, bosque4/bosque56, phase4/5/7a, gate_touch, etc.).
+- **Export**: `export_windows/BardoSonoro45.exe` — 180 582 792 B. Copia en `C:\Users\Public\Documents\BardoSonoro45.exe`. SAVE_BUILD sigue en 30 (sin cambios de formato; partidas válidas).
