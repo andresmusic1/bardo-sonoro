@@ -598,3 +598,12 @@ Pedido del usuario: quitar las figuras rítmicas (negras, corcheas, etc., hechas
 - **Se conserva**: el hint (la explicación del minijuego), el pentagrama de marcas con cursor y juicio verde/amarillo/rojo (la mecánica de toque) y los puntos del compás. La notación escrita sigue viva en repertorio/editor/iniciación (`notation()` y `beam_groups()` intactos).
 - **Tests**: suite completa 18/18 smokes PASS (world_rhythm_smoke, rhythm_engine_smoke, bosque4/bosque56, phase4/5/7a, gate_touch, etc.).
 - **Export**: `export_windows/BardoSonoro45.exe` — 180 582 792 B. Copia en `C:\Users\Public\Documents\BardoSonoro45.exe`. SAVE_BUILD sigue en 30 (sin cambios de formato; partidas válidas).
+
+## Ronda 48 — Explicación de los minijuegos de ritmo y fuera «Modo iniciación» del título (2026-12-13)
+
+Dos pedidos del usuario:
+- **Minijuegos de ritmo**: la explicación queda «Escucha el ritmo, luego tócalo 2 veces con la barra espaciadora.» (`spell_cast_overlay.gd`: la línea de ritmo pasa a ser esa explicación; se conservan el hint específico y el pentagrama de marcas/cursor).
+- **Título**: se quita el botón «♪ Modo iniciación ♪» — la iniciación ya está incorporada por el selector de Nivel (`title_screen.gd`: fuera el botón, su handler `_open_iniciacion` y las vars sin uso). La clase `IniciacionOverlay` se mantiene (la cubre `iniciacion_smoke`).
+
+- **Tests**: suite completa 18/18 smokes PASS.
+- **Export**: `export_windows/BardoSonoro46.exe` — 180 582 504 B. Copia en `C:\Users\Public\Documents\BardoSonoro46.exe`. SAVE_BUILD sigue en 30.

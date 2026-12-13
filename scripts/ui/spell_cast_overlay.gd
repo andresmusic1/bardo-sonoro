@@ -294,9 +294,9 @@ func _on_challenge_started(data: SpellChallengeData) -> void:
 	_hint.text = data.hint
 	match data.challenge_type:
 		SpellChallengeData.ChallengeType.RHYTHM:
-			# Figuras rítmicas quitadas (pedido del usuario): solo el tempo.
-			# La explicación del minijuego vive en el hint (_hint).
-			_sequence_label.text = "%d BPM" % int(data.bpm)
+			# Explicación del minijuego (pedido del usuario): escuchar el ritmo
+			# y tocarlo 2 veces con la barra espaciadora. Sin figuras rítmicas.
+			_sequence_label.text = "Escucha el ritmo, luego tócalo 2 veces con la barra espaciadora."
 		_:
 			_sequence_label.text = "Secuencia: %s" % " → ".join(data.required_note_sequence())
 	_build_dots(data.beats_per_bar)
