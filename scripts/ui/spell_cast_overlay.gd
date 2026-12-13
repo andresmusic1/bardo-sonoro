@@ -294,8 +294,9 @@ func _on_challenge_started(data: SpellChallengeData) -> void:
 	_hint.text = data.hint
 	match data.challenge_type:
 		SpellChallengeData.ChallengeType.RHYTHM:
-			# El patrón se DIBUJA arriba (figuras+vigas en _draw); aquí solo BPM.
-			_sequence_label.text = "%d BPM" % int(data.bpm)
+			# Instrucción ESCRITA: muestra el patrón repetido (se toca 2 veces)
+			# + BPM. La banda de figuras de _draw complementa visualmente.
+			_sequence_label.text = "Patrón: %s  ·  %d BPM" % [_pattern_text(data), int(data.bpm)]
 		_:
 			_sequence_label.text = "Secuencia: %s" % " → ".join(data.required_note_sequence())
 	_build_dots(data.beats_per_bar)
@@ -412,6 +413,19 @@ func _score_rect() -> Rect2:
 	return Rect2(left, size.y * 0.52, size.x - 240.0, 130.0)
 
 
+## Puntos de la cabeza de una figura: elipse inclinada (-0.35 rad) como en
+## notación real (eje mayor 15px, menor 10px).
+func _note_head_points(cx: float, cy: float, rot: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in 17:
+		var t := TAU * float(i) / 16.0
+		var ex := 7.5 * cos(t)
+		var ey := 5.0 * sin(t)
+		pts.append(Vector2(cx + ex * cos(rot) - ey * sin(rot),
+			cy + ex * sin(rot) + ey * cos(rot)))
+	return pts
+
+
 func _draw() -> void:
 	# Fondo oscuro del overlay: primera capa de _draw para que el pentagrama,
 	# el cursor y el conteo queden ENCIMA con color pleno.
@@ -471,9 +485,19 @@ func _draw() -> void:
 					Color(0.42, 0.46, 0.65, 0.8), 1.5)
 		for i in positions.size():
 			var x: float = beat_x.call(positions[i])
-			draw_circle(Vector2(x, band_base), 7.0, fig_col)
-			if durs.size() == positions.size() and float(durs[i]) < 0.99:
-				draw_line(Vector2(x, band_base - 7.0), Vector2(x, band_base - 34.0), fig_col, 2.5)
+			var rot := -0.35
+			var dval := -1.0
+			if durs.size() == positions.size():
+				dval = float(durs[i])
+			if dval >= 1.99:
+				# Blanca: cabeza HUECA (notación real).
+				draw_polyline(_note_head_points(x, band_base, rot), fig_col, 2.0)
+			else:
+				draw_colored_polygon(_note_head_points(x, band_base, rot), fig_col)
+			if dval >= 0.0 and dval < 0.99:
+				# Plica desde el borde derecho de la cabeza (figuras < 1 pulso).
+				var sx: float = x + 7.5 * cos(rot)
+				draw_line(Vector2(sx, band_base - 2.0), Vector2(sx, band_base - 34.0), fig_col, 2.5)
 		if durs.size() == positions.size():
 			for g: Dictionary in SpellChallengeData.beam_groups(positions, durs):
 				var bi: int = g["bi"]
