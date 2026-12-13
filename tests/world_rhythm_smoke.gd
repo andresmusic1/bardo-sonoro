@@ -20,6 +20,12 @@ func _ready() -> void:
 	var gm = load("res://scenes/main/game_main.tscn").instantiate()
 	add_child(gm)
 	await get_tree().process_frame
+	# Independencia del nivel.cfg del jugador: la prueba exige iniciación.
+	gm._nivel = "iniciacion"
+	gm._solved_proc.clear()   # el nivel.cfg real del jugador no contamina la prueba
+	gm._proc_best.clear()
+	gm._load_zone(0)
+	await get_tree().process_frame
 
 	_mark("meta_melodica_10", gm._melodic_total == 10)
 	_mark("meta_proc_12", gm._proc_total == 12)

@@ -551,3 +551,10 @@ Pedido: «todo» — completar la ampliación: 4 niveles × 6 bosques × 2 minij
 
 Pedido del usuario: los 24 nombres de bosque se mantienen tal cual y se añade una pequeña descripción de las figuras rítmicas que se practican en cada bosque. Implementación: game_main._zone_figures_text() deriva la descripción de los PESOS de las dos configs procedurales del bosque actual (fuente única de verdad: si cambian los .tres, la descripción cambia sola) y el HUD la muestra como línea propia al entrar a la zona. world_rhythm_smoke gana dos marcas (60/60); map y phase4 siguen PASS.
 
+## Ronda 46 - Vigas de partitura por pulso (2026-12-12)
+
+Pedido del usuario (con dos imágenes de referencia): en la partitura del HUD, una corchea seguida de un par de semicorcheas se veían separadas; quiere que la corchea quede unida con una línea superior al par, porque el grupo completo dura exactamente 1 tiempo/pulso.
+
+- **spell_cast_overlay._draw**: la lógica de vigas pasa de "pares puros" a **agrupación por pulso**: figuras consecutivas del mismo compás que suman EXACTAMENTE 1.0 pulso se unen con viga simple (corchea+corchea, corchea+par de semicorcheas, par de semicorcheas+corchea...). El par PURO de semicorcheas (medio pulso) conserva doble viga. Negra sola y grupos que no cierran el pulso, sin viga. La duración de cada marca se calcula una vez (hasta la siguiente marca o el fin del pulso) y los grupos se acumulan de forma codiciosa.
+- Coincide con el patrón escrito (notation()) de la ronda 43: los grupos ♬♪ / ♪♬ del usuario quedan unidos visualmente.
+- **Tests independientes del nivel.cfg del jugador**: phase4 y world_rhythm fuerzan `_nivel = "iniciacion"` y limpian `_solved_proc`/`_proc_best` antes de `_load_zone(0)` — el progreso guardado en user://nivel.cfg durante playtesting ya contaminaba la prueba (slot 1_1 "resuelto" de antemano → portal activado, victoria prematura al salir). Suite completa: 20/20 VERDE (world_rhythm 60/60, phase4 PASS con el blindaje del nivel.cfg, gate_touch 36/36, bosque56 64/64, music_smoke PASS con el ERROR benigno conocido).

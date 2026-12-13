@@ -451,35 +451,48 @@ func _draw() -> void:
 	var label_notes: Array[String] = []
 	if _challenge.target_notes.size() == _challenge.rhythm_beats.size():
 		label_notes = _challenge.target_notes
-	# Vigas que unen pares de figuras reales, como en una partitura: el valor
-	# de cada nota es el tiempo hasta la siguiente marca o hasta el fin del
-	# pulso (lo que antes). Dos semicorcheas llevan doble viga; dos corcheas,
-	# viga simple. Una Negra seguida de una Corchea (a media pulso pero de
-	# valores distintos) NO se viga, para que el esquema coincida con el
-	# patron escrito de arriba.
+	# Vigas como en una partitura: se agrupan las figuras consecutivas del mismo
+	# compás que suman EXACTAMENTE 1 pulso (corchea+par de semicorcheas,
+	# corchea+corchea, par de semicorcheas+corchea...) y se unen con una viga
+	# simple superior: ese grupo ES un tiempo/pulso. Un par PURO de semicorcheas
+	# (medio pulso) conserva su doble viga. Una Negra sola (1 pulso) o grupos
+	# que no cierran el pulso no se vigan.
 	var bar_len := float(_challenge.beats_per_bar)
 	var beam_col := Color(0.62, 0.68, 0.92, 0.9)
-	for i in positions.size() - 1:
+	# Duración de cada marca: hasta la siguiente marca o hasta el fin de su pulso.
+	var dur := PackedFloat64Array()
+	for i in positions.size():
 		var a := positions[i]
-		var b := positions[i + 1]
-		if floori(a / bar_len) != floori(b / bar_len):
-			continue
 		var a_end := floori(a) + 1.0
-		var b_end := floori(b) + 1.0
-		var dur_a := mini(b, a_end) - a
-		var b_next := b_end
-		if i + 2 < positions.size():
-			b_next = mini(positions[i + 2], b_end)
-		var dur_b := b_next - b
-		var beam_a: float = beat_x.call(a) - 11.0
-		var beam_b: float = beat_x.call(b) + 11.0
-		if absf(dur_a - 0.25) < 0.01 and absf(dur_b - 0.25) < 0.01:
-			# Par de semicorcheas: doble viga.
-			draw_line(Vector2(beam_a, mid_y - 30.0), Vector2(beam_b, mid_y - 30.0), beam_col, 4.0)
-			draw_line(Vector2(beam_a, mid_y - 24.0), Vector2(beam_b, mid_y - 24.0), beam_col, 4.0)
-		elif absf(dur_a - 0.5) < 0.01 and absf(dur_b - 0.5) < 0.01:
-			# Par de corcheas: viga simple.
-			draw_line(Vector2(beam_a, mid_y - 26.0), Vector2(beam_b, mid_y - 26.0), beam_col, 4.0)
+		var nxt := a_end
+		if i + 1 < positions.size():
+			nxt = mini(positions[i + 1], a_end)
+		dur.append(nxt - a)
+	var bi := 0
+	while bi < positions.size():
+		var bj := bi + 1
+		var sum := dur[bi]
+		while bj < positions.size() \
+				and floori(positions[bj] / bar_len) == floori(positions[bi] / bar_len) \
+				and sum + dur[bj] <= 1.0 + 0.01:
+			sum += dur[bj]
+			bj += 1
+		if bj - bi >= 2:
+			var x0: float = beat_x.call(positions[bi]) - 11.0
+			var x1: float = beat_x.call(positions[bj - 1]) + 11.0
+			if absf(sum - 1.0) < 0.01:
+				# Grupo que cierra 1 pulso: viga simple que los une.
+				draw_line(Vector2(x0, mid_y - 26.0), Vector2(x1, mid_y - 26.0), beam_col, 4.0)
+			elif absf(sum - 0.5) < 0.01:
+				var only_six := true
+				for k in range(bi, bj):
+					if absf(dur[k] - 0.25) > 0.01:
+						only_six = false
+				if only_six:
+					# Par puro de semicorcheas: doble viga.
+					draw_line(Vector2(x0, mid_y - 30.0), Vector2(x1, mid_y - 30.0), beam_col, 4.0)
+					draw_line(Vector2(x0, mid_y - 24.0), Vector2(x1, mid_y - 24.0), beam_col, 4.0)
+		bi = bj
 	for i in positions.size():
 		var pos := Vector2(beat_x.call(positions[i]), mid_y)
 		var result := String(_slot_results.get(i, ""))

@@ -12,6 +12,13 @@ func _ready() -> void:
 	var gm = scene.instantiate()   # acceso dinamico adrede
 	add_child(gm)
 	await get_tree().process_frame
+	# Independencia del nivel.cfg del jugador: la prueba exige iniciación
+	# (densidad/patrones conocidos), así no depende de lo que elija en el titulo.
+	gm._nivel = "iniciacion"
+	gm._solved_proc.clear()   # el nivel.cfg real del jugador no contamina la prueba
+	gm._proc_best.clear()
+	gm._load_zone(0)
+	await get_tree().process_frame
 
 	print("SMOKE minimap_size=", gm.minimap.size)
 	print("SMOKE ambient_playing=", gm.ambient._player.playing)
