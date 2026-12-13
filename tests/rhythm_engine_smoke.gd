@@ -43,6 +43,28 @@ func _ready() -> void:
 				if float(b) < 0.0 or float(b) >= 4.0:
 					fails += 1
 					print("ENGINE FAIL fuera de compás %s_b%d_m%d i=%d b=%s" % [cfg.nivel, cfg.bosque, cfg.minijuego, i, b])
+			# 2b. Duraciones sonoras: paralelas a los golpes, valores válidos
+			#     (0.25/0.5/1.0/2.0) y suma <= 4 (los silencios consumen
+			#     rejilla sin aportar duración sonora).
+			var durs: Array = res.durs
+			if durs.size() != beats.size():
+				fails += 1
+				print("ENGINE FAIL duraciones %s_b%d_m%d i=%d %d vs %d" % [cfg.nivel, cfg.bosque, cfg.minijuego, i, durs.size(), beats.size()])
+			else:
+				var dsum := 0.0
+				var valid := true
+				for d in durs:
+					var dv := float(d)
+					dsum += dv
+					if abs(dv - 0.25) > 0.001 and abs(dv - 0.5) > 0.001 \
+							and abs(dv - 1.0) > 0.001 and abs(dv - 2.0) > 0.001:
+						valid = false
+				if not valid:
+					fails += 1
+					print("ENGINE FAIL valor_dur %s_b%d_m%d i=%d durs=%s" % [cfg.nivel, cfg.bosque, cfg.minijuego, i, durs])
+				if dsum > 4.0 + 0.001:
+					fails += 1
+					print("ENGINE FAIL suma_durs %s_b%d_m%d i=%d s=%.3f" % [cfg.nivel, cfg.bosque, cfg.minijuego, i, dsum])
 			# 3. Granularidad por nivel: iniciación/básico en corcheas (0.5),
 			#    intermedio/avanzado en semicorcheas (0.25).
 			var step := 0.5

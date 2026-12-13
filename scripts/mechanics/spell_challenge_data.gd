@@ -20,6 +20,7 @@ enum ChallengeType { SCALE, INTERVAL, RHYTHM }
 @export_range(30.0, 240.0) var bpm: float = 90.0
 @export_range(1, 12) var beats_per_bar: int = 4
 @export var rhythm_beats: Array[float] = []   # Posiciones en pulsos dentro del compas
+@export var rhythm_durs: Array[float] = []    # Duración sonora de cada golpe (pulsos), paralela a rhythm_beats
 @export_range(0, 8) var count_in_beats: int = 4  # Pulsos de preparacion antes de grabar
 
 @export_group("Evaluacion y accesibilidad")
@@ -154,6 +155,27 @@ static func notation(beats: Array[float], beats_per_bar: int, repeat: int) -> St
 			s += run
 		bars.append(" ".join(parts))
 	return " | ".join(bars)
+
+
+## Grupos de vigas para la partitura: marcas dentro del MISMO pulso que suman
+## <= 1.0. Devuelve Array[Dictionary] {bi, bj, sum} (marcas [bi..bj-1]);
+## sum==1.0 -> viga simple, sum==0.5 con duraciones de 0.25 -> doble viga.
+## La UI y las pruebas usan SIEMPRE esta función (fuente única de verdad).
+static func beam_groups(positions: PackedFloat64Array, durs: PackedFloat64Array) -> Array:
+	var groups: Array[Dictionary] = []
+	var bi := 0
+	while bi < positions.size():
+		var bj := bi + 1
+		var sum := durs[bi]
+		while bj < positions.size() \
+				and floori(positions[bj]) == floori(positions[bi]) \
+				and sum + durs[bj] <= 1.0 + 0.01:
+			sum += durs[bj]
+			bj += 1
+		if bj - bi >= 2:
+			groups.append({"bi": bi, "bj": bj, "sum": sum})
+		bi = bj
+	return groups
 
 
 ## Resumen de una linea para el registro/depuracion.

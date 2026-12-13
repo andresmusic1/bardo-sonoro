@@ -339,6 +339,18 @@ func expected_beat_positions() -> PackedFloat64Array:
 	return out
 
 
+## Duraciones sonoras (pulsos) de cada hueco, paralelas a
+## expected_beat_positions. Vacías en retos clásicos sin rhythm_durs.
+func expected_beat_durations() -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	if current_data == null:
+		return out
+	for bar in repeat_bars:
+		for d in current_data.rhythm_durs:
+			out.append(float(d))
+	return out
+
+
 func _finish(success: bool, reason: String = "") -> void:
 	phase = Phase.DONE
 	clock.stop()
