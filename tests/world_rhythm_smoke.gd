@@ -33,6 +33,21 @@ func _ready() -> void:
 	gm._update_hud()
 	_mark("hud_figuras", gm.hud.text.contains("Figuras del bosque"))
 	_mark("hud_figuras_negra", gm.hud.text.contains("negra"))
+	# beam_groups (fuente única de vigas): triple corchea+2 semicorcheas y
+	# pareja de corcheas dentro de su pulso -> viga simple; par puro de
+	# semicorcheas -> doble viga.
+	var gpos := PackedFloat64Array([0.0, 1.0, 1.5, 1.75, 2.0, 2.5, 2.75])
+	var gdur := PackedFloat64Array([1.0, 0.5, 0.25, 0.25, 1.0, 0.5, 0.5])
+	var gg: Array = SpellChallengeData.beam_groups(gpos, gdur)
+	_mark("beam_triple", gg.size() == 2 and gg[0]["bi"] == 1 and gg[0]["bj"] == 4 \
+			and absf(float(gg[0]["sum"]) - 1.0) < 0.01)
+	_mark("beam_eight_pair", gg.size() == 2 and gg[1]["bi"] == 5 and gg[1]["bj"] == 7 \
+			and absf(float(gg[1]["sum"]) - 1.0) < 0.01)
+	var gp2 := PackedFloat64Array([0.0, 2.0, 2.5, 2.75])
+	var gd2 := PackedFloat64Array([1.0, 1.0, 0.25, 0.25])
+	var gg2: Array = SpellChallengeData.beam_groups(gp2, gd2)
+	_mark("beam_six_pair", gg2.size() == 1 and gg2[0]["bi"] == 2 and gg2[0]["bj"] == 4 \
+			and absf(float(gg2[0]["sum"]) - 0.5) < 0.01)
 
 	# Cada zona: exactamente 2 portales procedurales con reto generado valido.
 	for i in 6:

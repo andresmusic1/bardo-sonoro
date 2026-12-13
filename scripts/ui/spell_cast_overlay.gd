@@ -294,7 +294,8 @@ func _on_challenge_started(data: SpellChallengeData) -> void:
 	_hint.text = data.hint
 	match data.challenge_type:
 		SpellChallengeData.ChallengeType.RHYTHM:
-			_sequence_label.text = "Patrón: %s  ·  %d BPM" % [_pattern_text(data), int(data.bpm)]
+			# El patrón se DIBUJA arriba (figuras+vigas en _draw); aquí solo BPM.
+			_sequence_label.text = "%d BPM" % int(data.bpm)
 		_:
 			_sequence_label.text = "Secuencia: %s" % " → ".join(data.required_note_sequence())
 	_build_dots(data.beats_per_bar)
@@ -454,32 +455,44 @@ func _draw() -> void:
 	var label_notes: Array[String] = []
 	if _challenge.target_notes.size() == _challenge.rhythm_beats.size():
 		label_notes = _challenge.target_notes
-	# Vigas como en una partitura: dentro de cada PULSO, las figuras
-	# consecutivas que suman 1.0 pulso se unen con viga simple superior
-	# (corchea+corchea, corchea+par de semicorcheas, par+corchea...): ese
-	# grupo ES un tiempo/pulso. Un par PURO de semicorcheas (0.5) conserva
-	# doble viga. Negra sola y grupos incompletos, sin viga. Sin duraciones
-	# (reto clásico sin rhythm_durs), sin vigas.
-	var beam_col := Color(0.62, 0.68, 0.92, 0.9)
-	if durs.size() == positions.size():
-		for g: Dictionary in SpellChallengeData.beam_groups(positions, durs):
-			var bi: int = g["bi"]
-			var bj: int = g["bj"]
-			var sum: float = g["sum"]
-			var x0: float = beat_x.call(positions[bi]) - 11.0
-			var x1: float = beat_x.call(positions[bj - 1]) + 11.0
-			if absf(sum - 1.0) < 0.01:
-				# Grupo que cierra 1 pulso: viga simple que los une.
-				draw_line(Vector2(x0, mid_y - 26.0), Vector2(x1, mid_y - 26.0), beam_col, 4.0)
-			elif absf(sum - 0.5) < 0.01:
-				var only_six := true
-				for k in range(bi, bj):
-					if absf(durs[k] - 0.25) > 0.01:
-						only_six = false
-				if only_six:
-					# Par puro de semicorcheas: doble viga.
-					draw_line(Vector2(x0, mid_y - 30.0), Vector2(x1, mid_y - 30.0), beam_col, 4.0)
-					draw_line(Vector2(x0, mid_y - 24.0), Vector2(x1, mid_y - 24.0), beam_col, 4.0)
+	# Banda de figuras SUPERIOR (parte alta del reto): cada figura alineada
+	# sobre su marca del pentagrama. Los grupos del mismo pulso que suman 1.0
+	# se unen con viga simple (corchea+par de semicorcheas, par+corchea...);
+	# par PURO de semicorcheas, doble viga. Negra/blanca: cabeza sola. Sin
+	# duraciones (clasicos con silencios): solo cabezas.
+	if positions.size() > 0:
+		var band_base := rect.position.y - 60.0
+		var fig_col := Color(0.85, 0.88, 0.96, 0.95)
+		var beam_col := Color(0.62, 0.68, 0.92, 0.9)
+		for bar_start in [0.0, float(_challenge.beats_per_bar), float(2 * _challenge.beats_per_bar)]:
+			if bar_start < total_beats:
+				draw_line(Vector2(beat_x.call(bar_start), band_base - 38.0),
+					Vector2(beat_x.call(bar_start), band_base + 9.0),
+					Color(0.42, 0.46, 0.65, 0.8), 1.5)
+		for i in positions.size():
+			var x: float = beat_x.call(positions[i])
+			draw_circle(Vector2(x, band_base), 7.0, fig_col)
+			if durs.size() == positions.size() and float(durs[i]) < 0.99:
+				draw_line(Vector2(x, band_base - 7.0), Vector2(x, band_base - 34.0), fig_col, 2.5)
+		if durs.size() == positions.size():
+			for g: Dictionary in SpellChallengeData.beam_groups(positions, durs):
+				var bi: int = g["bi"]
+				var bj: int = g["bj"]
+				var sum: float = g["sum"]
+				var x0: float = beat_x.call(positions[bi]) - 7.0
+				var x1: float = beat_x.call(positions[bj - 1]) + 7.0
+				if absf(sum - 1.0) < 0.01:
+					# Grupo que cierra 1 pulso: viga simple que los une.
+					draw_line(Vector2(x0, band_base - 34.0), Vector2(x1, band_base - 34.0), beam_col, 3.5)
+				elif absf(sum - 0.5) < 0.01:
+					var only_six := true
+					for k in range(bi, bj):
+						if absf(durs[k] - 0.25) > 0.01:
+							only_six = false
+					if only_six:
+						# Par puro de semicorcheas: doble viga.
+						draw_line(Vector2(x0, band_base - 34.0), Vector2(x1, band_base - 34.0), beam_col, 3.5)
+						draw_line(Vector2(x0, band_base - 28.0), Vector2(x1, band_base - 28.0), beam_col, 3.5)
 	for i in positions.size():
 		var pos := Vector2(beat_x.call(positions[i]), mid_y)
 		var result := String(_slot_results.get(i, ""))
