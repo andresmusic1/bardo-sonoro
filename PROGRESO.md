@@ -721,3 +721,9 @@ El panel de resultado se ubica según el tipo de minijuego:
 - Ritmo: abajo (y=585) — no lo obstruye nada.
 - Notas (escala/intervalo): más arriba (y=400) — el teclado del piano no lo tapa.
 Implementado en SpellCastOverlay._show_result() según challenge_type.
+
+59-bis: el panel quedaba DESPLAZADO A LA IZQUIERDA (texto cortado en el borde
+de la pantalla): CENTER_TOP + position fija (-380, y) en un VBoxContainer no
+centra. Fix: anclas TOP-LEFT y x = (ancho_overlay - 760) / 2 en _show_result.
+Verificado con result_bar_probe: x=260 centrada (overlay 1280), y 400/585.
+Export BardoSonoro61.exe.

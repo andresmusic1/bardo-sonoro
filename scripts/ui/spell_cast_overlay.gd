@@ -202,7 +202,10 @@ func set_result_labels(right_success: String, right_fail: String) -> void:
 ## cierra solo; el jugador ve su resultado y decide seguir o volver al mapa.
 func _build_failure_bar() -> void:
 	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	# Ronda 59-bis: anclas TOP-LEFT (posicion absoluta) y x calculado al
+	# centrar en _show_result. Con CENTER_TOP + position fija el panel quedaba
+	# a la izquierda del todo (texto a mitad de pantalla, cortado en el borde).
+	box.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	box.position = Vector2(-380, 400)
 	box.custom_minimum_size = Vector2(760, 100)
 	box.add_theme_constant_override("separation", 12)
@@ -253,14 +256,12 @@ func show_extra_note(text: String) -> void:
 func _show_result(success: bool, text: String) -> void:
 	if _failure_bar == null:
 		return
-	# Ronda 59: position depends on challenge type
-	# Rhythm: bottom (y=585) — no keyboard obstruction
-	# Notes (SCALE/INTERVAL): higher (y=400) — keyboard doesn't cover text
+	# Ronda 59: la Y depende del tipo de reto; la X siempre centrada.
+	# Ritmo: abajo (y=585). Notas (escala/intervalo): mas arriba (y=400),
+	# el teclado del piano no tapa el texto.
 	if _challenge != null:
-		if int(_challenge.challenge_type) == SpellChallengeData.ChallengeType.RHYTHM:
-			_failure_bar.position = Vector2(-380, 585)
-		else:
-			_failure_bar.position = Vector2(-380, 400)
+		var y: float = 585.0 if int(_challenge.challenge_type) == SpellChallengeData.ChallengeType.RHYTHM else 400.0
+		_failure_bar.position = Vector2((size.x - 760.0) / 2.0, y)
 	_failure_label.text = text
 	_failure_label.add_theme_color_override("font_color",
 		Color(1.0, 0.85, 0.4) if success else Color(1.0, 0.62, 0.55))
