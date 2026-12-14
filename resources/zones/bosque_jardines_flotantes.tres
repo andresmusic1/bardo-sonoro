@@ -12,19 +12,19 @@ grid = Array[String](["WWWWWWWWWWWWWWWWWWWWWWWWWWW",
 "W.............X...........W",
 "W.........................W",
 "W.........................W",
-"W....1....................W",
+"W...1................5....W",
 "W.........................W",
 "W.........................W",
 "W.........................W",
-"W....2................3...W",
+"W...2................3....W",
 "W.........................W",
 "W.........................W",
 "W...................4.....W",
-"W..........5..............W",
+"W.........................W",
 "WWWWWWWWWWWWWWWWWWWWWWWWWWW"
 ])
-challenge_ids = Array[int]([0, 25, 10, 0, 0])
-procedural_keys = Array[int]([0, 4])
+challenge_ids = Array[int]([0, 0, 10, 0, 25])
+procedural_keys = Array[int]([0, 1])
 hidden_challenge_ids = Array[int]([])
 bonus_portal_cell = 3
 timbre = "arpa"

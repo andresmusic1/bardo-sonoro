@@ -750,3 +750,18 @@ rodean los portales de ingreso a los minijuegos (challenge_portal._draw:
 circulo relleno radio 48 + arco + doble anillo del boss). La ilustracion
 (PortalArt) queda sola. Logica de disparo/estado intacta; suite verde.
 Export BardoSonoro63.exe.
+
+
+## Ronda 62 — Portales de Jardines sobre los 4 altares (2026-12-13)
+
+Los 4 minijuegos de bosque_jardines_flotantes se alinean con los altares de
+la ilustracion (bosque_6.png, 1536x1024). Mapeo carta->mundo con la formula
+de cover (escala 0.84375, recorte vertical 72 px):
+- Tambor (arriba-izq)   -> celda (4,5)  -> ritmo procedural
+- Pilar de clave (abj-izq)-> celda (4,9)  -> ritmo procedural
+- Arpa (arriba-der)     -> celda (21,5) -> nota (id 25)
+- Campanas (abj-der)    -> celda (21,9) -> nota (id 10)
+Columna izquierda (col 4) = 2 ritmos; columna derecha (col 21) = 2 notas
+(pedido del usuario). challenge_ids [0,0,10,0,25], procedural_keys [0,1],
+bonus intacto en (20,12). Conteos melodico/ritmo por zona sin cambio -> suite
+verde. Export BardoSonoro64.exe.
