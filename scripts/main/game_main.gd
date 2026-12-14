@@ -53,6 +53,7 @@ var _logros_solves := 0
 var _logros_ids: Array[String] = []
 var _racha_actual := 0        # retos resueltos encadenados sin fallar (runtime)
 var _racha_mejor := 0         # mejor racha (persiste en nivel.cfg)
+var _solved_bonus: Dictionary = {}   # ritmos bonus del Bosque de los Ecos resueltos (persiste en nivel.cfg)
 const PERFECTO_MS := 50.0              # desvio maximo por golpe para "Tempo Perfecto"
 ## Los 10 ritmos clasicos del registro (ids) que viven como bonus opcionales
 ## del Bosque de los Ecos (bosque 6): no cuentan para la victoria.
@@ -127,6 +128,9 @@ func _ready() -> void:
 		_perfect_proc[String(k)] = true
 	_racha_actual = 0
 	_racha_mejor = SaveSystem.get_racha_mejor(_nivel)
+	_solved_bonus.clear()
+	for b in SaveSystem.get_bonus_solved(_nivel):
+		_solved_bonus[int(b)] = true
 	var melodic_unique := {}
 	var proc_count := 0
 	for z in zones:
@@ -525,6 +529,11 @@ func _on_challenge_solved(_data: SpellChallengeData) -> void:
 		# Bonus del Bosque de los Ecos: se juega y se sale; no cuenta para la
 		# victoria ni despierta portales del mundo.
 		_record_rhythm_best(_data)
+		var bid := challenges.find(_data) + 1
+		if RHYTHM_BONUS_IDS.has(bid) and not _solved_bonus.has(bid):
+			_solved_bonus[bid] = true
+			SaveSystem.add_bonus_solved(_nivel, bid)
+			_evaluar_logros()
 		return
 	if _active_portal == null:
 		return
@@ -561,7 +570,7 @@ func _on_challenge_solved(_data: SpellChallengeData) -> void:
 func _evaluar_logros() -> void:
 	var nuevos := Logros.evaluar(_logros_solves, _solved_proc, _forest_counts(),
 		_perfect_proc.size(), _forest_complete_flags(),
-		_hechizo_mastered(), _melodic_total, _racha_mejor)
+		_hechizo_mastered(), _melodic_total, _racha_mejor, _solved_bonus.size())
 	for id in nuevos:
 		if not _logros_ids.has(id):
 			_logros_ids.append(id)

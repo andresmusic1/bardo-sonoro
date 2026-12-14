@@ -658,3 +658,12 @@ El sistema «Ecos del Ritmo» crece a 31 logros con dos categorias nuevas:
   5/10/20/40). Una falla rompe la racha; la mejor marca persiste en nivel.cfg
   (seccion "rachas", SaveSystem.get/set_racha_mejor).
 logros_smoke 22/22; suite 19/19 PASS. Export BardoSonoro50.exe.
+
+
+## Ronda 53 — Logros: Secretos del Bosque de los Ecos (2026-12-13)
+
+Categoria nueva (el sistema «Ecos del Ritmo» crece a 34 logros):
+- Secretos (3): ritmos bonus del Bosque de los Ecos resueltos (umbrales 3/6/10 de
+  los 10 bonus). Se registran al resolver cada bonus de la galeria B&W y persisten
+  en nivel.cfg (seccion "bonus", SaveSystem.get/add_bonus_solved).
+logros_smoke 23/23; suite 19/19 PASS. Export BardoSonoro51.exe.
