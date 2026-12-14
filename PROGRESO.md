@@ -765,3 +765,13 @@ Columna izquierda (col 4) = 2 ritmos; columna derecha (col 21) = 2 notas
 (pedido del usuario). challenge_ids [0,0,10,0,25], procedural_keys [0,1],
 bonus intacto en (20,12). Conteos melodico/ritmo por zona sin cambio -> suite
 verde. Export BardoSonoro64.exe.
+
+
+## Ronda 63 — HUD legible en los 6 bosques (2026-12-13)
+
+El texto del HUD (titulo+progreso, figuras del bosque, controles) era blanco
+plano 17 px sin fondo sobre cielos/nubes brillantes -> contraste nulo. Fix en
+game_main.tscn HudLabel (compartido por los 6 bosques): contorno oscuro
+(outline_size 5, navy), sombra suave, font 19 px, color casi blanco. Verificado
+con captura sobre el jardin (zona mas brillante): texto legible. Suite verde.
+Export BardoSonoro65.exe.
