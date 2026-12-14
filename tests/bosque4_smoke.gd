@@ -39,12 +39,13 @@ func _ready() -> void:
 	_mark("challenge_ids_4", zone.challenge_ids.size() == 4)
 	_mark("challenge_ids_proc", zone.challenge_ids.size() == 4 and zone.challenge_ids[0] == 0
 		and zone.procedural_keys == [0, 1])
-	_mark("challenge_ids_14", zone.challenge_ids.size() == 4 and zone.challenge_ids[3] == 14)
+	# Ronda 57: el ultimo reto melodico de Danzantes es sube_y_baja (id 7).
+	_mark("challenge_ids_ultimo", zone.challenge_ids.size() == 4 and zone.challenge_ids[3] == 7)
 	_mark("timbre_arpa", zone.timbre == "arpa")
 	_mark("npc_uno", zone.npcs.size() == 1)
 
 	# --- Retos 11..14 (indices 10..13) ---
-	_mark("hay_20_retos", gm.challenges.size() == 20)
+	_mark("hay_25_retos", gm.challenges.size() == 25)
 	var tipos := {}
 	for i in range(10, 14):
 		var ch = gm.challenges[i]

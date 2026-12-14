@@ -140,6 +140,8 @@ func _ready() -> void:
 			if z.procedural_keys.has(i):
 				continue
 			var mid: int = z.challenge_ids[i]
+			if mid <= 0:
+				continue   # marcador 0 = slot proc/bonus, no melodico
 			if z.hidden_challenge_ids.has(mid):
 				continue
 			melodic_unique[mid] = true

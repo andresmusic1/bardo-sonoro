@@ -42,8 +42,9 @@ func _ready() -> void:
 		waited += 0.1
 	print("SMOKE phase=", gm.controller.phase, " waited=%.1f" % waited)
 
-	gm.controller.register_note("Do4")
-	gm.controller.register_note("Sol4")
+	# Ronda 57: Portal_2 del Valle es ahora la Escala de Do mayor (8 notas).
+	for n in ["Do4", "Re4", "Mi4", "Fa4", "Sol4", "La4", "Si4", "Do5"]:
+		gm.controller.register_note(n)
 	await get_tree().create_timer(0.5).timeout
 	print("SMOKE solved_portal_activated=", portal.activated)
 	print("SMOKE player_frozen=", not gm.player.enabled)

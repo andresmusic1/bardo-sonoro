@@ -701,3 +701,23 @@ tonalidades y arpegios ascendentes/descendentes. 5 retos nuevos (.tres):
 arpegios Do/Sol ascendente y descendente, escalas La y Re menor. challenge_ids
 reasignados por zona; registry y escena a 25 retos. notas_smoke 9/9; suite 22/22.
 Export BardoSonoro55.exe.
+
+
+## Ronda 58 — Selector de nivel único + 2 ritmos por bosque (2026-12-13)
+
+Título: los 4 botones de nivel comparten un ButtonGroup (selección única,
+como radios). Zonas: susurrante, santuario espiral y jardines flotantes pasan
+de 1 a 2 slots procedurales de ritmo (portal nuevo en la grilla + challenge_ids/
+procedural_keys ampliados); ruinas del sol baja de 3 a 2 (portal 5 eliminado).
+Regla vigente: cada bosque tiene 2 minijuegos de ritmo y 2 de notas.
+Fix: game_main cuenta melódicos saltando ids <= 0 (marcador del portal bonus).
+Tests alineados (meta 12+12, 25 retos, victoria con los 12 ids melódicos).
+Suite completa verde. Export BardoSonoro60.exe.
+
+
+## Ronda 59 — Texto de retroalimentación dinámico (2026-12-13)
+
+El panel de resultado se ubica según el tipo de minijuego:
+- Ritmo: abajo (y=585) — no lo obstruye nada.
+- Notas (escala/intervalo): más arriba (y=400) — el teclado del piano no lo tapa.
+Implementado en SpellCastOverlay._show_result() según challenge_type.

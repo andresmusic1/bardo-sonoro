@@ -41,9 +41,9 @@ func _ready() -> void:
 	print("SMOKE patterns PASS=", pat_ok, "/", expected_patterns.size())
 	ov.free()
 
-	# 1) Meta doble: melodicos resueltos y 11 de 12 slots procedurales; falta
+	# 1) Meta doble: 12 melodicos unicos y 11 de 12 slots procedurales; falta
 	#    el slot 1_1 del Valle (Portal_3), que se resolvera a mano abajo.
-	var melodic_ids := [1, 2, 4, 5, 7, 10, 13, 14, 15, 16]
+	var melodic_ids := [1, 4, 5, 7, 10, 13, 16, 21, 22, 23, 24, 25]
 	for mid in melodic_ids:
 		gm._solved[gm.challenges[mid - 1]] = true
 	for zi in 6:
@@ -153,7 +153,7 @@ func _ready() -> void:
 	print("SMOKE hidden_gallery=", door_locked_ok, "->", door_open_ok,
 		" galeria=", gallery_ok, " seis_perfectos=", seis_ok)
 
-	print("SMOKE PASS=", pat_ok == 3 and gm._melodic_total == 10 and gm._proc_total == 12
+	print("SMOKE PASS=", pat_ok == 3 and gm._melodic_total == 12 and gm._proc_total == 12
 		and proc_ok and fail_ok and retry_panel_ok and retry_ok and leave_ok
 		and gm._solved_proc.has("1_1") and result_panel_ok and gm.victory.visible
 		and gm._active_portal == null and kb_ok

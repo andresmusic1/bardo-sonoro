@@ -46,7 +46,7 @@ func _ready() -> void:
 	_mark("z6_npc", z6.npcs.size() == 1)
 
 	# --- Retos 15..20 (indices 14..19) ---
-	_mark("hay_20_retos", gm.challenges.size() == 20)
+	_mark("hay_25_retos", gm.challenges.size() == 25)
 	for i in range(14, 20):
 		var ch = gm.challenges[i]
 		var errs = ch.validate()

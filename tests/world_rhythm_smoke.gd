@@ -27,7 +27,7 @@ func _ready() -> void:
 	gm._load_zone(0)
 	await get_tree().process_frame
 
-	_mark("meta_melodica_10", gm._melodic_total == 10)
+	_mark("meta_melodica_12", gm._melodic_total == 12)
 	_mark("meta_proc_12", gm._proc_total == 12)
 	# El HUD describe las figuras del bosque actual (derivadas de los pesos).
 	gm._update_hud()
@@ -74,6 +74,8 @@ func _ready() -> void:
 			if p.proc_key == "" and not p.bonus_gallery:
 				melo += 1
 		var esperado: int = int(gm.zones[i].challenge_ids.size()) - int(gm.zones[i].procedural_keys.size())
+		if gm.zones[i].bonus_portal_cell >= 0:
+			esperado -= 1   # la galeria bonus no cuenta como melodico
 		_mark("zona_%d_melodicos" % i, melo == esperado)
 	_mark("sin_ocultos_viejos", gm.zones[2].hidden_challenge_ids.is_empty())
 	_mark("cfgs_12", gm._proc_cfgs.size() == 12)
@@ -95,7 +97,8 @@ func _ready() -> void:
 	_mark("galeria_revelada", gallery != null and not gallery.locked_hidden and gallery.visible)
 
 	# Victoria: ambos contadores cerrados -> pantalla de victoria.
-	for mid in [1, 2, 4, 5, 7, 10, 13, 14, 15, 16]:
+	# Ronda 57: los 12 melodicos unicos del mundo.
+	for mid in [1, 4, 5, 7, 10, 13, 16, 21, 22, 23, 24, 25]:
 		gm._solved[gm.challenges[mid - 1]] = true
 	for zi in 6:
 		for j in 2:
