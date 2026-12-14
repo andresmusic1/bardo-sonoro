@@ -616,3 +616,20 @@ Pedido del usuario: eliminar del título los botones «Repertorio del bardo» y 
 
 - **Tests**: suite completa 18/18 smokes PASS.
 - **Export**: `export_windows/BardoSonoro47.exe` — 180 581 672 B. Copia en `C:\Users\Public\Documents\BardoSonoro47.exe`. SAVE_BUILD sigue en 30.
+
+
+## Ronda 50 — Logros «Ecos del Ritmo» (2026-12-13)
+
+Sistema de recompensas: insignias que se acumulan al resolver ritmos random
+(slots procedurales de los bosques). 13 logros en 4 categorias:
+- Apertura (1): «Primera Chispa» — primer ritmo random resuelto; abre el panel.
+- Hitos por cantidad (5): 5 / 12 / 25 / 50 / 100 ritmos random resueltos.
+- Bosque (6): superar el ritmo random en todos los slots procedurales del bosque.
+- Maestra (1): «Eco del Valle» — las 6 insignias de bosque.
+
+Persisten por nivel en nivel.cfg (SaveSystem.get_logros / set_logros). El
+contador sube en la rama procedural de _on_challenge_solved; las insignias de
+bosque se derivan de _solved_proc. Panel de logros (LogrosOverlay) desde el
+menu de pausa (boton «Logros»); aviso al conseguir el primero y toast por
+insignia (overlay.show_extra_note). logros_smoke 16/16; suite 19/19 PASS.
+Export BardoSonoro48.exe.

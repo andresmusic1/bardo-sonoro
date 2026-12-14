@@ -7,12 +7,14 @@ extends Control
 signal save_requested
 signal quit_to_title
 signal repertoire_requested
+signal logros_requested
 
 var _open := false
 var _btn_resume: Button
 var _btn_save: Button
 var _btn_quit: Button
 var _rep_btn: Button
+var _logros_btn: Button
 var _music_btn: Button
 var _sfx_btn: Button
 var _status: Label
@@ -65,6 +67,11 @@ func _ready() -> void:
 	_rep_btn.name = "BotonRepertorio"
 	box.add_child(_rep_btn)
 	_rep_btn.pressed.connect(repertoire_requested.emit)
+
+	_logros_btn = _make_button("Logros", "insignias por ritmos random resueltos")
+	_logros_btn.name = "BotonLogros"
+	box.add_child(_logros_btn)
+	_logros_btn.pressed.connect(logros_requested.emit)
 
 	_music_btn = _make_button("Música", "fondo musical en bucle (Soundtrack)")
 	_music_btn.text = "Música: " + ("ON" if MusicPlayer.enabled else "OFF")

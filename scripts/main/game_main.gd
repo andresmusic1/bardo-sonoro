@@ -40,11 +40,16 @@ var _proc_cfgs: Dictionary = {}
 var _bonus_active := false
 var _pending_bonus: SpellChallengeData = null   # ritmo que arranca al cerrar la galeria
 var _repertoire: RepertoireOverlay  # fase 7B: se crea a la primera apertura
+var _logros_panel: LogrosOverlay  # panel de logros (se crea a la primera apertura)
 var _active_portal: ChallengePortal
 var _portals: Array[ChallengePortal] = []   # portales creados en la zona actual
 var _rhythm_best: Dictionary = {}   # id reto -> {max_abs_ms, pct, rank} (mejor marca)
 var _door_announced := false
 var _door_note := ""
+## Logros «Ecos del Ritmo»: contador de ritmos random resueltos e ids de
+## insignias desbloqueadas (persisten por nivel en nivel.cfg).
+var _logros_solves := 0
+var _logros_ids: Array[String] = []
 const PERFECTO_MS := 50.0              # desvio maximo por golpe para "Tempo Perfecto"
 ## Los 10 ritmos clasicos del registro (ids) que viven como bonus opcionales
 ## del Bosque de los Ecos (bosque 6): no cuentan para la victoria.
@@ -99,6 +104,7 @@ func _ready() -> void:
 	pause.save_requested.connect(_on_menu_save)
 	pause.quit_to_title.connect(_on_quit_to_title)
 	pause.repertoire_requested.connect(_open_repertoire)
+	pause.logros_requested.connect(_open_logros)
 
 	# Meta doble: hechizos melódicos únicos (los .tres no procedurales, sin
 	# secretos) + slots de ritmo procedural del nivel (2 por bosque). Los slots
@@ -108,6 +114,11 @@ func _ready() -> void:
 	_solved_proc.clear()
 	for k in SaveSystem.get_progreso_procedural(_nivel):
 		_solved_proc[String(k)] = true
+	var logros_data := SaveSystem.get_logros(_nivel)
+	_logros_solves = int(logros_data.get("solves", 0))
+	_logros_ids.clear()
+	for d in logros_data.get("desbloqueados", []):
+		_logros_ids.append(String(d))
 	var melodic_unique := {}
 	var proc_count := 0
 	for z in zones:
@@ -164,6 +175,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _repertoire != null and _repertoire.visible:
 		if event.is_action_pressed("ui_cancel"):
 			_repertoire.close()
+		return
+	if _logros_panel != null and _logros_panel.visible:
+		if event.is_action_pressed("ui_cancel"):
+			_logros_panel.close()
 		return
 	if pause.is_open():
 		if event.is_action_pressed("ui_cancel"):
@@ -471,6 +486,32 @@ func _on_repertoire_closed() -> void:
 		_start_bonus(data)
 
 
+## Logros desde el menu de pausa: congela al jugador mientras esta abierto.
+func _open_logros() -> void:
+	if _logros_panel == null:
+		_logros_panel = LogrosOverlay.new()
+		_logros_panel.name = "Logros"
+		get_node("UI").add_child(_logros_panel)
+		_logros_panel.closed.connect(_on_logros_closed)
+	if pause.is_open():
+		pause.close()
+	_logros_panel.build(_logros_ids, _forest_names())
+	player.enabled = false
+	_logros_panel.open()
+
+
+func _on_logros_closed() -> void:
+	player.enabled = true
+
+
+## Nombres de cada bosque (para la descripcion de las insignias de bosque).
+func _forest_names() -> Array:
+	var names: Array[String] = []
+	for z in zones:
+		names.append(z.zone_name)
+	return names
+
+
 func _on_challenge_solved(_data: SpellChallengeData) -> void:
 	if _bonus_active:
 		# Bonus del Bosque de los Ecos: se juega y se sale; no cuenta para la
@@ -486,6 +527,8 @@ func _on_challenge_solved(_data: SpellChallengeData) -> void:
 		_solved_proc[_active_portal.proc_key] = true
 		SaveSystem.add_progreso_procedural(_nivel, _active_portal.proc_key)
 		_record_proc_best(_active_portal.proc_key)
+		_logros_solves += 1
+		_evaluar_logros()
 	else:
 		_solved[_active_portal.challenge] = true
 		_record_rhythm_best(_data)
@@ -495,6 +538,34 @@ func _on_challenge_solved(_data: SpellChallengeData) -> void:
 	# El reto ya NO se cierra solo a los 1.3 s: el overlay muestra el panel de
 	# resultado (precision, perfectos/justos/fallados) y el jugador decide
 	# repetir o volver al bosque (boton o ESC). La victoria se evalua al cerrar.
+
+
+# ---------------------------------------------------------------- Logros
+
+## Suma el logro tras resolver un slot procedural y guarda el estado.
+func _evaluar_logros() -> void:
+	var nuevos := Logros.evaluar(_logros_solves, _solved_proc, _forest_counts())
+	for id in nuevos:
+		if not _logros_ids.has(id):
+			_logros_ids.append(id)
+			_anunciar_logro(id)
+	SaveSystem.set_logros(_nivel, _logros_solves, _logros_ids)
+
+
+## Numero de slots procedurales de cada bosque (para las insignias de bosque).
+func _forest_counts() -> Array:
+	var counts: Array[int] = []
+	for z in zones:
+		counts.append(z.procedural_keys.size())
+	return counts
+
+
+## Avisa de un logro conseguido (reusa el aviso de puerta del overlay).
+func _anunciar_logro(id: String) -> void:
+	if id == Logros.APERTURA_ID:
+		overlay.show_extra_note("🏆 ¡Primer logro! Se abren los Logros del Ritmo — se ven en el menu (ESC).")
+	else:
+		overlay.show_extra_note("🏆 Logro conseguido: %s" % Logros.nombre(id))
 
 
 # ---------------------------------------------------------------- NPCs y menu

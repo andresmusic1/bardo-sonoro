@@ -139,6 +139,29 @@ static func add_progreso_procedural(nivel: String, key: String) -> void:
 	cfg.save(NIVEL_PATH)
 
 
+## Logros «Ecos del Ritmo» del nivel: contador de ritmos random resueltos y
+## ids de insignias desbloqueadas. Persisten en nivel.cfg (seccion "logros").
+static func get_logros(nivel: String) -> Dictionary:
+	var cfg := ConfigFile.new()
+	if cfg.load(NIVEL_PATH) == OK:
+		var des: Variant = cfg.get_value("logros", nivel + "_des", [])
+		return {
+			"solves": int(cfg.get_value("logros", nivel + "_solves", 0)),
+			"desbloqueados": des if des is Array else [],
+		}
+	return {"solves": 0, "desbloqueados": []}
+
+
+static func set_logros(nivel: String, solves: int, desbloqueados: Array) -> void:
+	if not enabled:
+		return   # tests headless/GUI: no contaminan el nivel.cfg real
+	var cfg := ConfigFile.new()
+	cfg.load(NIVEL_PATH)
+	cfg.set_value("logros", nivel + "_solves", solves)
+	cfg.set_value("logros", nivel + "_des", desbloqueados)
+	cfg.save(NIVEL_PATH)
+
+
 static func clear_progreso() -> void:
 	if FileAccess.file_exists(NIVEL_PATH):
 		var dir := DirAccess.open("user://")
