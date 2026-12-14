@@ -20,11 +20,11 @@ grid = Array[String](["WWWWWWWWWWWWWWWWWWWWWWWWWWW",
 "W............3............W",
 "W.........................W",
 "W.........................W",
-"W.........................W",
+"W..........4..............W",
 "WWWWWWWWWWWWWWWWWWWWWWWWWWW"
 ])
-challenge_ids = Array[int]([0, 5, 24])
-procedural_keys = Array[int]([0])
+challenge_ids = Array[int]([0, 5, 24, 0])
+procedural_keys = Array[int]([0, 3])
 hidden_challenge_ids = Array[int]([])
 timbre = "campana"
 card = "res://assets/cards/bosque_5.png"

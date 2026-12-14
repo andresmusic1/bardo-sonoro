@@ -123,7 +123,7 @@ func _test_npcs() -> void:
 	# ronda 45: los ritmos de la zona viven como bonus del bosque 6.
 	var bosque: ZoneData = load("res://resources/zones/bosque_susurrante.tres")
 	var arpegio: SpellChallengeData = load("res://resources/challenges/arpegio_do_desc.tres")
-	_check(bosque.challenge_ids == [21, 13, 0], "Bosque Susurrante: arpegio Do desc (id 21) + escala Sol (id 13) + 1 slot procedural")
+	_check(bosque.challenge_ids == [21, 13, 0, 0], "Bosque Susurrante: arpegio Do desc (id 21) + escala Sol (id 13) + 2 slots procedural")
 	var notas_esperadas: Array[String] = ["Sol4", "Mi4", "Do4"]
 	_check(arpegio.target_notes == notas_esperadas, \
 		"Arpegio descendente de Do: Sol Mi Do")

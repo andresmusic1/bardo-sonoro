@@ -35,9 +35,11 @@ func _ready() -> void:
 		_mark("grid_15x27_" + tag, z.grid.size() == 15 and ancho)
 		_mark("grid_borde_" + tag, z.grid[0] == "W".repeat(27) and z.grid[14] == "W".repeat(27))
 		_mark("grid_X_" + tag, joined.contains("X"))
-		for d in ["1", "2", "3"]:
+		# Ronda 58: zonas 5 y 6 tienen 2 slots procedurales de ritmo (4 y 5 portals)
+		var expected_ids: int = 4 if tag == "5" else 5
+		_mark("ids_tres_" + tag, z.challenge_ids.size() == expected_ids)
+		for d in ["1", "2", "3", "4"]:
 			_mark("grid_portal%s_%s" % [tag, d], joined.contains(d))
-		_mark("ids_tres_" + tag, z.challenge_ids.size() == 3)
 	_mark("z5_timbre", z5.timbre == "campana")
 	_mark("z6_timbre", z6.timbre == "arpa")
 	_mark("z5_npc", z5.npcs.size() == 1)
@@ -135,14 +137,14 @@ func _ready() -> void:
 	gm._load_zone(4)
 	await get_tree().process_frame
 	_mark("mundo_z5", gm._zone_index == 4)
-	_mark("z5_portales", gm._portals.size() == 3)
+	_mark("z5_portales", gm._portals.size() == 4)  # Ronda 58: 2 melodicos + 2 proc
 	_mark("z5_spawn", gm.world.spawn_point != Vector2.INF and gm.world.spawn_point.y > 0.0)
 	_mark("z5_gate", is_finite(gm.world.gate_base_y) and gm.world.gate_base_y > 0.0)
 	_mark("z5_timbre_audio", gm.audio.get_timbre() == "campana")
 	gm._load_zone(5)
 	await get_tree().process_frame
 	_mark("mundo_z6", gm._zone_index == 5)
-	_mark("z6_portales", gm._portals.size() == 4)   # 2 proc + 1 melodico + galeria bonus
+	_mark("z6_portales", gm._portals.size() == 5)   # Ronda 58: 2 melodicos + 2 proc + galeria bonus
 	_mark("z6_spawn", gm.world.spawn_point != Vector2.INF and gm.world.spawn_point.y > 0.0)
 	_mark("z6_gate", is_finite(gm.world.gate_base_y) and gm.world.gate_base_y > 0.0)
 	_mark("z6_timbre_audio", gm.audio.get_timbre() == "arpa")
