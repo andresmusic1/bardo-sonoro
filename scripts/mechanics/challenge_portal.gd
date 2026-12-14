@@ -99,20 +99,9 @@ func reveal_door() -> void:
 
 
 func _draw() -> void:
-	var is_boss := challenge != null and challenge.boss
-	var awake := Color(0.45, 0.9, 0.55)
-	# Color UNIFICADO para todo minijuego de ritmo en todos los bosques
-	# (morado del duelo): el jugador asocia anillo morado = ritmo. Los
-	# retos de notas mantienen el azul; el doble anillo sigue marcando al
-	# Bardo Oscuro y la puerta del Tempo su dorado propio.
-	var is_rhythm := challenge != null and challenge.challenge_type == SpellChallengeData.ChallengeType.RHYTHM
-	var normal := Color(0.75, 0.38, 0.9) if is_rhythm else Color(0.4, 0.75, 1.0)
-	var col := awake if activated else normal
-	if master_door:
-		col = Color(0.95, 0.8, 0.35)  # dorado: no es un portal comun
-	# La ilustracion (PortalArt, 96 px) ocupa el centro: el anillo de
-	# estado rodea la imagen a radio 48; el boss duplica el anillo.
-	draw_circle(Vector2.ZERO, 48.0, Color(col.r, col.g, col.b, 0.16))
-	draw_arc(Vector2.ZERO, 48.0, 0.0, TAU, 64, col, 4.0)
-	if is_boss and not activated:
-		draw_arc(Vector2.ZERO, 38.0, 0.0, TAU, 48, Color(col.r, col.g, col.b, 0.65), 2.0)
+	# Ronda 61: por pedido del usuario se quitaron TODOS los anillos de color
+	# que rodean los portales de minijuego (circulo relleno + arco + doble
+	# anillo del boss). La ilustracion (PortalArt) queda sola. El estado
+	# resuelto/no sigue existiendo en codigo (activate/activated), solo no
+	# se pinta.
+	pass

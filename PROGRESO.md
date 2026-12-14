@@ -741,3 +741,12 @@ El feedback rojo grande ahora tiene autowrap y alto 100 (razones largas no se
 cortan por el borde). Tests: result_pos_smoke + result_bar_probe cubren los 3
 casos (notas resueltas, ritmo resuelto, ritmo fallido). Suite verde.
 Export BardoSonoro62.exe.
+
+
+## Ronda 61 — Sin anillos de color en los portales (2026-12-13)
+
+Por pedido del usuario se quitaron TODOS los circulos/anillos de color que
+rodean los portales de ingreso a los minijuegos (challenge_portal._draw:
+circulo relleno radio 48 + arco + doble anillo del boss). La ilustracion
+(PortalArt) queda sola. Logica de disparo/estado intacta; suite verde.
+Export BardoSonoro63.exe.
