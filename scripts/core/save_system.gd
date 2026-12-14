@@ -183,6 +183,24 @@ static func add_perfect_proc(nivel: String, key: String) -> void:
 	cfg.save(NIVEL_PATH)
 
 
+## Mejor racha de retos resueltos sin fallar (persiste en nivel.cfg).
+static func get_racha_mejor(nivel: String) -> int:
+	var cfg := ConfigFile.new()
+	if cfg.load(NIVEL_PATH) == OK:
+		return int(cfg.get_value("rachas", nivel, 0))
+	return 0
+
+
+static func set_racha_mejor(nivel: String, mejor: int) -> void:
+	if not enabled:
+		return   # tests headless/GUI: no contaminan el nivel.cfg real
+	var cfg := ConfigFile.new()
+	cfg.load(NIVEL_PATH)
+	if mejor > int(cfg.get_value("rachas", nivel, 0)):
+		cfg.set_value("rachas", nivel, mejor)
+		cfg.save(NIVEL_PATH)
+
+
 static func clear_progreso() -> void:
 	if FileAccess.file_exists(NIVEL_PATH):
 		var dir := DirAccess.open("user://")

@@ -21,12 +21,20 @@ const BOSQUES_NOMBRES := ["Pulso Despierto", "Susurro en Compás", "Danza de Not
 const PERFECTO_UMBRALES := [3, 6, 9, 12]
 const PERFECTO_NOMBRES := ["Oído Fino", "Compás Clavado", "Metronomo de Bronce", "Tempo Legendario"]
 
+## Dominio de hechizos fijos (no procedurales): fraccion del total del mundo.
+const HECHIZOS_FRACCIONES := [0.25, 0.5, 0.75, 1.0]
+const HECHIZOS_NOMBRES := ["Aprendiz del Registro", "Bardo de Hechizos", "Maestro del Registro", "Registro Completado"]
+## Racha: retos resueltos encadenados sin fallar (mejor marca persistida).
+const RACHA_UMBRALES := [5, 10, 20, 40]
+const RACHA_NOMBRES := ["Racha en Marcha", "Racha Firme", "Racha Imparable", "Racha Legendaria"]
+
 ## Evalua que logros estan desbloqueados.
 ## `solves` = total ritmos random resueltos; `solved_proc` = claves resueltas;
 ## `forest_counts` = slots procedurales por bosque; `perfect_count` = slots en
 ## Tempo Perfecto; `forest_complete` = bool por bosque (todos sus hechizos).
 static func evaluar(solves: int, solved_proc: Dictionary, forest_counts: Array,
-		perfect_count: int = 0, forest_complete: Array = []) -> Array[String]:
+		perfect_count: int = 0, forest_complete: Array = [],
+		hechizos_mastered: int = -1, hechizos_total: int = 0, racha_mejor: int = 0) -> Array[String]:
 	var ids: Array[String] = []
 	if solves >= 1:
 		ids.append(APERTURA_ID)
@@ -52,6 +60,13 @@ static func evaluar(solves: int, solved_proc: Dictionary, forest_counts: Array,
 	for f in forest_complete.size():
 		if bool(forest_complete[f]):
 			ids.append("completo_%d" % (f + 1))
+	if hechizos_total > 0 and hechizos_mastered >= 0:
+		for i in HECHIZOS_FRACCIONES.size():
+			if hechizos_mastered >= int(ceil(float(hechizos_total) * HECHIZOS_FRACCIONES[i])):
+				ids.append("hechizo_%d" % (i + 1))
+	for i in RACHA_UMBRALES.size():
+		if racha_mejor >= RACHA_UMBRALES[i]:
+			ids.append("racha_%d" % (i + 1))
 	if bosques_con_slots > 0 and bosques_ok == bosques_con_slots:
 		ids.append(MAESTRA_ID)
 	return ids
@@ -71,6 +86,10 @@ static func nombre(id: String) -> String:
 		return PERFECTO_NOMBRES[int(id.get_slice("_", 1)) - 1]
 	if id.begins_with("completo_"):
 		return "Bosque completado"
+	if id.begins_with("hechizo_"):
+		return HECHIZOS_NOMBRES[int(id.get_slice("_", 1)) - 1]
+	if id.begins_with("racha_"):
+		return RACHA_NOMBRES[int(id.get_slice("_", 1)) - 1]
 	return id
 
 
@@ -95,6 +114,15 @@ static func listar(solves: int, desbloqueados: Array, forest_names: Array) -> Ar
 		salida.append({"id": "completo_%d" % (f + 1), "nombre": String(forest_names[f]), "categoria": "Bosque completo",
 			"desc": "Completa todos los hechizos de %s." % forest_names[f],
 			"conseguido": desbloqueados.has("completo_%d" % (f + 1))})
+	for i in HECHIZOS_FRACCIONES.size():
+		var pct := int(HECHIZOS_FRACCIONES[i] * 100)
+		salida.append({"id": "hechizo_%d" % (i + 1), "nombre": HECHIZOS_NOMBRES[i], "categoria": "Hechizos del mundo",
+			"desc": "Domina el %d%% de los hechizos fijos del mundo." % pct,
+			"conseguido": desbloqueados.has("hechizo_%d" % (i + 1))})
+	for i in RACHA_UMBRALES.size():
+		salida.append({"id": "racha_%d" % (i + 1), "nombre": RACHA_NOMBRES[i], "categoria": "Racha",
+			"desc": "Encadena %d retos resueltos sin fallar." % RACHA_UMBRALES[i],
+			"conseguido": desbloqueados.has("racha_%d" % (i + 1))})
 	salida.append({"id": MAESTRA_ID, "nombre": MAESTRA_NOMBRE, "categoria": "Maestra",
 		"desc": "Consigue las 6 insignias de bosque-ritmo.", "conseguido": desbloqueados.has(MAESTRA_ID)})
 	return salida

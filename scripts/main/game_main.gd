@@ -51,6 +51,8 @@ var _door_note := ""
 ## insignias desbloqueadas (persisten por nivel en nivel.cfg).
 var _logros_solves := 0
 var _logros_ids: Array[String] = []
+var _racha_actual := 0        # retos resueltos encadenados sin fallar (runtime)
+var _racha_mejor := 0         # mejor racha (persiste en nivel.cfg)
 const PERFECTO_MS := 50.0              # desvio maximo por golpe para "Tempo Perfecto"
 ## Los 10 ritmos clasicos del registro (ids) que viven como bonus opcionales
 ## del Bosque de los Ecos (bosque 6): no cuentan para la victoria.
@@ -123,6 +125,8 @@ func _ready() -> void:
 	_perfect_proc.clear()
 	for k in SaveSystem.get_perfect_proc(_nivel):
 		_perfect_proc[String(k)] = true
+	_racha_actual = 0
+	_racha_mejor = SaveSystem.get_racha_mejor(_nivel)
 	var melodic_unique := {}
 	var proc_count := 0
 	for z in zones:
@@ -538,6 +542,10 @@ func _on_challenge_solved(_data: SpellChallengeData) -> void:
 	else:
 		_solved[_active_portal.challenge] = true
 		_record_rhythm_best(_data)
+	_racha_actual += 1
+	if _racha_actual > _racha_mejor:
+		_racha_mejor = _racha_actual
+		SaveSystem.set_racha_mejor(_nivel, _racha_mejor)
 	_evaluar_logros()
 	SparkBurst.burst(world, _active_portal.position)
 	_update_hud()
@@ -552,7 +560,8 @@ func _on_challenge_solved(_data: SpellChallengeData) -> void:
 ## Suma el logro tras resolver un slot procedural y guarda el estado.
 func _evaluar_logros() -> void:
 	var nuevos := Logros.evaluar(_logros_solves, _solved_proc, _forest_counts(),
-		_perfect_proc.size(), _forest_complete_flags())
+		_perfect_proc.size(), _forest_complete_flags(),
+		_hechizo_mastered(), _melodic_total, _racha_mejor)
 	for id in nuevos:
 		if not _logros_ids.has(id):
 			_logros_ids.append(id)
@@ -583,6 +592,21 @@ func _forest_complete_flags() -> Array:
 				completo = false
 		flags.append(completo)
 	return flags
+
+
+## Hechizos fijos (no procedurales, sin secretos) resueltos en el mundo.
+func _hechizo_mastered() -> int:
+	var n := 0
+	for z in zones:
+		for i in z.challenge_ids.size():
+			if z.procedural_keys.has(i):
+				continue
+			var mid: int = z.challenge_ids[i]
+			if z.hidden_challenge_ids.has(mid):
+				continue
+			if _solved.has(challenges[mid - 1]):
+				n += 1
+	return n
 
 
 ## Avisa de un logro conseguido (reusa el aviso de puerta del overlay).
@@ -662,7 +686,7 @@ func _save_game() -> bool:
 func _on_challenge_failed(_reason: String) -> void:
 	# El reto ya NO se cierra solo: el overlay muestra "Reintentar / Salir del
 	# reto" y el jugador decide. Reintentar rehace demo + conteo desde cero.
-	pass
+	_racha_actual = 0   # una falla rompe la racha
 
 
 func _close_challenge() -> void:

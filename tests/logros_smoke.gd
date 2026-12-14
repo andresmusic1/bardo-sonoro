@@ -1,8 +1,8 @@
 extends Node
 
-## Smoke de los logros «Ecos del Ritmo»: evaluacion de apertura, hitos,
-## bosque-ritmo, Tempo Perfecto, bosque completo y maestra; listado del panel
-## (23 logros) y nombres. Logica pura de la clase Logros.
+## Smoke de los logros «Ecos del Ritmo»: evaluacion de las 8 categorias
+## (apertura, hitos, bosque-ritmo, Tempo Perfecto, bosque completo, hechizos del
+## mundo, racha y maestra); listado del panel (31 logros) y nombres.
 
 var _pass := 0
 var _fail := 0
@@ -29,37 +29,43 @@ func _ready() -> void:
 	var comp1 := [true, false, false, false, false, false]
 	_mark("completo1", _has(Logros.evaluar(0, {}, seis, 0, comp1), ["completo_1"]) and not _has(Logros.evaluar(0, {}, seis, 0, comp1), ["completo_2"]))
 
+	# --- Hechizos del mundo (fraccion del total) ---
+	_mark("hechizo50_de100", _has(Logros.evaluar(0, {}, seis, 0, [], 50, 100), ["hechizo_1", "hechizo_2"]) and not _has(Logros.evaluar(0, {}, seis, 0, [], 50, 100), ["hechizo_3"]))
+	_mark("hechizo100", _has(Logros.evaluar(0, {}, seis, 0, [], 100, 100), ["hechizo_4"]))
+
+	# --- Racha ---
+	_mark("racha10", _has(Logros.evaluar(0, {}, seis, 0, [], -1, 0, 10), ["racha_1", "racha_2"]) and not _has(Logros.evaluar(0, {}, seis, 0, [], -1, 0, 10), ["racha_3"]))
+
 	# --- Maestra ---
 	var todos := {"1_1": true, "1_2": true, "2_1": true, "2_2": true, "3_1": true, "3_2": true,
 		"4_1": true, "4_2": true, "5_1": true, "5_2": true, "6_1": true, "6_2": true}
 	_mark("maestra", _has(Logros.evaluar(12, todos, seis), [Logros.MAESTRA_ID, "bosque_6"]))
 
-	# --- Listado del panel (23 logros) ---
+	# --- Listado del panel (31 logros) ---
 	var nombres := ["Valle Adormecido", "Bosque Susurrante", "Notas Danzantes", "Ruinas del Sol", "Santuario Espiral", "Jardines Flotantes"]
-	var lista := Logros.listar(13, ["chispa", "hito_1", "perfecto_1", "completo_1"], nombres)
-	_mark("lista_23", lista.size() == 23)
+	var lista := Logros.listar(13, ["chispa", "hito_1", "racha_1"], nombres)
+	_mark("lista_31", lista.size() == 31)
 	_mark("lista_chispa_ok", bool(lista[0].conseguido))
-	_mark("lista_perfecto1_ok", bool(lista[12].conseguido))
-	_mark("lista_completo1_ok", bool(lista[16].conseguido))
+	_mark("lista_racha1_ok", bool(lista[26].conseguido))
 	_mark("lista_bosque1_off", not bool(lista[6].conseguido))
 
 	# --- Nombres ---
 	_mark("nombre_chispa", Logros.nombre(Logros.APERTURA_ID) == Logros.APERTURA_NOMBRE)
-	_mark("nombre_hito3", Logros.nombre("hito_3") == Logros.HITOS_NOMBRES[2])
-	_mark("nombre_perfecto2", Logros.nombre("perfecto_2") == Logros.PERFECTO_NOMBRES[1])
+	_mark("nombre_racha2", Logros.nombre("racha_2") == Logros.RACHA_NOMBRES[1])
+	_mark("nombre_hechizo1", Logros.nombre("hechizo_1") == Logros.HECHIZOS_NOMBRES[0])
 	_mark("nombre_maestra", Logros.nombre(Logros.MAESTRA_ID) == Logros.MAESTRA_NOMBRE)
 
-	# --- Panel de logros (LogrosOverlay): construye las 23 filas ---
+	# --- Panel de logros (LogrosOverlay): construye las 31 filas ---
 	var panel := LogrosOverlay.new()
 	add_child(panel)
 	await get_tree().process_frame
-	panel.build(["chispa", "hito_1", "perfecto_1", "completo_1"], nombres)
+	panel.build(["chispa", "racha_1"], nombres)
 	await get_tree().process_frame
 	var filas := 0
 	for c in panel.get_node("Caja/Scroll/Filas").get_children():
 		if c is HBoxContainer:
 			filas += 1
-	_mark("panel_23_filas", filas == 23)
+	_mark("panel_31_filas", filas == 31)
 	panel.queue_free()
 
 	print("logros_smoke: %d PASS / %d FAIL" % [_pass, _fail])

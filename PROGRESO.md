@@ -646,3 +646,15 @@ El sistema «Ecos del Ritmo» crece a 23 logros con dos categorias nuevas:
   (no procedurales, sin secretos); se deriva del guardado (_forest_complete_flags).
 El panel de logros (menu de pausa) lista las 6 categorias. logros_smoke 20/20;
 suite 19/19 PASS. Export BardoSonoro49.exe.
+
+
+## Ronda 52 — Logros: Hechizos del mundo y Rachas (2026-12-13)
+
+El sistema «Ecos del Ritmo» crece a 31 logros con dos categorias nuevas:
+- Hechizos del mundo (4): dominio de los hechizos fijos (no procedurales, sin
+  secretos) en fracciones del total del mundo (25/50/75/100%); se deriva del
+  guardado (_hechizo_mastered / _melodic_total).
+- Rachas (4): mejor marca de retos resueltos encadenados sin fallar (umbrales
+  5/10/20/40). Una falla rompe la racha; la mejor marca persiste en nivel.cfg
+  (seccion "rachas", SaveSystem.get/set_racha_mejor).
+logros_smoke 22/22; suite 19/19 PASS. Export BardoSonoro50.exe.
