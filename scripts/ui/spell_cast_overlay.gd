@@ -253,6 +253,14 @@ func show_extra_note(text: String) -> void:
 func _show_result(success: bool, text: String) -> void:
 	if _failure_bar == null:
 		return
+	# Ronda 59: position depends on challenge type
+	# Rhythm: bottom (y=585) — no keyboard obstruction
+	# Notes (SCALE/INTERVAL): higher (y=400) — keyboard doesn't cover text
+	if _challenge != null:
+		if int(_challenge.challenge_type) == SpellChallengeData.ChallengeType.RHYTHM:
+			_failure_bar.position = Vector2(-380, 585)
+		else:
+			_failure_bar.position = Vector2(-380, 400)
 	_failure_label.text = text
 	_failure_label.add_theme_color_override("font_color",
 		Color(1.0, 0.85, 0.4) if success else Color(1.0, 0.62, 0.55))
