@@ -30,6 +30,7 @@ var _solved: Dictionary = {}        # reto melódico -> true (persiste entre zon
 ## Minijuegos procedurales resueltos, clave "bosque_minijuego" (persiste en
 ## nivel.cfg por nivel; no toca el formato de partida.cfg).
 var _solved_proc: Dictionary = {}
+var _perfect_proc: Dictionary = {}   # slots procedurales en Tempo Perfecto (persiste en nivel.cfg)
 ## Marca de cada ritmo procedural resuelto: proc_key -> desvio maximo en ms
 ## (runtime; el "Tempo Perfecto" abre el Bosque de los Ecos).
 var _proc_best: Dictionary = {}
@@ -119,6 +120,9 @@ func _ready() -> void:
 	_logros_ids.clear()
 	for d in logros_data.get("desbloqueados", []):
 		_logros_ids.append(String(d))
+	_perfect_proc.clear()
+	for k in SaveSystem.get_perfect_proc(_nivel):
+		_perfect_proc[String(k)] = true
 	var melodic_unique := {}
 	var proc_count := 0
 	for z in zones:
@@ -527,11 +531,14 @@ func _on_challenge_solved(_data: SpellChallengeData) -> void:
 		_solved_proc[_active_portal.proc_key] = true
 		SaveSystem.add_progreso_procedural(_nivel, _active_portal.proc_key)
 		_record_proc_best(_active_portal.proc_key)
+		if float(_proc_best[_active_portal.proc_key]) <= PERFECTO_MS and not _perfect_proc.has(_active_portal.proc_key):
+			_perfect_proc[_active_portal.proc_key] = true
+			SaveSystem.add_perfect_proc(_nivel, _active_portal.proc_key)
 		_logros_solves += 1
-		_evaluar_logros()
 	else:
 		_solved[_active_portal.challenge] = true
 		_record_rhythm_best(_data)
+	_evaluar_logros()
 	SparkBurst.burst(world, _active_portal.position)
 	_update_hud()
 	_save_game()
@@ -544,7 +551,8 @@ func _on_challenge_solved(_data: SpellChallengeData) -> void:
 
 ## Suma el logro tras resolver un slot procedural y guarda el estado.
 func _evaluar_logros() -> void:
-	var nuevos := Logros.evaluar(_logros_solves, _solved_proc, _forest_counts())
+	var nuevos := Logros.evaluar(_logros_solves, _solved_proc, _forest_counts(),
+		_perfect_proc.size(), _forest_complete_flags())
 	for id in nuevos:
 		if not _logros_ids.has(id):
 			_logros_ids.append(id)
@@ -560,12 +568,35 @@ func _forest_counts() -> Array:
 	return counts
 
 
+## Bool por bosque: completado = todos sus hechizos (no procedurales, sin secretos) resueltos.
+func _forest_complete_flags() -> Array:
+	var flags: Array[bool] = []
+	for z in zones:
+		var completo := true
+		for i in z.challenge_ids.size():
+			if z.procedural_keys.has(i):
+				continue
+			var mid: int = z.challenge_ids[i]
+			if z.hidden_challenge_ids.has(mid):
+				continue
+			if not _solved.has(challenges[mid - 1]):
+				completo = false
+		flags.append(completo)
+	return flags
+
+
 ## Avisa de un logro conseguido (reusa el aviso de puerta del overlay).
 func _anunciar_logro(id: String) -> void:
 	if id == Logros.APERTURA_ID:
 		overlay.show_extra_note("🏆 ¡Primer logro! Se abren los Logros del Ritmo — se ven en el menu (ESC).")
 	else:
-		overlay.show_extra_note("🏆 Logro conseguido: %s" % Logros.nombre(id))
+		var nombre := Logros.nombre(id)
+		if id.begins_with("completo_"):
+			var f := int(id.get_slice("_", 1)) - 1
+			var names := _forest_names()
+			if f < names.size():
+				nombre = "%s — completado" % names[f]
+		overlay.show_extra_note("🏆 Logro conseguido: %s" % nombre)
 
 
 # ---------------------------------------------------------------- NPCs y menu

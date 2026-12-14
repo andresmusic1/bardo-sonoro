@@ -633,3 +633,16 @@ bosque se derivan de _solved_proc. Panel de logros (LogrosOverlay) desde el
 menu de pausa (boton «Logros»); aviso al conseguir el primero y toast por
 insignia (overlay.show_extra_note). logros_smoke 16/16; suite 19/19 PASS.
 Export BardoSonoro48.exe.
+
+
+## Ronda 51 — Logros: Tempo Perfecto y Bosques (2026-12-13)
+
+El sistema «Ecos del Ritmo» crece a 23 logros con dos categorias nuevas:
+- Tempo Perfecto (4): insignias por slots procedurales resueltos con desvio
+  maximo <= PERFECTO_MS (umbrales 3/6/9/12: Oído Fino, Compás Clavado,
+  Metronomo de Bronce, Tempo Legendario). Se persisten en nivel.cfg
+  (seccion "perfectos", SaveSystem.get/add_perfect_proc).
+- Bosque completo (6): una insignia por bosque al resolver todos sus hechizos
+  (no procedurales, sin secretos); se deriva del guardado (_forest_complete_flags).
+El panel de logros (menu de pausa) lista las 6 categorias. logros_smoke 20/20;
+suite 19/19 PASS. Export BardoSonoro49.exe.

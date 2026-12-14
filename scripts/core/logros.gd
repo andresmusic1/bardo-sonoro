@@ -1,12 +1,11 @@
 class_name Logros
 extends RefCounted
 ## Logros «Ecos del Ritmo»: insignias que se acumulan al resolver ritmos random
-## (slots procedurales de los bosques). Persisten por nivel en nivel.cfg
-## (SaveSystem.get_logros / set_logros). Categorias: apertura (1), hitos por
-## cantidad (5), bosque (6) y maestra (1) = 13 en total.
+## (slots procedurales), al lograr Tempo Perfecto y al dominar el mundo.
+## Persisten por nivel en nivel.cfg (SaveSystem). Categorias: apertura (1),
+## hitos por cantidad (5), bosque-ritmo (6), Tempo Perfecto (4), bosque
+## completo (6) y maestra (1) = 23 en total.
 
-## Hitos por cantidad total de ritmos random resueltos (acumulativo: se
-## re-juegan con «RITMO RANDOM»). Umbral i-nesimo -> insignia i-nesima.
 const HITOS_UMBRALES := [5, 12, 25, 50, 100]
 const HITOS_NOMBRES := ["Aprendiz de Eco", "Bailarín de Compases", "Maestro de Semicorcheas", "Conjurador del Pulso", "Bardo Virtuoso"]
 
@@ -15,13 +14,19 @@ const APERTURA_NOMBRE := "Primera Chispa"
 const MAESTRA_ID := "maestra"
 const MAESTRA_NOMBRE := "Eco del Valle"
 
-## Nombres de las insignias de bosque (indice = bosque 1-based - 1).
+## Insignias de bosque por ritmo (resolver el random en todos sus slots).
 const BOSQUES_NOMBRES := ["Pulso Despierto", "Susurro en Compás", "Danza de Notas", "Sol Parenético", "Espiral del Santuario", "Jardines en Ritmo"]
 
-## Evalua que logros estan desbloqueados. `solves` = total de ritmos random
-## resueltos; `solved_proc` = claves procedurales resueltas ("bosque_minijuego");
-## `forest_counts` = numero de slots procedurales de cada bosque. Devuelve ids.
-static func evaluar(solves: int, solved_proc: Dictionary, forest_counts: Array) -> Array[String]:
+## Tempo Perfecto: slots procedurales con desvio maximo <= PERFECTO_MS.
+const PERFECTO_UMBRALES := [3, 6, 9, 12]
+const PERFECTO_NOMBRES := ["Oído Fino", "Compás Clavado", "Metronomo de Bronce", "Tempo Legendario"]
+
+## Evalua que logros estan desbloqueados.
+## `solves` = total ritmos random resueltos; `solved_proc` = claves resueltas;
+## `forest_counts` = slots procedurales por bosque; `perfect_count` = slots en
+## Tempo Perfecto; `forest_complete` = bool por bosque (todos sus hechizos).
+static func evaluar(solves: int, solved_proc: Dictionary, forest_counts: Array,
+		perfect_count: int = 0, forest_complete: Array = []) -> Array[String]:
 	var ids: Array[String] = []
 	if solves >= 1:
 		ids.append(APERTURA_ID)
@@ -41,6 +46,12 @@ static func evaluar(solves: int, solved_proc: Dictionary, forest_counts: Array) 
 		if completo:
 			bosques_ok += 1
 			ids.append("bosque_%d" % (f + 1))
+	for i in PERFECTO_UMBRALES.size():
+		if perfect_count >= PERFECTO_UMBRALES[i]:
+			ids.append("perfecto_%d" % (i + 1))
+	for f in forest_complete.size():
+		if bool(forest_complete[f]):
+			ids.append("completo_%d" % (f + 1))
 	if bosques_con_slots > 0 and bosques_ok == bosques_con_slots:
 		ids.append(MAESTRA_ID)
 	return ids
@@ -56,33 +67,34 @@ static func nombre(id: String) -> String:
 		return HITOS_NOMBRES[int(id.get_slice("_", 1)) - 1]
 	if id.begins_with("bosque_"):
 		return BOSQUES_NOMBRES[int(id.get_slice("_", 1)) - 1]
+	if id.begins_with("perfecto_"):
+		return PERFECTO_NOMBRES[int(id.get_slice("_", 1)) - 1]
+	if id.begins_with("completo_"):
+		return "Bosque completado"
 	return id
 
 
 ## Lista completa para el panel: [{id, nombre, categoria, desc, conseguido}].
-## `forest_names` = nombre de cada bosque (para la descripcion de su insignia).
 static func listar(solves: int, desbloqueados: Array, forest_names: Array) -> Array[Dictionary]:
 	var salida: Array[Dictionary] = []
-	salida.append({
-		"id": APERTURA_ID, "nombre": APERTURA_NOMBRE, "categoria": "Apertura",
-		"desc": "Resuelve tu primer ritmo random.",
-		"conseguido": desbloqueados.has(APERTURA_ID),
-	})
+	salida.append({"id": APERTURA_ID, "nombre": APERTURA_NOMBRE, "categoria": "Apertura",
+		"desc": "Resuelve tu primer ritmo random.", "conseguido": desbloqueados.has(APERTURA_ID)})
 	for i in HITOS_UMBRALES.size():
-		salida.append({
-			"id": "hito_%d" % (i + 1), "nombre": HITOS_NOMBRES[i], "categoria": "Hito",
+		salida.append({"id": "hito_%d" % (i + 1), "nombre": HITOS_NOMBRES[i], "categoria": "Hito",
 			"desc": "Resuelve %d ritmos random en total." % HITOS_UMBRALES[i],
-			"conseguido": desbloqueados.has("hito_%d" % (i + 1)),
-	})
+			"conseguido": desbloqueados.has("hito_%d" % (i + 1))})
 	for f in forest_names.size():
-		salida.append({
-			"id": "bosque_%d" % (f + 1), "nombre": BOSQUES_NOMBRES[f], "categoria": "Bosque",
+		salida.append({"id": "bosque_%d" % (f + 1), "nombre": BOSQUES_NOMBRES[f], "categoria": "Ritmo de bosque",
 			"desc": "Supera el ritmo random en todos los minijuegos de %s." % forest_names[f],
-			"conseguido": desbloqueados.has("bosque_%d" % (f + 1)),
-	})
-	salida.append({
-		"id": MAESTRA_ID, "nombre": MAESTRA_NOMBRE, "categoria": "Maestra",
-		"desc": "Consigue las 6 insignias de bosque.",
-		"conseguido": desbloqueados.has(MAESTRA_ID),
-	})
+			"conseguido": desbloqueados.has("bosque_%d" % (f + 1))})
+	for i in PERFECTO_UMBRALES.size():
+		salida.append({"id": "perfecto_%d" % (i + 1), "nombre": PERFECTO_NOMBRES[i], "categoria": "Tempo Perfecto",
+			"desc": "Logra %d ritmos en Tempo Perfecto." % PERFECTO_UMBRALES[i],
+			"conseguido": desbloqueados.has("perfecto_%d" % (i + 1))})
+	for f in forest_names.size():
+		salida.append({"id": "completo_%d" % (f + 1), "nombre": String(forest_names[f]), "categoria": "Bosque completo",
+			"desc": "Completa todos los hechizos de %s." % forest_names[f],
+			"conseguido": desbloqueados.has("completo_%d" % (f + 1))})
+	salida.append({"id": MAESTRA_ID, "nombre": MAESTRA_NOMBRE, "categoria": "Maestra",
+		"desc": "Consigue las 6 insignias de bosque-ritmo.", "conseguido": desbloqueados.has(MAESTRA_ID)})
 	return salida

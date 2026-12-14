@@ -162,6 +162,27 @@ static func set_logros(nivel: String, solves: int, desbloqueados: Array) -> void
 	cfg.save(NIVEL_PATH)
 
 
+## Claves de slots procedurales resueltos en Tempo Perfecto (desvio <= PERFECTO_MS).
+static func get_perfect_proc(nivel: String) -> Array:
+	var cfg := ConfigFile.new()
+	if cfg.load(NIVEL_PATH) == OK:
+		var v: Variant = cfg.get_value("perfectos", nivel, [])
+		return v if v is Array else []
+	return []
+
+
+static func add_perfect_proc(nivel: String, key: String) -> void:
+	if not enabled:
+		return   # tests headless/GUI: no contaminan el nivel.cfg real
+	var cfg := ConfigFile.new()
+	cfg.load(NIVEL_PATH)
+	var arr: Array = cfg.get_value("perfectos", nivel, [])
+	if not arr.has(key):
+		arr.append(key)
+		cfg.set_value("perfectos", nivel, arr)
+	cfg.save(NIVEL_PATH)
+
+
 static func clear_progreso() -> void:
 	if FileAccess.file_exists(NIVEL_PATH):
 		var dir := DirAccess.open("user://")
