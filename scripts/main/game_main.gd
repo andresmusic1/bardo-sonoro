@@ -482,6 +482,11 @@ static func challenge_registry() -> Array[SpellChallengeData]:
 		"res://resources/challenges/ritmo_eco_entrecortado.tres",
 		"res://resources/challenges/ritmo_brisa_jardines.tres",
 		"res://resources/challenges/ritmo_silencio_nubes.tres",
+		"res://resources/challenges/arpegio_do_desc.tres",
+		"res://resources/challenges/arpegio_sol_asc.tres",
+		"res://resources/challenges/arpegio_sol_desc.tres",
+		"res://resources/challenges/escala_la_menor.tres",
+		"res://resources/challenges/escala_re_menor.tres",
 	]
 	var out: Array[SpellChallengeData] = []
 	for p in paths:

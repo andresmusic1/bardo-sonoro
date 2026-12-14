@@ -692,3 +692,12 @@ _travel_prev() no opera desde la zona 0 (Valle Adormecido): no hay bosque previo
 asi que el portal de regreso ahi no lleva a ninguna parte. Desde el segundo
 bosque si vuelve al anterior. return_portal_smoke 5/5; suite 21/21.
 Export BardoSonoro54.exe.
+
+
+## Ronda 57 — Minijuegos de notas: 2 por bosque, dificultad gradual (2026-12-13)
+
+12 minijuegos de notas (2 por bosque) con dificultad gradual en notas,
+tonalidades y arpegios ascendentes/descendentes. 5 retos nuevos (.tres):
+arpegios Do/Sol ascendente y descendente, escalas La y Re menor. challenge_ids
+reasignados por zona; registry y escena a 25 retos. notas_smoke 9/9; suite 22/22.
+Export BardoSonoro55.exe.

@@ -122,12 +122,12 @@ func _test_npcs() -> void:
 	# Reto melodico propio del Bosque Susurrante (no comparte con el Valle);
 	# ronda 45: los ritmos de la zona viven como bonus del bosque 6.
 	var bosque: ZoneData = load("res://resources/zones/bosque_susurrante.tres")
-	var arpegio: SpellChallengeData = load("res://resources/challenges/arpegio_do_sol.tres")
-	_check(bosque.challenge_ids == [10, 0, 0], "Bosque Susurrante: arpegio propio (id 10) + 2 slots procedurales")
-	var notas_esperadas: Array[String] = ["Do4", "Mi4", "Sol4", "Do4", "Sol4", "Mi4", "Do4"]
+	var arpegio: SpellChallengeData = load("res://resources/challenges/arpegio_do_desc.tres")
+	_check(bosque.challenge_ids == [21, 13, 0], "Bosque Susurrante: arpegio Do desc (id 21) + escala Sol (id 13) + 1 slot procedural")
+	var notas_esperadas: Array[String] = ["Sol4", "Mi4", "Do4"]
 	_check(arpegio.target_notes == notas_esperadas, \
-		"Arpegio del Bosque: Do Mi Sol Do Sol Mi Do")
-	_check(game.challenges.size() == 20, "El registry de retos tiene 20 entradas")
+		"Arpegio descendente de Do: Sol Mi Do")
+	_check(game.challenges.size() == 25, "El registry de retos tiene 25 entradas")
 
 	# Hint de corcheas en 2 renglones verbatim (dictado por el usuario).
 	var corcheas: SpellChallengeData = load("res://resources/challenges/ritmo_corcheas.tres")

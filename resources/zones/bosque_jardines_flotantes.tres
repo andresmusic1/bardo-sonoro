@@ -23,8 +23,8 @@ grid = Array[String](["WWWWWWWWWWWWWWWWWWWWWWWWWWW",
 "W.........................W",
 "WWWWWWWWWWWWWWWWWWWWWWWWWWW"
 ])
-challenge_ids = Array[int]([0, 0, 16])
-procedural_keys = Array[int]([0, 1])
+challenge_ids = Array[int]([0, 25, 10])
+procedural_keys = Array[int]([0])
 hidden_challenge_ids = Array[int]([])
 bonus_portal_cell = 3
 timbre = "arpa"
