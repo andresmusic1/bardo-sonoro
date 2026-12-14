@@ -675,3 +675,12 @@ El ciclo «walk» del jugador usaba el mismo frame dos veces (estático, sin mov
 Ahora alterna piernas abiertas (walk) y juntas (idle): al caminar las piernas se
 mueven (ciclo de 2 frames a 5 fps, encaja con el paso sonoro de 0.42 s).
 walk_anim_smoke 3/3; suite 20/20 PASS. Export BardoSonoro52.exe.
+
+
+## Ronda 55 — Portal de regreso al bosque anterior (2026-12-13)
+
+Portal invisible en el tercio central del borde inferior: al bajar a lo mas bajo
+del centro (pies sobre el umbral), fundido y vuelta al bosque anterior
+(_travel_prev, circular). El spawn (abajo-centro) tiene 13 px de holgura sobre el
+umbral, asi que no lo dispara al aparecer. return_portal_smoke 3/3; suite 21/21.
+Export BardoSonoro53.exe.

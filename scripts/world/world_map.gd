@@ -8,6 +8,7 @@ extends Node2D
 const CELL := 48
 
 signal gate_entered()   # el bardo toco la puerta dorada (viaje de zona)
+signal return_entered()  # el bardo bajo al centro inferior (vuelta al bosque anterior)
 signal npc_entered(npc: BardNpc)   # el bardo se acerca a un NPC
 
 var spawn_point := Vector2.ZERO        # aparicion del bardo
@@ -87,6 +88,8 @@ func load_zone(zone: ZoneData) -> void:
 	# referencia decorativa: las tres zonas deben recibir al jugador en el
 	# mismo punto, pegado al borde inferior del dibujo.
 	spawn_point = _bottom_center_spawn()
+
+	_add_return_portal()
 
 
 ## Caminar hacia arriba desde la penultima fila de la columna central hasta
@@ -205,6 +208,29 @@ func _add_background(zone: ZoneData) -> void:
 	bg.position = world_size * 0.5 - Vector2(tex.get_width(), tex.get_height()) * s * 0.5
 	add_child(bg)
 	_built.append(bg)
+
+
+## Portal invisible de REGRESO: franja central del borde inferior. El bardo
+## vuelve al bosque anterior al bajar a lo mas bajo del centro (pies sobre el
+## umbral). No tiene dibujo: es solo area de contacto + umbral de pies.
+func _add_return_portal() -> void:
+	var ret := ThresholdTrigger.new()
+	ret.name = "ReturnPortal"
+	var base_y := world_size.y - 11.0          # pies al fondo (collision_radio 11)
+	var center_x := world_size.x * 0.5
+	var half_w := world_size.x / 6.0           # tercio central del ancho
+	ret.position = Vector2(center_x, world_size.y - float(CELL))
+	var cs := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(half_w * 2.0, float(CELL) * 1.5)
+	cs.shape = shape
+	ret.add_child(cs)
+	ret.configure(base_y, center_x, half_w)
+	ret.triggered.connect(func(_body: Node2D) -> void:
+		return_entered.emit()
+	)
+	add_child(ret)
+	_built.append(ret)
 
 
 func _add_wall(cell: Vector2i) -> void:

@@ -103,6 +103,7 @@ func _ready() -> void:
 	controller.challenge_failed.connect(_on_challenge_failed)
 
 	world.gate_entered.connect(_travel_next)
+	world.return_entered.connect(_travel_prev)
 	world.npc_entered.connect(_open_dialogue)
 	dialogue.finished.connect(_on_dialogue_finished)
 	pause.save_requested.connect(_on_menu_save)
@@ -309,6 +310,26 @@ func _travel_next() -> void:
 	tween.tween_property(fade, "modulate:a", 1.0, 0.45)
 	tween.tween_callback(func() -> void:
 		_load_zone((_zone_index + 1) % zones.size())
+		_save_game()   # cambiar de zona siempre deja la partida a salvo
+	)
+	tween.tween_interval(0.2)
+	tween.tween_property(fade, "modulate:a", 0.0, 0.55)
+	tween.tween_callback(func() -> void: _traveling = false)
+
+
+## Fundido a negro y vuelta al bosque anterior (portal central inferior).
+func _travel_prev() -> void:
+	if _traveling or _active_portal != null or zones.size() < 2:
+		return
+	_traveling = true
+	player.enabled = false
+	Sfx.door()   # volver tambien suena a puerta
+
+	var fade := $Fade/ColorRect
+	var tween := create_tween()
+	tween.tween_property(fade, "modulate:a", 1.0, 0.45)
+	tween.tween_callback(func() -> void:
+		_load_zone((_zone_index - 1 + zones.size()) % zones.size())
 		_save_game()   # cambiar de zona siempre deja la partida a salvo
 	)
 	tween.tween_interval(0.2)
