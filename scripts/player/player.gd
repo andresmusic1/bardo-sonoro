@@ -71,8 +71,8 @@ static func shared_frames(prota: String = "bardo") -> SpriteFrames:
 		sf.set_animation_loop("idle", true)
 		sf.set_animation_speed("idle", 1.8)
 		sf.add_animation("walk")
-		sf.add_frame("walk", tex[2])
-		sf.add_frame("walk", tex[2])
+		sf.add_frame("walk", tex[2])   # piernas abiertas (el paso)
+		sf.add_frame("walk", tex[0])   # piernas juntas (idle): el ciclo mueve las piernas
 		sf.set_animation_loop("walk", true)
 		sf.set_animation_speed("walk", 5.0)
 	_cache[prota] = sf

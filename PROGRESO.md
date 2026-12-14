@@ -667,3 +667,11 @@ Categoria nueva (el sistema «Ecos del Ritmo» crece a 34 logros):
   los 10 bonus). Se registran al resolver cada bonus de la galeria B&W y persisten
   en nivel.cfg (seccion "bonus", SaveSystem.get/add_bonus_solved).
 logros_smoke 23/23; suite 19/19 PASS. Export BardoSonoro51.exe.
+
+
+## Ronda 54 — Animación de caminar (piernas) (2026-12-13)
+
+El ciclo «walk» del jugador usaba el mismo frame dos veces (estático, sin movimiento).
+Ahora alterna piernas abiertas (walk) y juntas (idle): al caminar las piernas se
+mueven (ciclo de 2 frames a 5 fps, encaja con el paso sonoro de 0.42 s).
+walk_anim_smoke 3/3; suite 20/20 PASS. Export BardoSonoro52.exe.
