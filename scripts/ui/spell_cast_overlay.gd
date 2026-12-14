@@ -203,7 +203,7 @@ func set_result_labels(right_success: String, right_fail: String) -> void:
 func _build_failure_bar() -> void:
 	var box := VBoxContainer.new()
 	box.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	box.position = Vector2(-380, 585)
+	box.position = Vector2(-380, 400)
 	box.custom_minimum_size = Vector2(760, 100)
 	box.add_theme_constant_override("separation", 12)
 	_failure_label = _make_label("", 22)
