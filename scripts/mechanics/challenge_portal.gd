@@ -26,6 +26,9 @@ var bonus_gallery: bool = false
 var activated := false
 var master_door := false    # puerta oculta del Tempo Perfecto (dorado, blanceta)
 var locked_hidden := false  # invisible e inactiva hasta cumplir la condicion
+## Halo neon dorado que sigue la silueta de la ilustracion (Ronda 64); se
+## enciende con pulso cuando el portal queda completado.
+var _glow: Sprite2D = null
 
 ## Base (umbral) de la ilustracion del portal, en px locales del nodo: el PNG
 ## de 1254 px se dibuja a 0.0766 -> 96 px de alto, centrado en la celda.
@@ -57,13 +60,29 @@ func _ready() -> void:
 
 	# Ilustracion de ingreso: imagen PNG del minijuego (ritmos/escala segun
 	# el tipo de reto), vista a 96 px de alto y centrada en la celda.
-	var art := Sprite2D.new()
-	art.name = "PortalArt"
+	var tex: Texture2D
 	if challenge != null and challenge.challenge_type == SpellChallengeData.ChallengeType.RHYTHM:
-		art.texture = load("res://assets/cards/minijuego_ritmos_bn.png") if monochrome \
+		tex = load("res://assets/cards/minijuego_ritmos_bn.png") if monochrome \
 			else load("res://assets/cards/minijuego_ritmos.png")
 	else:
-		art.texture = load("res://assets/cards/minijuego_escala.png")
+		tex = load("res://assets/cards/minijuego_escala.png")
+	# Halo neon dorado DETRAS (Ronda 64): copia de la ilustracion, un pelo mas
+	# grande, con blend aditivo. Como la ilustracion frontal es opaca, solo se
+	# ve el borde dorado -> contorno que sigue la silueta. Empieza apagado.
+	var glow := Sprite2D.new()
+	glow.name = "PortalGlow"
+	glow.texture = tex
+	glow.scale = Vector2(0.0766, 0.0766) * 1.30
+	glow.modulate = Color(1.0, 0.84, 0.28, 0.55)
+	var gmat := CanvasItemMaterial.new()
+	gmat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	glow.material = gmat
+	glow.visible = false
+	add_child(glow)
+	_glow = glow
+	var art := Sprite2D.new()
+	art.name = "PortalArt"
+	art.texture = tex
 	art.scale = Vector2(0.0766, 0.0766)  # 1254 px de alto -> 96 px
 	add_child(art)
 
@@ -78,14 +97,28 @@ func _on_threshold(_body: Node2D) -> void:
 	entered.emit(self)
 
 
-## Marca el portal como resuelto.
-func activate() -> void:
+## Marca el portal como completado: enciende el neon dorado (pulso de
+## respiracion) y, si `pulse`, hace el rebote de celebracion. Se llama al
+## resolver en sesion (activate) y al cargar zonas ya resueltas (sin pulso).
+func set_completed(pulse: bool = true) -> void:
 	activated = true
 	queue_redraw()
-	# Pulso de celebracion.
-	var tw := create_tween()
-	scale = Vector2(1.4, 1.4)
-	tw.tween_property(self, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK)
+	if _glow != null:
+		_glow.visible = true
+		var pulse_tw := create_tween().set_loops()
+		pulse_tw.tween_property(_glow, "modulate:a", 0.95, 0.85)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		pulse_tw.tween_property(_glow, "modulate:a", 0.40, 0.85)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if pulse:
+		var tw := create_tween()
+		scale = Vector2(1.4, 1.4)
+		tw.tween_property(self, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK)
+
+
+## Marca el portal como resuelto (con pulso de celebracion).
+func activate() -> void:
+	set_completed(true)
 
 
 ## La puerta oculta se materializa: dorada, con pulsion de revelado.

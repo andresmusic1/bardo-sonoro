@@ -258,6 +258,8 @@ func _load_zone(index: int) -> void:
 			if _proc_perfectos() < PROC_DOOR_NEED:
 				portal.locked_hidden = true
 				portal.visible = false
+			if _solved_bonus.size() >= RHYTHM_BONUS_IDS.size():
+				portal.set_completed(false)
 		elif zone.procedural_keys.has(int(key)):
 			# Slot procedural: ordinal 1..2 dentro del bosque (= indice de zona+1).
 			var ordinal := zone.procedural_keys.find(int(key)) + 1
@@ -269,7 +271,7 @@ func _load_zone(index: int) -> void:
 			portal.proc_key = "%d_%d" % [_zone_index + 1, ordinal]
 			_proc_cfgs[portal.proc_key] = cfg
 			if _solved_proc.has(portal.proc_key):
-				portal.activate()
+				portal.set_completed(false)
 		else:
 			var challenge_id := 1
 			if int(key) < zone.challenge_ids.size():
@@ -279,7 +281,7 @@ func _load_zone(index: int) -> void:
 				continue
 			portal.challenge = challenges[challenge_id - 1]
 			if _solved.has(portal.challenge):
-				portal.activate()
+				portal.set_completed(false)
 			if zone.hidden_challenge_ids.has(challenge_id):
 				# Puerta oculta clasica: invisible e inofensiva hasta el Tempo Perfecto.
 				portal.master_door = true
@@ -563,6 +565,8 @@ func _on_challenge_solved(_data: SpellChallengeData) -> void:
 			_solved_bonus[bid] = true
 			SaveSystem.add_bonus_solved(_nivel, bid)
 			_evaluar_logros()
+			if _solved_bonus.size() >= RHYTHM_BONUS_IDS.size() and _active_portal != null:
+				_active_portal.set_completed(true)
 		return
 	if _active_portal == null:
 		return

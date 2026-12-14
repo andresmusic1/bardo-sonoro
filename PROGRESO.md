@@ -775,3 +775,16 @@ game_main.tscn HudLabel (compartido por los 6 bosques): contorno oscuro
 (outline_size 5, navy), sombra suave, font 19 px, color casi blanco. Verificado
 con captura sobre el jardin (zona mas brillante): texto legible. Suite verde.
 Export BardoSonoro65.exe.
+
+
+## Ronda 64 — Neon dorado de portal completado (2026-12-13)
+
+Los portales completados (melodicos, ritmo procedural y galeria bonus) llevan
+un halo neon dorado que sigue la silueta de su ilustracion: copia de la
+ilustracion detras, mas grande (1.30x), blend aditivo, pulso de respiracion
+(0.40 <-> 0.95). Persiste segun la partida (activated se carga de
+_solved/_solved_proc/_solved_bonus). set_completed(pulse) separa el encendido
+del rebote de celebracion; al cargar zonas ya resueltas no pulsa. Bonus: el
+neon se enciende al resolver los 10 ritmos de la galeria. Verificado con
+captura: halo dorado claro siguiendo la silueta. Suite verde. Export
+BardoSonoro66.exe.
