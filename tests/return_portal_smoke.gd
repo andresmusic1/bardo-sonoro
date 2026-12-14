@@ -1,7 +1,7 @@
 extends Node
 
-## Smoke del portal de regreso (vuelta al bosque anterior): existe, el spawn NO
-## lo dispara, y bajar al centro inferior SI cambia de zona.
+## Smoke del portal de regreso: existe, el spawn NO lo dispara, del PRIMER
+## bosque no se vuelve a ninguna parte, y desde el segundo SI vuelve al anterior.
 
 const CELL := 48
 
@@ -21,18 +21,27 @@ func _ready() -> void:
 	await get_tree().create_timer(0.8).timeout
 	_mark("spawn_no_dispara", gm.world.zone_name == zone0)
 
-	# bajar al centro inferior (pies sobre el umbral) SI dispara el regreso
+	# del PRIMER bosque (zona 0) el regreso NO debe llevar a ninguna parte
 	var ws: Vector2 = gm.world.world_size
 	var base_y: float = ws.y - 11.0
 	var thr: Vector2 = Threshold.stand_at(gm.player, base_y, ws.x * 0.5)
 	gm.player.velocity = Vector2.ZERO
 	gm.player.position = thr
-	var waited := 0.0
-	while gm.world.zone_name == zone0 and waited < 8.0:
-		await get_tree().create_timer(0.1).timeout
-		waited += 0.1
-	await get_tree().create_timer(1.4).timeout
-	_mark("baja_centro_dispara", gm.world.zone_name != zone0)
+	await get_tree().create_timer(0.9).timeout
+	_mark("zona0_no_vuelve", gm.world.zone_name == zone0)
+
+	# viajar al segundo bosque (zona 1) y comprobar que ahi SI se vuelve
+	gm._travel_next()
+	await get_tree().create_timer(2.2).timeout
+	var zona1: String = gm.world.zone_name
+	_mark("viajo_a_zona1", zona1 != zone0)
+
+	var ws2: Vector2 = gm.world.world_size
+	var thr2: Vector2 = Threshold.stand_at(gm.player, ws2.y - 11.0, ws2.x * 0.5)
+	gm.player.velocity = Vector2.ZERO
+	gm.player.position = thr2
+	await get_tree().create_timer(0.9).timeout
+	_mark("zona1_vuelve", gm.world.zone_name == zone0)
 
 	print("return_portal_smoke: %d PASS / %d FAIL" % [_pass, _fail])
 	get_tree().quit(0 if _fail == 0 else 1)

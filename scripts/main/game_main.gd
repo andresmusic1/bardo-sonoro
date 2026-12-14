@@ -319,7 +319,8 @@ func _travel_next() -> void:
 
 ## Fundido a negro y vuelta al bosque anterior (portal central inferior).
 func _travel_prev() -> void:
-	if _traveling or _active_portal != null or zones.size() < 2:
+	# Del primer bosque no se vuelve a ninguna parte: no hay bosque previo.
+	if _traveling or _active_portal != null or zones.size() < 2 or _zone_index == 0:
 		return
 	_traveling = true
 	player.enabled = false

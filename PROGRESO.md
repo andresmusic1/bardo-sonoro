@@ -684,3 +684,11 @@ del centro (pies sobre el umbral), fundido y vuelta al bosque anterior
 (_travel_prev, circular). El spawn (abajo-centro) tiene 13 px de holgura sobre el
 umbral, asi que no lo dispara al aparecer. return_portal_smoke 3/3; suite 21/21.
 Export BardoSonoro53.exe.
+
+
+## Ronda 56 — Del primer bosque no se vuelve (2026-12-13)
+
+_travel_prev() no opera desde la zona 0 (Valle Adormecido): no hay bosque previo,
+asi que el portal de regreso ahi no lleva a ninguna parte. Desde el segundo
+bosque si vuelve al anterior. return_portal_smoke 5/5; suite 21/21.
+Export BardoSonoro54.exe.
