@@ -1,6 +1,6 @@
 # Bardo Sonoro — estado del desarrollo
 
-_Última sesión: 2026-12-12_
+_Última sesión: 2026-12-13_
 
 ## Fases completadas y validadas (smokes en PASS=true)
 
