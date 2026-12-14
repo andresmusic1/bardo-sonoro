@@ -225,13 +225,14 @@ func _make_nivel_picker() -> HBoxContainer:
 	lbl.add_theme_font_size_override("font_size", 16)
 	row.add_child(lbl)
 	var actual := SaveSystem.get_nivel()
+	var grupo := ButtonGroup.new()
 	for i in NIVELES.size():
 		var id: String = NIVELES[i][0]
 		var b := Button.new()
 		b.name = "Nivel_" + id
 		b.text = String(NIVELES[i][1])
 		b.toggle_mode = true
-		b.button_group = null
+		b.button_group = grupo
 		b.add_theme_font_size_override("font_size", 14)
 		b.pressed.connect(_select_nivel.bind(i))
 		_niveles_btns.append(b)
