@@ -727,3 +727,17 @@ de la pantalla): CENTER_TOP + position fija (-380, y) en un VBoxContainer no
 centra. Fix: anclas TOP-LEFT y x = (ancho_overlay - 760) / 2 en _show_result.
 Verificado con result_bar_probe: x=260 centrada (overlay 1280), y 400/585.
 Export BardoSonoro61.exe.
+
+
+## Ronda 60 — Ubicacion del panel de resultado por tipo, sin solapamientos (2026-12-13)
+
+El panel de fallo NO se posicionaba (_on_failed solo lo mostraba): aparecia en
+la posicion vieja/inicial y se solapaba con la partitura y los ms de los beats.
+Fix: _result_panel_position() centraliza X y da Y especifica por tipo:
+- Notas (escala/intervalo): y=400, sobre el teclado del piano.
+- Ritmo: debajo de la partitura (score_rect) y del caption de puntaje:
+  max(0.52*alto + 130, 562) + 15 (a 720p => y=577).
+El feedback rojo grande ahora tiene autowrap y alto 100 (razones largas no se
+cortan por el borde). Tests: result_pos_smoke + result_bar_probe cubren los 3
+casos (notas resueltas, ritmo resuelto, ritmo fallido). Suite verde.
+Export BardoSonoro62.exe.

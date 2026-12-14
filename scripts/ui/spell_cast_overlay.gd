@@ -95,7 +95,8 @@ func _ready() -> void:
 	_feedback = _make_label("", 40)
 	_feedback.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_feedback.position = Vector2(-300, 120)
-	_feedback.custom_minimum_size = Vector2(600, 60)
+	_feedback.custom_minimum_size = Vector2(600, 100)
+	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # reasons largas no se cortan
 	_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_feedback)
 
@@ -260,8 +261,7 @@ func _show_result(success: bool, text: String) -> void:
 	# Ritmo: abajo (y=585). Notas (escala/intervalo): mas arriba (y=400),
 	# el teclado del piano no tapa el texto.
 	if _challenge != null:
-		var y: float = 585.0 if int(_challenge.challenge_type) == SpellChallengeData.ChallengeType.RHYTHM else 400.0
-		_failure_bar.position = Vector2((size.x - 760.0) / 2.0, y)
+		_failure_bar.position = _result_panel_position()
 	_failure_label.text = text
 	_failure_label.add_theme_color_override("font_color",
 		Color(1.0, 0.85, 0.4) if success else Color(1.0, 0.62, 0.55))
@@ -348,8 +348,23 @@ func _on_failed(reason: String) -> void:
 	_set_feedback("Hechizo fallido: %s" % reason, Color(1.0, 0.5, 0.5))
 	_play_sfx(sfx_fail_name)
 	if _failure_bar != null:
+		# Ronda 60: el panel de fallo TAMBIEN se posiciona (antes aparecia en
+		# la posicion vieja/inicial y se solapaba con la partitura).
+		_failure_bar.position = _result_panel_position()
 		_failure_label.text = "¿Quieres intentarlo otra vez? La partitura queda visible para ver qué golpe falló."
 		_failure_bar.visible = true
+
+
+## Ubicacion del panel de resultado SEGUN el tipo de minijuego (ronda 60):
+## centrado en X; Y especifica por tipo para no solapar los elementos propios
+## de cada modo. Ritmo: debajo de la partitura (score_rect) y del caption de
+## puntaje. Notas (escala/intervalo): y=400, sobre el teclado del piano.
+func _result_panel_position() -> Vector2:
+	var x: float = (size.x - 760.0) / 2.0
+	var y: float = 400.0
+	if _is_rhythm():
+		y = maxf(size.y * 0.52 + 130.0, 562.0) + 15.0
+	return Vector2(x, y)
 
 
 func _on_tap_judged(slot_index: int, result: String, offset_ms: float) -> void:
