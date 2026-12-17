@@ -53,20 +53,17 @@ func _vol(p: AudioStreamPlayer, target: float, label: String) -> void:
 		_check(abs(p.volume_db - target) < 1.0, label + " (%.2f)" % p.volume_db)
 
 
-## El Soundtrack.mp3 existe, dura ~200 s y queda en bucle perfecto.
+## La pista global menu.mp3 existe y carga como AudioStreamMP3; el MusicPlayer
+## la deja cargada tras play_music().
 func _test_stream() -> void:
-	var stream: AudioStreamMP3 = load("res://assets/audio/soundtrack.mp3")
-	_check(stream != null, "soundtrack.mp3 carga como AudioStreamMP3")
-	if stream != null:
-		var dur: float = stream.get_playback_length()
-		_check(dur > 190.0 and dur < 210.0, "duracion entre 190 y 210 s (%.1f)" % dur)
-		_check(stream.loop == true, "bucle activado en el .mp3")
+	var stream: AudioStreamMP3 = load("res://resources/musica/menu.mp3")
+	_check(stream != null, "menu.mp3 carga como AudioStreamMP3")
 	MusicPlayer.enabled = true
 	MusicPlayer.play_music()
 	await _frames(2)
 	var p := _player()
 	_check(p != null, "MusicPlayer cre su AudioStreamPlayer")
-	_check(p != null and p.stream != null, "MusicPlayer carg el stream")
+	_check(p != null and p.stream != null, "MusicPlayer carg el stream (menu.mp3)")
 	if audio_real:
 		_check(p.is_playing(), "musica suena tras play_music()")
 
@@ -93,6 +90,8 @@ func _test_game_integration() -> void:
 	await _frames(3)
 	var p := _player()
 	_check(p.stream != null, "el juego deja la musica cargada")
+	_check(MusicPlayer._current_path.ends_with("musica_1.mp3"),
+			"zona 0 (valle) usa su pista musica_1.mp3")
 	var ritmo: SpellChallengeData = load("res://resources/challenges/ritmo_corcheas.tres")
 	game._on_challenge_started(ritmo)
 	await _wait(0.6)

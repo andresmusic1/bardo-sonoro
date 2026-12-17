@@ -179,7 +179,8 @@ func _ready() -> void:
 			_door_announced = true
 			_door_note = "✦ El Bosque de los Ecos espera en los Jardines Flotantes."
 	_load_zone(start_zone)
-	MusicPlayer.play_music()
+	# La musica de fondo la arranca _load_zone -> play_zone_music (pista del
+	# bosque). No se fuerza menu.mp3 aqui: eso pisaria la pista de la zona.
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -295,6 +296,7 @@ func _load_zone(index: int) -> void:
 	camera.setup(player, world)
 	minimap.refresh()
 	ambient.play_zone(zone)
+	MusicPlayer.play_zone_music(zone.music)
 	# Cada zona impone su instrumento: las notas de los retos suenan a lira,
 	# flauta o campana segun donde este el bardo.
 	audio.set_timbre(zone.timbre)

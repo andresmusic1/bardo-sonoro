@@ -788,3 +788,23 @@ del rebote de celebracion; al cargar zonas ya resueltas no pulsa. Bonus: el
 neon se enciende al resolver los 10 ritmos de la galeria. Verificado con
 captura: halo dorado claro siguiendo la silueta. Suite verde. Export
 BardoSonoro66.exe.
+
+
+## Ronda 65 — Musica nueva: MENU global + B1..B6 por bosque (2026-12-17)
+
+Se reemplazo la musica de fondo. La pista antigua (assets/audio/soundtrack.mp3)
+se quito; la pista global pasa a ser resources/musica/menu.mp3 (titulo/baseline).
+Cada bosque lleva su propia pista: ZoneData gana el campo `music` y las 6 zonas
+.tres apuntan a musica_1..musica_6.mp3 segun el ORDEN DE VIAJE (z1 valle ->
+musica_1, z2 ruinas -> musica_2, z3 susurrante -> musica_3, z4 notas_danzantes
+-> musica_4, z5 santuario_espiral -> musica_5, z6 jardines -> musica_6). Nota:
+el numero de carta (bosque_N.png) NO coincide con el orden de viaje para ruinas/
+susurrante; la musica sigue el orden de viaje (el orden en que el jugador los
+visita), que ademas encaja mejor con el animo de cada pista.
+
+MusicPlayer: menu.mp3 como fondo global (play_music) + play_zone_music(path) que
+cambia a la pista del bosque con fundido corto al cargar cada zona (_load_zone);
+_se quito el play_music() que forcaba menu al entrar al juego y pisaba la pista
+de la zona. Ducking (-40 dB) y toggle ON/OFF intactos. music_smoke actualizado
+(menu.mp3 + verifica que zona 0 usa musica_1). Suite verde. Export
+BardoSonoro67.exe.

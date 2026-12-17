@@ -8,6 +8,7 @@ script = ExtResource("1")
 zone_name = "Ruinas del Sol"
 zone_names = {"iniciacion": "Ruinas del Compás Firme", "basico": "Ruinas de los Silencios", "intermedio": "Ruinas de las Síncopas", "avanzado": "Ruinas de las Combinaciones"}
 card = "res://assets/cards/bosque_3.png"
+music = "res://resources/musica/musica_2.mp3"
 grid = Array[String](["WWWWWWWWWWWWWWWWWWWWWWWWWWW", "W.........................W", "W.........................W", "W.........1.....X.........W", "W.........................W", "W.......P.........2.......W", "W.........................W", "W.........................W", "W.........................W", "W........3.......4........W", "W.........................W", "W.........................W", "W.........................W", "W.........................W", "WWWWWWWWWWWWWWWWWWWWWWWWWWW"])
 gate_art_scale = 0.082
 gate_art_offset = Vector2(-17.2, -47.5)

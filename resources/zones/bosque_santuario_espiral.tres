@@ -28,6 +28,7 @@ procedural_keys = Array[int]([0, 3])
 hidden_challenge_ids = Array[int]([])
 timbre = "campana"
 card = "res://assets/cards/bosque_5.png"
+music = "res://resources/musica/musica_5.mp3"
 gate_art_scale = 0.114
 gate_art_offset = Vector2(-0.8, -22.1)
 floor_color = Color(0.16, 0.12, 0.24, 1)

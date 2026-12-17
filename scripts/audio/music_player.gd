@@ -1,13 +1,14 @@
 extends Node
-## Musica de fondo global (autoload MusicPlayer): Soundtrack.mp3 en bucle
-## perfecto, acompanando titulo, juego y viajes sin cortes. Base -12 dB;
+## Musica de fondo (autoload MusicPlayer): menu.mp3 en bucle perfecto como
+## pista global (titulo/baseline); cada bosque cambia a su pista B1..B6 via
+## play_zone_music al cargar la zona. Base -12 dB;
 ## durante un minijuego (retos de notes/ritmo/patrones) se "agacha" a -40 dB,
 ## prácticamente inaudible, para que el metrónomo y las notas queden solos
 ## (regla de silencio de los minijuegos de oído). El nivel vuelve a -12 dB al
 ## cerrar el reto. El menu de pausa enciende/apaga la musica y el estado se
 ## guarda en la partida. En headless se reproduce sin dispositivo de audio.
 
-const STREAM_PATH := "res://assets/audio/soundtrack.mp3"
+const MENU_PATH := "res://resources/musica/menu.mp3"
 const BASE_DB := -12.0
 ## -40 dB sobre la base de -12: la banda baja 28 dB durante el minijuego,
 ## apenas se percibe (petición de la ronda 23: "que no se escuche practicamente").
@@ -20,6 +21,8 @@ var enabled := true
 
 var _player: AudioStreamPlayer
 var _fade_tween: Tween
+## Ruta de la pista que suena ahora (menu.mp3 o musica_N.mp3 del bosque).
+var _current_path := ""
 
 
 func _ready() -> void:
@@ -28,18 +31,36 @@ func _ready() -> void:
 	add_child(_player)
 
 
-## Arranca el fondo en bucle con fundido de entrada (no repite si ya suena).
+## Arranca el fondo global (menu.mp3) en bucle con fundido de entrada (no
+## repite si ya suena esa pista).
 func play_music() -> void:
 	if not enabled:
 		return
-	if _player.stream == null:
-		var stream: AudioStreamMP3 = load(STREAM_PATH)
-		stream.loop = true
-		_player.stream = stream
+	if _current_path != MENU_PATH:
+		_use_stream(MENU_PATH)
 	if _player.is_playing():
 		return
 	_player.play()
 	_fade_to(BASE_DB, FADE_IN)
+
+
+## Cambia el fondo a la pista del bosque `path` (musica_1..musica_6). Si path
+## esta vacio o esa pista ya suena, no hace nada. Fundido corto al cambiar.
+func play_zone_music(path: String) -> void:
+	if not enabled or path == "" or path == _current_path:
+		return
+	_use_stream(path)
+	_player.stop()
+	_player.play()
+	_fade_to(BASE_DB, 0.8)
+
+
+## Carga `path` en bucle y lo deja como pista actual.
+func _use_stream(path: String) -> void:
+	_current_path = path
+	var stream: AudioStreamMP3 = load(path)
+	stream.loop = true
+	_player.stream = stream
 
 
 ## Silencia y detiene (toggle del menu de pausa).

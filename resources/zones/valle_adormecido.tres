@@ -8,6 +8,7 @@ script = ExtResource("1")
 zone_name = "Valle Adormecido"
 zone_names = {"iniciacion": "Valle del Primer Pulso", "basico": "Valle de las Corcheas", "intermedio": "Valle de las Doble Rápida", "avanzado": "Valle de las Semicorcheas Libres"}
 card = "res://assets/cards/bosque_1.png"
+music = "res://resources/musica/musica_1.mp3"
 grid = Array[String](["WWWWWWWWWWWWWWWWWWWWWWWWWWW", "W.........................W", "W.........................W", "W.........................W", "W.........................W", "W.......P.................W", "W.........................W", "W.........1.X.............W", "W...............2.........W", "W.........................W", "W.................3.......W", "W.........................W", "W.......4.................W", "W.........................W", "WWWWWWWWWWWWWWWWWWWWWWWWWWW"])
 gate_art_scale = 0.0969
 gate_art_offset = Vector2(34.5, -46.7)

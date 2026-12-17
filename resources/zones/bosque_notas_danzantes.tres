@@ -8,6 +8,7 @@ script = ExtResource("1")
 zone_name = "El Bosque de las Notas Danzantes"
 zone_names = {"iniciacion": "Bosque de las Blancas Largas", "basico": "Bosque de las Corcheas Sueltas", "intermedio": "Bosque de las Subdivisiones", "avanzado": "Bosque de la Densidad"}
 card = "res://assets/cards/bosque_4.png"
+music = "res://resources/musica/musica_4.mp3"
 grid = Array[String](["WWWWWWWWWWWWWWWWWWWWWWWWWWW", "W.........................W", "W.........................W", "W.........................W", "W.........................W", "W.........................W", "W............X............W", "W.........................W", "W.........................W", "W.........................W", "W......1...........2......W", "W.........................W", "W.........3.....4.........W", "W............P............W", "WWWWWWWWWWWWWWWWWWWWWWWWWWW"])
 gate_art_scale = 0.0592
 gate_art_offset = Vector2(10.0, -7.4)

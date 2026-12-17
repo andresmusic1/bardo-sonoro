@@ -32,6 +32,9 @@ extends Resource
 @export var timbre: String = "lira"
 ## Imagen de carta de zona (el bosque ilustrado) que se muestra al llegar.
 @export var card: String = ""
+## Pista de musica de fondo de esta zona (res://...mp3). "" = se queda con la
+## pista global (menu.mp3). La usa MusicPlayer.play_zone_music al cargar.
+@export var music: String = ""
 
 @export_group("Puerta de viaje")
 ## Escala del PNG de puerta (lado original 1254 px) sobre el mundo de 48 px.
