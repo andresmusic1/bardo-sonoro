@@ -808,3 +808,18 @@ _se quito el play_music() que forcaba menu al entrar al juego y pisaba la pista
 de la zona. Ducking (-40 dB) y toggle ON/OFF intactos. music_smoke actualizado
 (menu.mp3 + verifica que zona 0 usa musica_1). Suite verde. Export
 BardoSonoro67.exe.
+
+## Ronda 66 — Aura de portal completado persistente (2026-12-17)
+
+Al viajar a otro bosque y volver por el portal inferior, el halo dorado de los
+portales completados desaparecia. Causa: _load_zone pedía set_completed(false)
+ANTES de world.add_child(portal), y el halo (_glow) nace en ChallengePortal._ready(),
+que aun no habia corrido -> _glow null -> aura apagada. (Al resolver en el momento
+si se veia, porque el portal ya estaba en el arbol.) La persistencia de datos ya
+era correcta: _solved/_solved_proc/_solved_bonus viven en memoria entre zonas y
+_save_game() se llama al resolver y en ambos viajes.
+
+Fix: bandera `complete_now` en _load_zone; set_completed(false) se llama DESPUES de
+add_child + append (aura ya con _glow). Sin pulso de fiesta al recargar (halo quieto).
+Verificacion: nuevo probe tests/glow_persist_probe (marca resuelto -> recarga zona ->
+exige halo visible) -> GLOW_PERSIST PASS. Suite verde. Export BardoSonoro68.exe.

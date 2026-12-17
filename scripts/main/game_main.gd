@@ -248,6 +248,7 @@ func _load_zone(index: int) -> void:
 		var portal := ChallengePortal.new()
 		portal.name = "Portal_%d" % portal_number
 		portal.position = world.portal_spawns[key]
+		var complete_now := false
 		if int(key) == zone.bonus_portal_cell:
 			# Bosque de los Ecos: los 10 ritmos clasicos como galeria bonus B&W,
 			# oculta hasta PROC_DOOR_NEED ritmos procedurales en Tempo Perfecto.
@@ -260,7 +261,7 @@ func _load_zone(index: int) -> void:
 				portal.locked_hidden = true
 				portal.visible = false
 			if _solved_bonus.size() >= RHYTHM_BONUS_IDS.size():
-				portal.set_completed(false)
+				complete_now = true
 		elif zone.procedural_keys.has(int(key)):
 			# Slot procedural: ordinal 1..2 dentro del bosque (= indice de zona+1).
 			var ordinal := zone.procedural_keys.find(int(key)) + 1
@@ -272,7 +273,7 @@ func _load_zone(index: int) -> void:
 			portal.proc_key = "%d_%d" % [_zone_index + 1, ordinal]
 			_proc_cfgs[portal.proc_key] = cfg
 			if _solved_proc.has(portal.proc_key):
-				portal.set_completed(false)
+				complete_now = true
 		else:
 			var challenge_id := 1
 			if int(key) < zone.challenge_ids.size():
@@ -282,7 +283,7 @@ func _load_zone(index: int) -> void:
 				continue
 			portal.challenge = challenges[challenge_id - 1]
 			if _solved.has(portal.challenge):
-				portal.set_completed(false)
+				complete_now = true
 			if zone.hidden_challenge_ids.has(challenge_id):
 				# Puerta oculta clasica: invisible e inofensiva hasta el Tempo Perfecto.
 				portal.master_door = true
@@ -292,6 +293,11 @@ func _load_zone(index: int) -> void:
 		portal.entered.connect(_open_challenge)
 		world.add_child(portal)
 		_portals.append(portal)
+		# El halo se enciende DESPUES de entrar al arbol: set_completed necesita el
+		# _glow que se crea en _ready(); pedirlo antes lo dejaba apagado al recargar
+		# la zona, asi que el aura no persistia al viajar y volver (Ronda 66).
+		if complete_now:
+			portal.set_completed(false)
 
 	camera.setup(player, world)
 	minimap.refresh()
