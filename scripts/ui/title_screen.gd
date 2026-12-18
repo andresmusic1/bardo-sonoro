@@ -9,6 +9,7 @@ const GAME_SCENE := "res://scenes/main/game_main.tscn"
 var _btn_new: Button
 var _btn_continue: Button
 var _title: Label
+var _nombre: LineEdit
 var _protas: Array = []
 var _prota_sel: int = 0
 
@@ -19,8 +20,8 @@ func _ready() -> void:
 	_build()
 	# Titulo con el primer bosque como telon y el fondo musical en bucle.
 	MusicPlayer.play_music()
-	# Si venimos del juego (boton "Volver al titulo"), el guardado en
-	# memoria de GameMain ya quedo escrito en disco: refrescan los botones.
+	# Refresca "Continuar" segun el ultimo guardado EXPLICITO en disco
+	# (partida.cfg); volver al titulo ya NO guarda automaticamente.
 	_refresh_continue()
 	_btn_new.grab_focus()
 
@@ -80,12 +81,32 @@ func _build() -> void:
 	box.add_child(_spacer(10))
 	box.add_child(_make_nivel_picker())
 
-	box.add_child(_spacer(28))
+	# Nombre del jugador (opcional): se guarda con la partida y se muestra al
+	# continuar. Vacio = sin nombre.
+	var nombre_lbl := Label.new()
+	nombre_lbl.name = "NombreEtiqueta"
+	nombre_lbl.text = "Nombre del jugador"
+	nombre_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nombre_lbl.add_theme_color_override("font_color", Color(0.78, 0.81, 0.95))
+	nombre_lbl.add_theme_font_size_override("font_size", 14)
+	box.add_child(nombre_lbl)
+	_nombre = LineEdit.new()
+	_nombre.name = "Nombre"
+	_nombre.placeholder_text = "escribe tu nombre (opcional)"
+	_nombre.max_length = 24
+	_nombre.custom_minimum_size = Vector2(300, 40)
+	_nombre.add_theme_font_size_override("font_size", 16)
+	_nombre.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_nombre.text = SaveSystem.player_name
+	box.add_child(_nombre)
+
+	box.add_child(_spacer(18))
 
 	_btn_new = _make_button("Nueva partida")
 	_btn_new.pressed.connect(func() -> void:
 		SaveSystem.pending_load = {}
 		SaveSystem.selected_prota = String(_protas[_prota_sel]["id"])
+		SaveSystem.player_name = _nombre.text.strip_edges()
 		get_tree().change_scene_to_file(GAME_SCENE)
 	)
 	box.add_child(_btn_new)
@@ -99,7 +120,7 @@ func _build() -> void:
 
 
 
-	box.add_child(_spacer(24))
+	box.add_child(_spacer(16))
 
 	var help := Label.new()
 	help.name = "Ayuda"

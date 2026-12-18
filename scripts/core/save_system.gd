@@ -17,7 +17,7 @@ const NIVEL_PATH := "user://nivel.cfg"
 ## build nuevo de playtest. Un guardado hecho con otro sello se DESCARTA al
 ## cargar: asi cada ronda de revision empieza con bosques limpios, sin
 ## "retos resueltos" heredados de pruebas anteriores.
-const SAVE_BUILD := 30
+const SAVE_BUILD := 31
 
 ## Cargado pendiente que la pantalla de titulo entrega a GameMain.
 static var pending_load: Dictionary = {}
@@ -25,6 +25,10 @@ static var pending_load: Dictionary = {}
 ## Protas elegido en el titulo ("bardo", "prota_2", ...); GameMain lo consume
 ## cuando no hay guardado (partida nueva).
 static var selected_prota: String = "bardo"
+
+## Nombre del jugador (opcional, se escribe en el titulo). Se guarda dentro de
+## partida.cfg y se restaura al "Continuar". Vive solo en memoria entre sesiones.
+static var player_name: String = ""
 
 ## Nivel pedagógico activo (iniciacion|basico|intermedio|avanzado).
 static var selected_nivel: String = "iniciacion"
@@ -58,6 +62,7 @@ static func save_game(zone_index: int, solved_ids: Array[int], stats_json: Strin
 	cfg.set_value("partida", "musica_on", music_on)
 	cfg.set_value("partida", "sfx_on", sfx_on)
 	cfg.set_value("partida", "prota", prota)
+	cfg.set_value("partida", "nombre", player_name)
 	return cfg.save(SAVE_PATH) == OK
 
 
@@ -83,6 +88,7 @@ static func load_game() -> Dictionary:
 		"musica_on": bool(cfg.get_value("partida", "musica_on", true)),
 		"sfx_on": bool(cfg.get_value("partida", "sfx_on", true)),
 		"prota": String(cfg.get_value("partida", "prota", "bardo")),
+		"nombre": String(cfg.get_value("partida", "nombre", "")),
 	}
 
 

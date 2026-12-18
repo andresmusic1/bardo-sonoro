@@ -18,6 +18,13 @@ var _logros_btn: Button
 var _music_btn: Button
 var _sfx_btn: Button
 var _status: Label
+var _title_label: Label
+
+
+## Titulo del menu: nombre del jugador si lo hay, si no el nombre del juego.
+func _title_text() -> String:
+	var nm := SaveSystem.player_name
+	return "— Bardo Sonoro —" if nm == "" else "— %s —" % nm
 
 
 func _ready() -> void:
@@ -44,7 +51,8 @@ func _ready() -> void:
 
 	var title := Label.new()
 	title.name = "Titulo"
-	title.text = "— Bardo Sonoro —"
+	title.text = _title_text()
+	_title_label = title
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_color_override("font_color", Color(0.95, 0.76, 0.31))
 	title.add_theme_font_size_override("font_size", 26)
@@ -125,8 +133,10 @@ func is_open() -> bool:
 func open() -> void:
 	_open = true
 	visible = true
-	# Refrescar los toggles: el guardado puede haber cambiado musica/sfx despues
-	# de armar el menu (GameMain._ready corre despues de los hijos).
+	# Refrescar el titulo (nombre) y los toggles: el guardado puede haber cambiado
+	# musica/sfx/nombre despues de armar el menu (GameMain._ready corre despues
+	# de los hijos, asi que aqui el nombre ya es el definitivo).
+	_title_label.text = _title_text()
 	_music_btn.text = "Música: " + ("ON" if MusicPlayer.enabled else "OFF")
 	_sfx_btn.text = "Sonido: " + ("ON" if Sfx.enabled else "OFF")
 	_btn_resume.grab_focus()

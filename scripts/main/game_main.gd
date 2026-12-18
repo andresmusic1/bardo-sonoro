@@ -115,23 +115,19 @@ func _ready() -> void:
 	# secretos) + slots de ritmo procedural del nivel (2 por bosque). Los slots
 	# procedurales ignoran su challenge_ids (marcador) y no cuentan como
 	# melódicos; los bonus ocultos tampoco.
+	#
+	# ARRANQUE LIMPIO POR DEFECTO (opción 2): NO se carga el progreso
+	# persistente de nivel.cfg (ritmos procedurales, logros, rachas, bonus).
+	# Las auras de portal duran solo la sesión; para conservarlas el jugador
+	# usa "Guardar partida" (menú de pausa), que vuelca el estado a partida.cfg.
 	_nivel = SaveSystem.get_nivel()
 	_solved_proc.clear()
-	for k in SaveSystem.get_progreso_procedural(_nivel):
-		_solved_proc[String(k)] = true
-	var logros_data := SaveSystem.get_logros(_nivel)
-	_logros_solves = int(logros_data.get("solves", 0))
 	_logros_ids.clear()
-	for d in logros_data.get("desbloqueados", []):
-		_logros_ids.append(String(d))
 	_perfect_proc.clear()
-	for k in SaveSystem.get_perfect_proc(_nivel):
-		_perfect_proc[String(k)] = true
-	_racha_actual = 0
-	_racha_mejor = SaveSystem.get_racha_mejor(_nivel)
 	_solved_bonus.clear()
-	for b in SaveSystem.get_bonus_solved(_nivel):
-		_solved_bonus[int(b)] = true
+	_logros_solves = 0
+	_racha_actual = 0
+	_racha_mejor = 0
 	var melodic_unique := {}
 	var proc_count := 0
 	for z in zones:
@@ -157,6 +153,7 @@ func _ready() -> void:
 	Sfx.set_enabled(bool(pending.get("sfx_on", true)))   # "Sonido" también sobrevive al guardado
 	# Protas elegido en el titulo (o en el guardado): "bardo" es el pelirrojo.
 	_prota = String(pending.get("prota", SaveSystem.selected_prota))
+	SaveSystem.player_name = String(pending.get("nombre", SaveSystem.player_name))
 	player.set_prota(_prota)
 	if not pending.is_empty():
 		for id: int in pending.get("resueltos", []):
@@ -322,7 +319,6 @@ func _travel_next() -> void:
 	tween.tween_property(fade, "modulate:a", 1.0, 0.45)
 	tween.tween_callback(func() -> void:
 		_load_zone((_zone_index + 1) % zones.size())
-		_save_game()   # cambiar de zona siempre deja la partida a salvo
 	)
 	tween.tween_interval(0.2)
 	tween.tween_property(fade, "modulate:a", 0.0, 0.55)
@@ -343,7 +339,6 @@ func _travel_prev() -> void:
 	tween.tween_property(fade, "modulate:a", 1.0, 0.45)
 	tween.tween_callback(func() -> void:
 		_load_zone((_zone_index - 1 + zones.size()) % zones.size())
-		_save_game()   # cambiar de zona siempre deja la partida a salvo
 	)
 	tween.tween_interval(0.2)
 	tween.tween_property(fade, "modulate:a", 0.0, 0.55)
@@ -599,7 +594,6 @@ func _on_challenge_solved(_data: SpellChallengeData) -> void:
 	_evaluar_logros()
 	SparkBurst.burst(world, _active_portal.position)
 	_update_hud()
-	_save_game()
 	# El reto ya NO se cierra solo a los 1.3 s: el overlay muestra el panel de
 	# resultado (precision, perfectos/justos/fallados) y el jugador decide
 	# repetir o volver al bosque (boton o ESC). La victoria se evalua al cerrar.
@@ -709,7 +703,8 @@ func _on_menu_save() -> void:
 
 
 func _on_quit_to_title() -> void:
-	_save_game()
+	# Guardado EXPLICITO: volver al titulo NO guarda. Las auras duran solo la
+	# sesion; para conservarlas el jugador usa "Guardar partida" en la pausa.
 	get_tree().change_scene_to_file("res://scenes/ui/title_screen.tscn")
 
 
@@ -830,10 +825,12 @@ func _zone_figures_text() -> String:
 
 
 func _update_hud() -> void:
-	var lines: Array[String] = [
-		"%s — hechizos dominados %d/%d" % [
-			world.zone_name, _solved.size() + _solved_proc.size(), _melodic_total + _proc_total],
-	]
+	var lines: Array[String] = []
+	if SaveSystem.player_name != "":
+		lines.append(SaveSystem.player_name)
+	lines.append("%s — hechizos dominados %d/%d" % [
+		world.zone_name, _solved.size() + _solved_proc.size(), _melodic_total + _proc_total],
+	)
 	var figures := _zone_figures_text()
 	if figures != "":
 		lines.append(figures)

@@ -823,3 +823,27 @@ Fix: bandera `complete_now` en _load_zone; set_completed(false) se llama DESPUES
 add_child + append (aura ya con _glow). Sin pulso de fiesta al recargar (halo quieto).
 Verificacion: nuevo probe tests/glow_persist_probe (marca resuelto -> recarga zona ->
 exige halo visible) -> GLOW_PERSIST PASS. Suite verde. Export BardoSonoro68.exe.
+
+## Ronda 67 — Arranque limpio, nombre de jugador y guardado explicito (2026-12-17)
+
+El jugador vio 2 auras doradas en minijuegos que no habia jugado. Diagnostico: no
+eran un bug — venian del perfil user://nivel.cfg (ritmos procedurales dominados en
+sesiones/builds anteriores), que game_main._ready cargaba SIEMPRE, incluso en
+"Nueva partida". Lo melodico si arrancaba vacio (no existia partida.cfg).
+
+Pedido (opcion 2, default cada lanzamiento):
+- ARRANQUE LIMPIO: _ready ya NO carga el progreso persistente de nivel.cfg
+  (progreso_procedural, logros, rachas, perfectos, bonus). Las auras viven solo en
+  memoria durante la sesion; al cerrar el juego se pierden.
+- NOMBRE DE JUGADOR: campo en la pantalla de titulo (opcional, max 24). Se guarda en
+  partida.cfg ("nombre") y se restaura al "Continuar". Se muestra en el HUD y en el
+  titulo del menu de pausa (que se refresca al abrir, pues GameMain._ready corre
+  despues de los hijos).
+- GUARDADO EXPLICITO: se quito el autoguardado al viajar, al resolver y al volver al
+  titulo. Solo "Guardar partida" (menu de pausa) escribe partida.cfg. SAVE_BUILD
+  30 -> 31 para descartar guardados viejos.
+
+Verificacion: new_game_glow_probe -> count=0 (aura fantasma fuera); glow_persist_probe
+-> GLOW_PERSIST PASS; nuevo save_name_probe -> NAME_PROBE PASS (nombre ida/vuelta por
+partida.cfg y limpieza); phase5_smoke PASS (sello de build). Suite verde. Export
+BardoSonoro69.exe.
