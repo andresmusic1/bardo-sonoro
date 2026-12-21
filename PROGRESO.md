@@ -847,3 +847,12 @@ Verificacion: new_game_glow_probe -> count=0 (aura fantasma fuera); glow_persist
 -> GLOW_PERSIST PASS; nuevo save_name_probe -> NAME_PROBE PASS (nombre ida/vuelta por
 partida.cfg y limpieza); phase5_smoke PASS (sello de build). Suite verde. Export
 BardoSonoro69.exe.
+
+Web export para portal (post-ronda 67, sin cambio de gameplay): preset Web excluye
+`resources/objetos` (38 MB sin referencias; las zonas usan `assets/cards`); música
+re-encodeada in place a 128 kbps (48→19 MB, mismos nombres); PNG de `assets/cards`
+downscale a 1280 de ancho (38→30 MB). pck 111→77 MB; export total ~116 MB. Smokes:
+map/phase4/phase5 PASS; travel_smoke FAIL preexistente (gate_on_door dx=-152 px,
+geometría de puerta, ajeno a assets). Deploy: `aulasonido.blog/rpg/` (10 archivos +
+.htaccess COOP/COEP). Verificado en navegador: título "BARDO SONORO" con selección de
+músico, nivel y nombre renderiza sin errores.
